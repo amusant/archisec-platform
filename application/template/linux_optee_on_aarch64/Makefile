@@ -3,28 +3,36 @@
 #compatibility mode for windows and linux
 #*******************************************************
 ARCH          ?= aarch64
-CROSS_COMPILE ?= aarch64-none-linux-gnu
-test:= $(shell $(CROSS_COMPILE)-gcc.exe --version 2>/dev/null)
+CROSS_COMPILE ?= aarch64-none-linux-gnu-
+SUFFIX:=
+test:= $(shell $(CROSS_COMPILE)gcc.exe --version 2>/dev/null)
 ifdef test
-SUFFIX=.exe
+test:= $(shell $(CROSS_COMPILE)gcc --version 2>/dev/null)
 $(info Windows toolchain found)
+ifdef test  
+$(info linux toolchain also found : choosing it)
+else
+SUFFIX:=.exe
+endif
 else
 $(info Windows toolchain not found)
-SUFFIX=
+SUFFIX:=
 endif
 #
 #runable
-AS           = $(CROSS_COMPILE)-as$(SUFFIX)
-LD           = $(CROSS_COMPILE)-ld$(SUFFIX)
-CC           = $(CROSS_COMPILE)-gcc$(SUFFIX)
-CXX          = $(CROSS_COMPILE)-g++$(SUFFIX)
-CPP          = $(CROSS_COMPILE)-cpp$(SUFFIX)
-AR           = $(CROSS_COMPILE)-ar$(SUFFIX)
-NM           = $(CROSS_COMPILE)-nm$(SUFFIX)
-STRIP        = $(CROSS_COMPILE)-strip$(SUFFIX)
-OBJCOPY      = $(CROSS_COMPILE)-objcopy$(SUFFIX)
-OBJDUMP      = $(CROSS_COMPILE)-objdump$(SUFFIX)
-RANLIB      = $(CROSS_COMPILE)-ranlib$(SUFFIX)
+AS          = $(CROSS_COMPILE)as$(SUFFIX)
+LD          = $(CROSS_COMPILE)ld$(SUFFIX)
+CC          = $(CROSS_COMPILE)gcc$(SUFFIX)
+CXX         = $(CROSS_COMPILE)g++$(SUFFIX)
+CPP         = $(CROSS_COMPILE)cpp$(SUFFIX)
+AR          = $(CROSS_COMPILE)ar$(SUFFIX)
+NM          = $(CROSS_COMPILE)nm$(SUFFIX)
+STRIP       = $(CROSS_COMPILE)strip$(SUFFIX)
+OBJCOPY     = $(CROSS_COMPILE)objcopy$(SUFFIX)
+OBJDUMP     = $(CROSS_COMPILE)objdump$(SUFFIX)
+RANLIB      = $(CROSS_COMPILE)ranlib$(SUFFIX)
+GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
+
 LIB_DIR		 = $(CROSS_COMPILE)/lib
 
 CP= cp
@@ -36,17 +44,17 @@ MKDIR= mkdir
 
 PWD=$(shell pwd)
 GEM5 = build/ARM/gem5.opt
-GEM5_DBG_CL:=$(GEM5_PATH)/$(GEM5)
-GEM5_PATH=$(PWD)/../../../../
+GEM5_PATH?=$(PWD)/../../../../
+GEM5_DBG_CL=$(GEM5_PATH)/build/ARM/gem5.debug
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
 
 
 
-
-export PYTHONPATH = $(realpath $(PWD)/../../../common/configs/):$(realpath $(PWD)/../../../../configs)
+DEFAULT_PYTHONPATH=$(realpath $(PWD)/../../../common/configs/):$(realpath $(GEM5_PATH)/configs/)
+COMPAT_PYTHONPATH=$(realpath $(GEM5_PATH)/configs/example/):$(realpath $(GEM5_PATH)/configs/example/arm/)
+export PYTHONPATH = $(PWD)/:$(PWD)/config/:$(DEFAULT_PYTHONPATH):$(COMPAT_PYTHONPATH)
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
 EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
-
 
 COMMON_DEFINE = 
 ARM_BASE_DEFINE =			
@@ -104,25 +112,39 @@ ARCH= -mabi=lp64 -march=armv8.1-a
 #*****************************************************
 #GEM5
 #*****************************************************
-CONFIG_FILE=example/arm/baremetal.py
+CONFIG_FILE=baremetal.py
 GEM5_OPTIONS= -v
-GEM5_DEBUG_FLAGS=-i --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache,TLBVerbose,TLB
+GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec
 GEM5_QUIET_FLAGS=
-CONFIG_CPUS_OPTIONS= --num-cores 4 --cpu-freq 1GHz
-CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 2GB
-CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
+GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC 
+CONFIG_CPUS_OPTIONS= --num-cores 4 --cpu-freq 1GHz --cpu atomic
+CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
+CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
 				--workload ArmTrustedFirmware\
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
 				--semi-enable --semi-path system/semihosting/ \
 				--disk-image=$(ROOT_DISK) 
+CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' --checkpoint
 ifeq (,$(wildcard m5out/cpt.*))
 	CONFIG_AUTO_OPTIONS= --script=bash.rcS 
 else
 	CONFIG_AUTO_OPTIONS= --script=bash.rcS --checkpoint-restore=1
 endif
-CONFIG_FILE_PATH=$(GEM5_PATH)/configs/$(CONFIG_FILE)
+CONFIG_FILE_PATH=$(CONFIG_FILE)
 CHECKPOINT_DIR=$(wildcard m5out/cpt.*)
+#***************************************************************************
+#GDB
+#***************************************************************************
+# > for the load address
+BOOT_SYMBOL_FILES= $(TFA_DIR)/optee_os/out/arm/core/tee.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2/bl2.elf\
+ $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl1/bl1.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl31/bl31.elf\
+  $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2u/bl2u.elf $(TFA_DIR)/linux/vmlinux $(TFA_DIR)/u-boot/u-boot
+BOOT_SYMBOL_DIR=$(TFA_DIR)/optee_os $(TFA_DIR)/trusted-firmware-a
+
+GDB_FLAGS= -ex 'set confirm off'  $(addprefix -ex 'dir ,$(addsuffix ',$(BOOT_SYMBOL_DIR)))\
+	$(subst >, ,$(addprefix -ex 'add-symbol-file ,$(addsuffix ',$(BOOT_SYMBOL_FILES))))\
+	-ex 'target remote localhost:7000'
 #***************************************************************************
 #AUTO FLAGS
 #***************************************************************************
@@ -140,7 +162,7 @@ LD_FLAGS = $(INCLUDE_LIB_DIR) $(COMMON_DEFINE)
 .PHONY: lib lib/%.a phony_rule clean gem5_export update_makefile
 
 default: $(TARGET) $(TARGET_DISK)
-
+system_semihosting: system/semihosting/devtree.dtb system/semihosting/Image
 empty:
 all: $(OBJ_LIST) $(TARGET) $(TARGET_DISK)
 #rool for updating makefile
@@ -162,7 +184,9 @@ m5term:
 #***************************************************************************				 
 #gem5
 #***************************************************************************
-gem5_boot_q:  $(TARGET_DISK) gem5_export 
+gem5_boot:  gem5_export system_semihosting
+	$(GEM5_CL) $(GEM5_RELEASE_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
+gem5_boot_q:  gem5_export system_semihosting
 	$(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
 gem5:  $(TARGET_DISK) gem5_export 
 	$(GEM5_CL) $(GEM5_RELEASE_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
@@ -178,6 +202,15 @@ gem5_h:
 	$(GEM5_CL) $(CONFIG_FILE_PATH) --help
 gem5_cl:
 	$(GEM5_CL) $(CONFIG_FILE_PATH) $(CL)
+#***************************************************************************				 
+#gem5 gdb debug
+#***************************************************************************
+gem5_boot_gdb:  gem5_export system_semihosting
+	$(GEM5_CL) $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
+gdb_gem5_boot_gdb:  gem5_export system_semihosting
+	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL)  $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
+tee_gdb:  gem5_export
+	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf
 #************************************.
 #building target excecutable (the mounted-copy is automatically rename main)
 #************************************
@@ -203,9 +236,9 @@ system/semihosting/Image:
 	$(MKDIR) -p system/semihosting
 	rm -f system/semihosting/Image 
 	ln -s ../../$(TFA_DIR)/semihosting/Image system/semihosting/Image 
-#************************************
+#***************************************************
 #image (only compatible with linux and guestmount/guestfish)
-#************************************
+#**********************************************
 create_image:
 ifeq (,$(wildcard $(TARGET_DISK)))
 	dd if=/dev/zero of=$(TARGET_DISK) bs=1024 count=768000
