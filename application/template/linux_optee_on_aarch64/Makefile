@@ -125,6 +125,8 @@ CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
 				--semi-enable --semi-path system/semihosting/ \
 				--disk-image=$(ROOT_DISK) 
+
+
 CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' --checkpoint
 ifeq (,$(wildcard m5out/cpt.*))
 	CONFIG_AUTO_OPTIONS= --script=bash.rcS 
