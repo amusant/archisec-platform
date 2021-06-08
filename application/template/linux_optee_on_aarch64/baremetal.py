@@ -52,7 +52,7 @@ from common import SysPaths
 from common import MemConfig
 from common import ObjectList
 from common.cores.arm import HPI
-
+from m5.util.fdthelper import *
 import workloads
 import m5
 from common.Caches import *
@@ -128,7 +128,7 @@ def simpleSystem(BaseSystem, caches, mem_size, platform=None, **kwargs):
     """
     class SimpleSystem(BaseSystem):
         cache_line_size = 64
-
+        
         def __init__(self, caches, mem_size, platform=None, **kwargs):
             super(SimpleSystem, self).__init__(**kwargs)
 
@@ -150,7 +150,7 @@ def simpleSystem(BaseSystem, caches, mem_size, platform=None, **kwargs):
             self.intrctrl = IntrControl()
             self.terminal = Terminal()
             self.vncserver = VncServer()
-
+            self._optee=None
             self.iobus = IOXBar()
             # CPUs->PIO
             self.iobridge = Bridge(delay='50ns')
@@ -169,6 +169,7 @@ def simpleSystem(BaseSystem, caches, mem_size, platform=None, **kwargs):
 
             self._clusters = []
             self._num_cpus = 0
+            
 
         def attach_pci(self, dev):
             self.realview.attachPciDevice(dev, self.iobus)
@@ -243,7 +244,7 @@ class CpuCluster(SubSystem):
         self._l2_type = l2_type
 
         assert num_cpus > 0
-
+        
         self.voltage_domain = VoltageDomain(voltage=cpu_voltage)
         self.clk_domain = SrcClockDomain(clock=cpu_clock,
                                          voltage_domain=self.voltage_domain)
@@ -313,6 +314,19 @@ class CpuCluster(SubSystem):
         except AttributeError:
             for cpu in self.cpus:
                 cpu.connectAllPorts(bus)
+class OPTEE_firmware(SubSystem):
+    def __init__(self, *args, **kwargs):
+        super(OPTEE_firmware, self).__init__(*args,**kwargs)
+        pass
+
+    def generateDeviceTree(self, state):
+        node = FdtNode("firmware")
+        node_subnode = FdtNode("optee")
+        node_subnode.appendCompatible("linaro,optee-tz")
+        node_subnode.append(FdtPropertyStrings("method",["smc"]))
+        node.append(node_subnode)
+
+        yield node
 
 
 # Pre-defined CPU configurations. Each tuple must be ordered as : (cpu_class,
@@ -362,7 +376,7 @@ def create(args):
                                   readfile=args.readfile)
 
     MemConfig.config_mem(args, system)
-
+    
     if args.semi_enable:
         system.semihosting = ArmSemihosting(
             stdin=args.semi_stdin,
@@ -390,13 +404,13 @@ def create(args):
                            args.cpu_freq, "1.0V",
                            *cpu_types[args.cpu]),
     ]
-
+    system.optee=OPTEE_firmware()
     # Create a cache hierarchy for the cluster. We are assuming that
     # clusters have core-private L1 caches and an L2 that's shared
     # within the cluster.
     for cluster in system.cpu_cluster:
         system.addCaches(want_caches, last_cache_level=2)
-
+    
     # Setup gem5's minimal Linux boot loader.
     system.auto_reset_addr = True
 
@@ -406,11 +420,11 @@ def create(args):
     system.highest_el_is_64 = True
     system.have_virtualization = True
     system.have_security = True
-
+    
     workload_class = workloads.workload_list.get(args.workload)
     system.workload = workload_class(
         object_file, system)
-
+    
     return system
 
 def run(args):

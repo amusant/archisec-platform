@@ -40,14 +40,16 @@ RM = rm
 MV= mv
 RMDIR= rmdir
 MKDIR= mkdir
-
-
 PWD=$(shell pwd)
-GEM5 = build/ARM/gem5.opt
+
+#*************************************************************
+GEM5_PYTHONPATH = $(realpath $(GEM5_PATH)/configs/)
 GEM5_PATH?=$(PWD)/../../../../
+
+
+GEM5 = build/ARM/gem5.opt
 GEM5_DBG_CL=$(GEM5_PATH)/build/ARM/gem5.debug
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
-
 
 
 DEFAULT_PYTHONPATH=$(realpath $(PWD)/../../../common/configs/):$(realpath $(GEM5_PATH)/configs/)
@@ -70,7 +72,7 @@ export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
 #****************************************************************
 TARGET=bin/main
 TARGET_DISK=mounted_disk.img
-ORIGINAL_TEMPLATE_DIR=../../template/linux_on_aarch64/
+ORIGINAL_TEMPLATE_DIR=../../template/linux_optee_on_aarch64/
 #****************************************************************
 #LIBS & DISKS
 #****************************************************************
@@ -79,7 +81,6 @@ ROOT_DISK = $(TFA_DIR)/disks/rootfs.ext2
 #****************************************************************
 #src dir & object
 #****************************************************************
-
 LIB_DIR:=$(LIB_DIR) $(wildcard ../../lib/*)
 LIB_LIST=$(addsuffix .a,$(addprefix lib/,$(LIBS)))
 INCLUDE_DIR=inc include $(addsuffix /include,$(LIB_DIR)) $(addsuffix /inc,$(LIB_DIR))
@@ -118,7 +119,7 @@ GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec
 GEM5_QUIET_FLAGS=
 GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC 
-CONFIG_CPUS_OPTIONS= --num-cores 4 --cpu-freq 1GHz --cpu atomic
+CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu atomic
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
 				--workload ArmTrustedFirmware\
@@ -127,7 +128,7 @@ CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
 				--disk-image=$(ROOT_DISK) 
 
 
-CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' --checkpoint
+CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' 'system.cpu_cluster[0].cpus[1].wait_for_remote_gdb = True' --checkpoint
 ifeq (,$(wildcard m5out/cpt.*))
 	CONFIG_AUTO_OPTIONS= --script=bash.rcS 
 else
@@ -142,11 +143,13 @@ CHECKPOINT_DIR=$(wildcard m5out/cpt.*)
 BOOT_SYMBOL_FILES= $(TFA_DIR)/optee_os/out/arm/core/tee.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2/bl2.elf\
  $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl1/bl1.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl31/bl31.elf\
   $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2u/bl2u.elf $(TFA_DIR)/linux/vmlinux $(TFA_DIR)/u-boot/u-boot
+   
 BOOT_SYMBOL_DIR=$(TFA_DIR)/optee_os $(TFA_DIR)/trusted-firmware-a
 
 GDB_FLAGS= -ex 'set confirm off'  $(addprefix -ex 'dir ,$(addsuffix ',$(BOOT_SYMBOL_DIR)))\
-	$(subst >, ,$(addprefix -ex 'add-symbol-file ,$(addsuffix ',$(BOOT_SYMBOL_FILES))))\
-	-ex 'target remote localhost:7000'
+	$(subst >, ,$(addprefix -ex 'add-symbol-file ,$(addsuffix ',$(BOOT_SYMBOL_FILES)))) \
+	-ex 'set remote Z-packet on'
+	
 #***************************************************************************
 #AUTO FLAGS
 #***************************************************************************
@@ -214,7 +217,14 @@ gem5_boot_gdb:  gem5_export system_semihosting
 gdb_gem5_boot_gdb:  gem5_export system_semihosting
 	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL)  $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
 tee_gdb:  gem5_export
-	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf
+	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7000'
+tee_gdb_cpu1:  gem5_export
+	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7001'
+tee_gdb_cpu2:  gem5_export
+	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7002'
+tee_gdb_cpu3:  gem5_export
+	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7003'
+
 #************************************.
 #building target excecutable (the mounted-copy is automatically rename main)
 #************************************
