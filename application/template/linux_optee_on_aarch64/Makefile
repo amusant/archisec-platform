@@ -71,7 +71,7 @@ export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
 #targets
 #****************************************************************
 TARGET=bin/main
-TARGET_DISK=mounted_disk.img
+TARGET_DISK=mounted_disk.ext2
 ORIGINAL_TEMPLATE_DIR=../../template/linux_optee_on_aarch64/
 #****************************************************************
 #LIBS & DISKS
@@ -125,7 +125,7 @@ CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
 				--workload ArmTrustedFirmware\
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
 				--semi-enable --semi-path system/semihosting/ \
-				--disk-image=$(ROOT_DISK) 
+				--disk-image=$(ROOT_DISK) --secondary-disk=$(TARGET_DISK)
 
 
 CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' 'system.cpu_cluster[0].cpus[1].wait_for_remote_gdb = True' --checkpoint
@@ -225,18 +225,25 @@ tee_gdb_cpu2:  gem5_export
 tee_gdb_cpu3:  gem5_export
 	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7003'
 
-#************************************.
+#****************************************************************************
 #building target excecutable (the mounted-copy is automatically rename main)
-#************************************
+#****************************************************************************
 $(TARGET): $(OBJ_LIST) $(COMMON_DEP) $(LIB_LIST)
 	$(CC) $(LD_FLAGS) -o $@  $(OBJ_LD_LIST) $(INCLUDE_LIB)
 	$(MKDIR) -p $(TARGET_DISKS_DIR)
 	$(CP) $(TARGET) $(TARGET_DISKS_DIR)/main
 
-$(TARGET_DISK): $(TARGET) $(wildcard $(TARGET_DISKS_DIR)/*) Makefile 
-	$(MAKE) update_disk
+$(TARGET_DISK): $(TARGET) $(wildcard $(TARGET_DISKS_DIR)/*) Makefile optee_hello_world
+	rm -f $(TARGET_DISK)
+	mke2fs -b 1024 -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) 32M
+	
 $(GEM5_CL):
 	scons -C ../../../../ $(GEM5) -j10
+optee_hello_world:
+	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
+	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
+	TEEC_EXPORT=$(realpath $(TFA_DIR)/optee_client/out/export/usr)
+	cp -r hello_world $(TARGET_DISKS_DIR) 
 
 lib: $(LIB_LIST) $(COMMON_DEP)
 #**********************************************
@@ -250,26 +257,6 @@ system/semihosting/Image:
 	$(MKDIR) -p system/semihosting
 	rm -f system/semihosting/Image 
 	ln -s ../../$(TFA_DIR)/semihosting/Image system/semihosting/Image 
-#***************************************************
-#image (only compatible with linux and guestmount/guestfish)
-#**********************************************
-create_image:
-ifeq (,$(wildcard $(TARGET_DISK)))
-	dd if=/dev/zero of=$(TARGET_DISK) bs=1024 count=768000
-	guestfish add $(TARGET_DISK) : run : mkfs ext2 /dev/sda
-endif
-	
-mount_image:
-	$(MKDIR) -p $(TARGET_DISKS_MNT)
-	guestmount -a $(TARGET_DISK) -m /dev/sda $(TARGET_DISKS_MNT) 
-copy_to_disk:
-	$(CP) -r $(TARGET_DISKS_DIR)/. $(TARGET_DISKS_MNT)/
-unmount_image:
-	guestunmount $(realpath $(TARGET_DISKS_MNT))
-	$(RMDIR) $(TARGET_DISKS_MNT)
-delete_image:
-	$(RM) $(TARGET_DISK)
-update_disk: create_image mount_image copy_to_disk unmount_image
 
 #**********************************************
 #object files

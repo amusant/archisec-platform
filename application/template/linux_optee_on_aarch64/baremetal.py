@@ -393,7 +393,9 @@ def create(args):
         # the disk image.
         system.realview.vio[0].vio = VirtIOBlock(
             image=create_cow_image(args.disk_image))
-
+    if args.secondary_disk:
+        system.realview.vio[1].vio = VirtIOBlock(
+            image=create_cow_image(args.secondary_disk))
     # Wire up the system's memory system
     system.connect()
 
@@ -460,6 +462,10 @@ def main():
     parser.add_argument("--disk-image", type=str,
                         default=None,
                         help="Disk to instantiate")
+    parser.add_argument("--secondary-disk", type=str,
+                        default=None,
+                        help="secondary Disk to instantiate")
+                        
     parser.add_argument("--readfile", type=str, default="",
                         help = "File to return with the m5 readfile command")
     parser.add_argument("--cpu", type=str, choices=list(cpu_types.keys()),
