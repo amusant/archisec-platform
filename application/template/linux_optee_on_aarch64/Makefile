@@ -54,7 +54,7 @@ GEM5_CL=$(GEM5_PATH)/$(GEM5)
 
 DEFAULT_PYTHONPATH=$(realpath $(PWD)/../../../common/configs/):$(realpath $(GEM5_PATH)/configs/)
 COMPAT_PYTHONPATH=$(realpath $(GEM5_PATH)/configs/example/):$(realpath $(GEM5_PATH)/configs/example/arm/)
-export PYTHONPATH = $(PWD)/:$(PWD)/config/:$(DEFAULT_PYTHONPATH):$(COMPAT_PYTHONPATH)
+export PYTHONPATH:=$(PYTHONPATH):$(PWD)/:$(PWD)/config/:$(DEFAULT_PYTHONPATH):$(COMPAT_PYTHONPATH)
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
 EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
 
@@ -189,9 +189,9 @@ m5term:
 #***************************************************************************				 
 #gem5
 #***************************************************************************
-gem5_boot:  gem5_export system_semihosting
+gem5_boot:  gem5_export system_semihosting $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_RELEASE_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
-gem5_boot_q:  gem5_export system_semihosting
+gem5_boot_q:  gem5_export system_semihosting $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
 gdb_gem5_boot_q:
 	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
@@ -212,9 +212,9 @@ gem5_cl:
 #***************************************************************************				 
 #gem5 gdb debug
 #***************************************************************************
-gem5_boot_gdb:  gem5_export system_semihosting
+gem5_boot_gdb:  gem5_export system_semihosting $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
-gdb_gem5_boot_gdb:  gem5_export system_semihosting
+gdb_gem5_boot_gdb:  gem5_export system_semihosting $(TARGET_DISK)
 	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL)  $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
 tee_gdb:  gem5_export
 	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7000'
@@ -243,6 +243,11 @@ optee_hello_world:
 	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
 	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
 	TEEC_EXPORT=$(realpath $(TFA_DIR)/optee_client/out/export/usr)
+	cp -r hello_world $(TARGET_DISKS_DIR) 
+optee_hello_world_clean:
+	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
+	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
+	TEEC_EXPORT=$(realpath $(TFA_DIR)/optee_client/out/export/usr) clean
 	cp -r hello_world $(TARGET_DISKS_DIR) 
 
 lib: $(LIB_LIST) $(COMMON_DEP)

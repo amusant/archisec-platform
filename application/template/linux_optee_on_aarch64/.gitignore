@@ -1,3 +1,4 @@
 system/semihosting/devtree.dtb
 bin
 *.ext2
+mnt
