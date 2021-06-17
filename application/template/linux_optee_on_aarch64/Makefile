@@ -18,8 +18,9 @@ else
 $(info Windows toolchain not found)
 SUFFIX:=
 endif
-#
+#****************************************
 #runable
+#****************************************
 AS          = $(CROSS_COMPILE)as$(SUFFIX)
 LD          = $(CROSS_COMPILE)ld$(SUFFIX)
 CC          = $(CROSS_COMPILE)gcc$(SUFFIX)
@@ -118,7 +119,7 @@ GEM5_OPTIONS= -v
 GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec
 GEM5_QUIET_FLAGS=
-GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC 
+GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,IntrControl
 CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu atomic
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
@@ -130,10 +131,12 @@ CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
 
 CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' 'system.cpu_cluster[0].cpus[1].wait_for_remote_gdb = True' --checkpoint
 ifeq (,$(wildcard m5out/cpt.*))
-	CONFIG_AUTO_OPTIONS= --script=bash.rcS 
+	CONFIG_RESTORE_CHECKPOINT=
 else
-	CONFIG_AUTO_OPTIONS= --script=bash.rcS --checkpoint-restore=1
+	CONFIG_RESTORE_CHECKPOINT=--restore=$(wildcard m5out/cpt.*)
 endif
+CONFIG_AUTO_OPTIONS= --script=bash.rcS $(CONFIG_RESTORE_CHECKPOINT)
+
 CONFIG_FILE_PATH=$(CONFIG_FILE)
 CHECKPOINT_DIR=$(wildcard m5out/cpt.*)
 #***************************************************************************
@@ -186,6 +189,8 @@ terminal:
 	telnet localhost 3456
 m5term:
 	$(GEM5_PATH)/util/term/m5term 3456
+m5term_tee:
+	$(GEM5_PATH)/util/term/m5term 3457
 #***************************************************************************				 
 #gem5
 #***************************************************************************
@@ -213,7 +218,7 @@ gem5_cl:
 #gem5 gdb debug
 #***************************************************************************
 gem5_boot_gdb:  gem5_export system_semihosting $(TARGET_DISK)
-	$(GEM5_CL) $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
+	$(GEM5_CL) $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)  $(CONFIG_RESTORE_CHECKPOINT)
 gdb_gem5_boot_gdb:  gem5_export system_semihosting $(TARGET_DISK)
 	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL)  $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
 tee_gdb:  gem5_export
@@ -241,13 +246,14 @@ $(GEM5_CL):
 	scons -C ../../../../ $(GEM5) -j10
 optee_hello_world:
 	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
+	LDADD=" -lteec -L$(realpath $(TFA_DIR)/buildroot/output/staging/usr)/lib --sysroot=$(realpath $(TFA_DIR)/buildroot/output/staging/)" \
 	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
-	TEEC_EXPORT=$(realpath $(TFA_DIR)/optee_client/out/export/usr)
+	TEEC_EXPORT=$(realpath $(TFA_DIR)/buildroot/output/staging/usr) 
 	cp -r hello_world $(TARGET_DISKS_DIR) 
 optee_hello_world_clean:
 	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
 	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
-	TEEC_EXPORT=$(realpath $(TFA_DIR)/optee_client/out/export/usr) clean
+	TEEC_EXPORT=$(realpath $(TFA_DIR)/buildroot/output/staging/usr) clean
 	cp -r hello_world $(TARGET_DISKS_DIR) 
 
 lib: $(LIB_LIST) $(COMMON_DEP)

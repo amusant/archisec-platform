@@ -385,7 +385,7 @@ def create(args):
             files_root_dir=args.semi_path,
             cmd_line = " ".join([ object_file ] + args.args)
         )
-
+    
     if args.disk_image:
         # Create a VirtIO block device for the system's boot
         # disk. Attach the disk image using gem5's Copy-on-Write
@@ -406,6 +406,7 @@ def create(args):
                            args.cpu_freq, "1.0V",
                            *cpu_types[args.cpu]),
     ]
+    #system.cpu_cluster[0].addPMUs([i for i in range(92,92+args.num_cores)])
     system.optee=OPTEE_firmware()
     # Create a cache hierarchy for the cluster. We are assuming that
     # clusters have core-private L1 caches and an L2 that's shared
