@@ -1,5 +1,5 @@
 #!/bin/sh
 m5 checkpoint 
-mount /dev/sdb /mnt
-cd /mnt/
-./main
+mount /dev/vdb /mnt
+xtest --install-ta /mnt/hello_world/ta
+/mnt/hello_world/host/optee_example_hello_world

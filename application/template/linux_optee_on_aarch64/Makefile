@@ -135,7 +135,7 @@ ifeq (,$(wildcard m5out/cpt.*))
 else
 	CONFIG_RESTORE_CHECKPOINT=--restore=$(wildcard m5out/cpt.*)
 endif
-CONFIG_AUTO_OPTIONS= --script=bash.rcS $(CONFIG_RESTORE_CHECKPOINT)
+CONFIG_AUTO_OPTIONS= --readfile=bash.rcS $(CONFIG_RESTORE_CHECKPOINT)
 
 CONFIG_FILE_PATH=$(CONFIG_FILE)
 CHECKPOINT_DIR=$(wildcard m5out/cpt.*)
