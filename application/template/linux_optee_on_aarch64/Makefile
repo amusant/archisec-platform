@@ -122,7 +122,7 @@ GEM5_QUIET_FLAGS=
 GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,IntrControl
 CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu hpi
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
-CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation_V2 \
+CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
 				--workload ArmTrustedFirmware\
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
 				--semi-enable --semi-path system/semihosting/ \

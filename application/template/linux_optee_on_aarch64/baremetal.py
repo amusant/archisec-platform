@@ -147,7 +147,6 @@ def simpleSystem(BaseSystem, caches, mem_size, platform=None, **kwargs):
 
             self.membus = MemBus()
 
-            self.intrctrl = IntrControl()
             self.terminal = Terminal()
             self.vncserver = VncServer()
             self._optee=None
@@ -177,14 +176,14 @@ def simpleSystem(BaseSystem, caches, mem_size, platform=None, **kwargs):
         def connect(self):
             self.iobridge.mem_side_port = self.iobus.cpu_side_ports
             self.iobridge.cpu_side_port = self.membus.mem_side_ports
-
+    
             if self._caches:
                 self.iocache.mem_side = self.membus.cpu_side_ports
                 self.iocache.cpu_side = self.iobus.mem_side_ports
             else:
                 self.dmabridge.mem_side_port = self.membus.cpu_side_ports
                 self.dmabridge.cpu_side_port = self.iobus.mem_side_ports
-
+    
             if hasattr(self.realview.gic, 'cpu_addr'):
                 self.gic_cpu_addr = self.realview.gic.cpu_addr
             self.realview.attachOnChipIO(self.membus, self.iobridge)
