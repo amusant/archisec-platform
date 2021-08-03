@@ -3,7 +3,7 @@
 #compatibility mode for windows and linux
 #*******************************************************
 ARCH          ?= aarch64
-CROSS_COMPILE ?= aarch64-none-linux-gnu-
+CROSS_COMPILE ?= aarch64-linux-gnu-
 SUFFIX:=
 test:= $(shell $(CROSS_COMPILE)gcc.exe --version 2>/dev/null)
 ifdef test
@@ -33,8 +33,7 @@ OBJCOPY     = $(CROSS_COMPILE)objcopy$(SUFFIX)
 OBJDUMP     = $(CROSS_COMPILE)objdump$(SUFFIX)
 RANLIB      = $(CROSS_COMPILE)ranlib$(SUFFIX)
 GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
-
-LIB_DIR		 = $(CROSS_COMPILE)/lib
+GCC_LIB_DIR		 = $(CROSS_COMPILE:-=)/libc 
 
 CP= cp
 RM = rm
@@ -51,11 +50,12 @@ GEM5_PATH?=$(PWD)/../../../../
 GEM5 = build/ARM/gem5.opt
 GEM5_DBG_CL=$(GEM5_PATH)/build/ARM/gem5.debug
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
+#*************************************************************
 
-
-DEFAULT_PYTHONPATH=$(realpath $(PWD)/../../../common/configs/):$(realpath $(GEM5_PATH)/configs/)
+DEFAULT_PYTHONPATH=$(realpath $(PWD)/../../../common/configs/):$(GEM5_PYTHONPATH)
 COMPAT_PYTHONPATH=$(realpath $(GEM5_PATH)/configs/example/):$(realpath $(GEM5_PATH)/configs/example/arm/)
 export PYTHONPATH:=$(PYTHONPATH):$(PWD)/:$(PWD)/config/:$(DEFAULT_PYTHONPATH):$(COMPAT_PYTHONPATH)
+
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
 EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
 
@@ -68,28 +68,40 @@ ARM_BASE_DEFINE =
 #****************************************************************
 TFA_DIR=../../lib/optee_tf-a/
 export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
+TFA_TARGETS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_DIR)/semihosting/Image
+TEEC_EXPORT=$(TFA_DIR)//out-br/staging/usr
+TA_DEV_KIT_DIR=$(TFA_DIR)/optee_os/out/arm/export-ta_arm64
 #****************************************************************
 #targets
 #****************************************************************
-TARGET=bin/main
+TA_BINARY=8aaaf200-2450-11e4-abe2-0002a5d5c51b
+TARGET_HOST=bin/main
+TARGET_TA=bin/$(TA_BINARY).ta
 TARGET_DISK=mounted_disk.ext2
 ORIGINAL_TEMPLATE_DIR=../../template/linux_optee_on_aarch64/
 #****************************************************************
 #LIBS & DISKS
 #****************************************************************
-LIBS = #no libs
+LIBS = teec #no libs
 ROOT_DISK = $(TFA_DIR)/disks/rootfs.ext2
 #****************************************************************
-#src dir & object
+#src dir & object (HOST)
 #****************************************************************
-LIB_DIR:=$(LIB_DIR) $(wildcard ../../lib/*)
-LIB_LIST=$(addsuffix .a,$(addprefix lib/,$(LIBS)))
-INCLUDE_DIR=inc include $(addsuffix /include,$(LIB_DIR)) $(addsuffix /inc,$(LIB_DIR))
-SRC_LIST_C=$(wildcard src/*.c) $(wildcard src/*/*.c) $(wildcard src/*/*/*.c) $(wildcard src/*/*/*/*.c)
-OBJ_LIST=$(patsubst %.c,%.o,$(patsubst src/%,obj/%,$(SRC_LIST_C)))
-OBJ_LD_LIST= $(OBJ_LIST)
-COMMON_DEP =Makefile $(wildcard $(addsuffix /*,$(INCLUDE_DIR)))
-#*********************************************************************
+HOST_LIB_DIR:=lib/ $(TEEC_EXPORT)/ 
+HOST_LIB_LIST=$(LIBS) 
+HOST_INCLUDE_DIR=inc include/ host $(addsuffix /include,$(HOST_LIB_DIR)) $(addsuffix /inc,$(HOST_LIB_DIR)) 
+HOST_SRC_DIR=src/host/
+HOST_SRC_LIST_C=$(wildcard src/host/*.c) $(wildcard src/host/*/*.c) $(wildcard src/host/*/*/*.c) $(wildcard src/host/*/*/*/*.c)
+HOST_OBJ_LIST=$(patsubst %.c,%.o,$(patsubst src/%,obj/%,$(HOST_SRC_LIST_C)))
+HOST_OBJ_LD_LIST= $(HOST_OBJ_LIST)
+HOST_DEP=$(wildcard $(addsuffix /*,$(HOST_INCLUDE_DIR)))
+COMMON_DEP =Makefile 
+#******************************************************************************************************************
+#src dir & object (TA)
+#******************************************************************************************************************
+TA_SRC_LIST=$(wildcard src/ta/*.c) $(wildcard src/ta/*/*.c) $(wildcard src/ta/*/*/*.c) $(wildcard src/ta/*/*/*/*.c)
+TA_INCLUDE_DIRS=include/ta include/
+#******************************************************************************************************************
 #folder structure
 #*********************************************************************
 $(shell $(MKDIR) -p bin)
@@ -119,7 +131,7 @@ GEM5_OPTIONS= -v
 GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec
 GEM5_QUIET_FLAGS=
-GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,IntrControl
+GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,Semihosting
 CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu hpi
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
@@ -128,8 +140,7 @@ CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
 				--semi-enable --semi-path system/semihosting/ \
 				--disk-image=$(ROOT_DISK) --secondary-disk=$(TARGET_DISK)
 
-
-CONFIG_OPTIONS_GDB= --param 'system.cpu_cluster[0].cpus[0].wait_for_remote_gdb = True' 'system.cpu_cluster[0].cpus[1].wait_for_remote_gdb = True' --checkpoint
+CONFIG_OPTIONS_GDB= --param 'system.workload.wait_for_remote_gdb = True'  --checkpoint
 ifeq (,$(wildcard m5out/cpt.*))
 	CONFIG_RESTORE_CHECKPOINT=
 else
@@ -142,7 +153,6 @@ CHECKPOINT_DIR=$(wildcard m5out/cpt.*)
 #***************************************************************************
 #GDB
 #***************************************************************************
-# > for the load address
 BOOT_SYMBOL_FILES= $(TFA_DIR)/optee_os/out/arm/core/tee.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2/bl2.elf\
  $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl1/bl1.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl31/bl31.elf\
   $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2u/bl2u.elf $(TFA_DIR)/linux/vmlinux $(TFA_DIR)/u-boot/u-boot
@@ -157,22 +167,31 @@ GDB_FLAGS= -ex 'set confirm off'  $(addprefix -ex 'dir ,$(addsuffix ',$(BOOT_SYM
 #AUTO FLAGS
 #***************************************************************************
 DEFINE= $(KERNEL_DEFINE) $(COMMON_DEFINE) $(ARM_BASE_DEFINE)
-INCLUDES=$(addprefix -I,$(INCLUDE_DIR)) 
+INCLUDES=$(addprefix -I,$(HOST_INCLUDE_DIR)) 
 CFLAGS       = $(OPTI) $(INCLUDES) $(WARNING) -std=c11 $(ARCH)
 CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) -fno-exceptions $(ARCH)
 ASFLAGS      = -EL $(INCLUDES) $(WARNING)
-INCLUDE_LIB_DIR = $(addprefix -L,$(LIB_DIR))
-INCLUDE_LIB =    -Xlinker --start-group  $(addprefix -l,$(notdir $(LIBS))) -lc -Xlinker --end-group -lm -lgcc
-LD_FLAGS = $(INCLUDE_LIB_DIR) $(COMMON_DEFINE)
+INCLUDE_LIB_DIR = $(addprefix -L,$(HOST_LIB_DIR)) $(addprefix -L,$(GCC_LIB_DIR)) 	
+INCLUDE_LIB =    $(addprefix -l,$(notdir $(LIBS)))
+LD_FLAGS =  $(COMMON_DEFINE) -lc 
+#**************************************************************************
+export TA_SRC_LIST:=$(realpath $(TA_SRC_LIST)) 
+export TA_INCLUDE_DIRS:=$(realpath $(TA_INCLUDE_DIRS))
+#**************************************************************************
 #***************************************************************************				 
 #rules	
 #***************************************************************************
 .PHONY: lib lib/%.a phony_rule clean gem5_export update_makefile
 
-default: $(TARGET) $(TARGET_DISK)
+default: $(TARGET_DISK)
 system_semihosting: system/semihosting/devtree.dtb system/semihosting/Image
+$(TFA_TARGETS):
+	make -C $(TFA_DIR)
 empty:
-all: $(OBJ_LIST) $(TARGET) $(TARGET_DISK)
+ta: $(TARGET_TA)
+host: $(TARGET_HOST)
+all: $(OBJ_LIST) $(TARGET_HOST) $(TARGET_DISK) $(TARGET_TA)
+
 #rool for updating makefile
 update_makefile:
 ifeq ($(PWD),$(realpath $(PWD)/$(ORIGINAL_TEMPLATE_DIR)))
@@ -233,30 +252,42 @@ tee_gdb_cpu3:  gem5_export
 #****************************************************************************
 #building target excecutable (the mounted-copy is automatically rename main)
 #****************************************************************************
-$(TARGET): $(OBJ_LIST) $(COMMON_DEP) $(LIB_LIST)
-	$(CC) $(LD_FLAGS) -o $@  $(OBJ_LD_LIST) $(INCLUDE_LIB)
+$(TARGET_HOST): $(HOST_OBJ_LD_LIST) $(COMMON_DEP) $(LIB_LIST) lib/libteec.so
+	$(CC) $(LD_FLAGS) -o $@  $(HOST_OBJ_LD_LIST) $(INCLUDE_LIB_DIR) $(INCLUDE_LIB) 
 	$(MKDIR) -p $(TARGET_DISKS_DIR)
-	$(CP) $(TARGET) $(TARGET_DISKS_DIR)/main
+	$(CP) $(TARGET_HOST) $(TARGET_DISKS_DIR)/main
 
-$(TARGET_DISK): $(TARGET) $(wildcard $(TARGET_DISKS_DIR)/*) Makefile optee_hello_world
+$(TARGET_TA):
+	make -C ta_mk  CROSS_COMPILE=$(CROSS_COMPILE) O=$(realpath bin/) \
+	TA_BINARY=$(TA_BINARY) TA_DEV_KIT_DIR=$(realpath $(TA_DEV_KIT_DIR)) LDFLAGS="" 
+	$(MKDIR) -p $(TARGET_DISKS_DIR) 
+	$(MKDIR) -p $(TARGET_DISKS_DIR)/ta
+	$(CP) $(TARGET_TA) $(TARGET_DISKS_DIR)/ta/
+
+
+$(TARGET_DISK): $(wildcard $(TARGET_DISKS_DIR)/*) Makefile $(TARGET_TA)
 	rm -f $(TARGET_DISK)
 	mke2fs -b 1024 -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) 32M
 	
 $(GEM5_CL):
-	scons -C ../../../../ $(GEM5) -j10
+	scons -C $(GEM5_PATH) $(GEM5) -j10
 optee_hello_world:
 	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
-	LDADD=" -lteec -L$(realpath $(TFA_DIR)/buildroot/output/staging/usr)/lib --sysroot=$(realpath $(TFA_DIR)/buildroot/output/staging/)" \
+	LDADD=" -lteec -L$(realpath $(TFA_DIR)/out-br/staging/usr)/lib --sysroot=$(realpath $(TFA_DIR)/out-br/staging/)" \
 	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
-	TEEC_EXPORT=$(realpath $(TFA_DIR)/buildroot/output/staging/usr) 
+	TEEC_EXPORT=$(realpath $(TFA_DIR)/out-br/staging/usr) 
 	cp -r hello_world $(TARGET_DISKS_DIR) 
 optee_hello_world_clean:
 	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
 	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
-	TEEC_EXPORT=$(realpath $(TFA_DIR)/buildroot/output/staging/usr) clean
+	TEEC_EXPORT=$(realpath $(TFA_DIR)/out-br/staging/usr) clean
 	cp -r hello_world $(TARGET_DISKS_DIR) 
 
 lib: $(LIB_LIST) $(COMMON_DEP)
+lib/libteec.so:
+	rm lib/libteec.so
+	$(MKDIR) -p lib
+	ln -s $(realpath $(TEEC_EXPORT)/lib/libteec.so) lib/libteec.so
 #**********************************************
 #SEMIHOSTING
 #**********************************************
@@ -275,10 +306,6 @@ system/semihosting/Image:
 lib/%.a: phony_rule
 	$(MAKE) -C ../../$(dir $@)
 	
-obj/%.o: $(BASIC_KERNEL_DIR)/boot/%.S $(COMMON_DEP)
-	$(CC) $(CFLAGS) $(DEFINE) -o $@ -c $< 
-obj/%.o: $(BASIC_KERNEL_DIR)/boot/%.c $(COMMON_DEP)
-	$(CC) $(CFLAGS) $(DEFINE) -o $@ -c $< 
 obj/%.o: src/%.c $(COMMON_DEP)
 	$(MKDIR) -p $(dir $@)
 	$(CC) $(CFLAGS) $(DEFINE) -o $@ -c $< 
