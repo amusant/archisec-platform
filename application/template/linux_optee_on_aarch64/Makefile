@@ -68,9 +68,10 @@ ARM_BASE_DEFINE =
 #****************************************************************
 TFA_DIR=../../lib/optee_tf-a/
 export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
-TFA_TARGETS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_DIR)/semihosting/Image
 TEEC_EXPORT=$(TFA_DIR)//out-br/staging/usr
 TA_DEV_KIT_DIR=$(TFA_DIR)/optee_os/out/arm/export-ta_arm64
+TFA_PRODUCTS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_DIR)/semihosting/Image \
+               $(TEEC_EXPORT)/lib/libteec.so $(TA_DEV_KIT_DIR)/mk/ta_dev_kit.mk
 #****************************************************************
 #targets
 #****************************************************************
@@ -126,13 +127,13 @@ ARCH= -mabi=lp64 -march=armv8.1-a
 #*****************************************************
 #GEM5
 #*****************************************************
-CONFIG_FILE=baremetal.py
+CONFIG_FILE=optee_bm.py
 GEM5_OPTIONS= -v
 GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec
 GEM5_QUIET_FLAGS=
 GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,Semihosting
-CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu hpi
+CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu atomic
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
 				--workload ArmTrustedFirmware\
@@ -181,17 +182,17 @@ export TA_INCLUDE_DIRS:=$(realpath $(TA_INCLUDE_DIRS))
 #***************************************************************************				 
 #rules	
 #***************************************************************************
-.PHONY: lib lib/%.a phony_rule clean gem5_export update_makefile
+.PHONY: lib lib/%.a phony_rule clean update_makefile
 
 default: $(TARGET_DISK)
 system_semihosting: system/semihosting/devtree.dtb system/semihosting/Image
-$(TFA_TARGETS):
-	make -C $(TFA_DIR)
+required_to_run: system_semihosting $(TFA_PRODUCTS) $(GEM5_CL)
+
 empty:
 ta: $(TARGET_TA)
 host: $(TARGET_HOST)
 all: $(OBJ_LIST) $(TARGET_HOST) $(TARGET_DISK) $(TARGET_TA)
-
+arm_tfa_optee: $(TFA_PRODUCTS)
 #rool for updating makefile
 update_makefile:
 ifeq ($(PWD),$(realpath $(PWD)/$(ORIGINAL_TEMPLATE_DIR)))
@@ -213,51 +214,46 @@ m5term_tee:
 #***************************************************************************				 
 #gem5
 #***************************************************************************
-gem5_boot:  gem5_export system_semihosting $(TARGET_DISK)
+gem5_boot:  required_to_run $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_RELEASE_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
-gem5_boot_q:  gem5_export system_semihosting $(TARGET_DISK)
+gem5_boot_q:  required_to_run $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
 gdb_gem5_boot_q:
 	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) 
-gem5:  $(TARGET_DISK) gem5_export 
+gem5:  $(TARGET_DISK) required_to_run
 	$(GEM5_CL) $(GEM5_RELEASE_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
-gem5_q:  $(TARGET_DISK) gem5_export 
+gem5_q:  $(TARGET_DISK) required_to_run
 	$(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
-gem5_d:  $(TARGET_DISK) gem5_export 
+gem5_d:  $(TARGET_DISK) required_to_run
 	$(GEM5_CL) $(GEM5_DEBUG_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
-gem5_dd:  $(TARGET_DISK) gem5_export 
+gem5_dd:  $(TARGET_DISK)  required_to_run
 	$(GEM5_DBG_CL) $(GEM5_DEBUG_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
-gem5_i: $(TARGET_DISK) gem5_export 
+gem5_i: $(TARGET_DISK) required_to_run
 	$(GEM5_CL) -i $(CONFIG_FILE_PATH)  $(CONFIG_OPTIONS)
 gem5_h:
 	$(GEM5_CL) $(CONFIG_FILE_PATH) --help
-gem5_cl:
+gem5_cl: required_to_run
 	$(GEM5_CL) $(CONFIG_FILE_PATH) $(CL)
 #***************************************************************************				 
 #gem5 gdb debug
 #***************************************************************************
-gem5_boot_gdb:  gem5_export system_semihosting $(TARGET_DISK)
+gem5_boot_gdb:  system_semihosting $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)  $(CONFIG_RESTORE_CHECKPOINT)
-gdb_gem5_boot_gdb:  gem5_export system_semihosting $(TARGET_DISK)
+gdb_gem5_boot_gdb:  system_semihosting $(TARGET_DISK)
 	gdb  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL)  $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)
-tee_gdb:  gem5_export
+tee_gdb: 
 	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7000'
-tee_gdb_cpu1:  gem5_export
+tee_gdb_cpu1: 
 	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7001'
-tee_gdb_cpu2:  gem5_export
-	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7002'
-tee_gdb_cpu3:  gem5_export
-	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'target remote localhost:7003'
-
 #****************************************************************************
 #building target excecutable (the mounted-copy is automatically rename main)
 #****************************************************************************
-$(TARGET_HOST): $(HOST_OBJ_LD_LIST) $(COMMON_DEP) $(LIB_LIST) lib/libteec.so
+$(TARGET_HOST): $(HOST_OBJ_LD_LIST) $(COMMON_DEP) $(LIB_LIST) lib/libteec.so  
 	$(CC) $(LD_FLAGS) -o $@  $(HOST_OBJ_LD_LIST) $(INCLUDE_LIB_DIR) $(INCLUDE_LIB) 
 	$(MKDIR) -p $(TARGET_DISKS_DIR)
 	$(CP) $(TARGET_HOST) $(TARGET_DISKS_DIR)/main
 
-$(TARGET_TA):
+$(TARGET_TA): $(TFA_PRODUCTS)
 	make -C ta_mk  CROSS_COMPILE=$(CROSS_COMPILE) O=$(realpath bin/) \
 	TA_BINARY=$(TA_BINARY) TA_DEV_KIT_DIR=$(realpath $(TA_DEV_KIT_DIR)) LDFLAGS="" 
 	$(MKDIR) -p $(TARGET_DISKS_DIR) 
@@ -265,37 +261,28 @@ $(TARGET_TA):
 	$(CP) $(TARGET_TA) $(TARGET_DISKS_DIR)/ta/
 
 
-$(TARGET_DISK): $(wildcard $(TARGET_DISKS_DIR)/*) Makefile $(TARGET_TA)
+$(TARGET_DISK): $(wildcard $(TARGET_DISKS_DIR)/*) Makefile $(TARGET_TA) $(TARGET_HOST) $(TFA_PRODUCTS)
 	rm -f $(TARGET_DISK)
 	mke2fs -b 1024 -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) 32M
 	
 $(GEM5_CL):
 	scons -C $(GEM5_PATH) $(GEM5) -j10
-optee_hello_world:
-	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
-	LDADD=" -lteec -L$(realpath $(TFA_DIR)/out-br/staging/usr)/lib --sysroot=$(realpath $(TFA_DIR)/out-br/staging/)" \
-	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
-	TEEC_EXPORT=$(realpath $(TFA_DIR)/out-br/staging/usr) 
-	cp -r hello_world $(TARGET_DISKS_DIR) 
-optee_hello_world_clean:
-	make -C hello_world CROSS_COMPILE=$(CROSS_COMPILE) \
-	TA_DEV_KIT_DIR=$(realpath $(TFA_DIR)/optee_os/out/arm/export-ta_arm64) \
-	TEEC_EXPORT=$(realpath $(TFA_DIR)/out-br/staging/usr) clean
-	cp -r hello_world $(TARGET_DISKS_DIR) 
+$(TFA_PRODUCTS):
+	make -C $(TFA_DIR)
 
 lib: $(LIB_LIST) $(COMMON_DEP)
-lib/libteec.so:
+lib/libteec.so: $(TFA_PRODUCTS)
 	rm lib/libteec.so
 	$(MKDIR) -p lib
 	ln -s $(realpath $(TEEC_EXPORT)/lib/libteec.so) lib/libteec.so
 #**********************************************
 #SEMIHOSTING
 #**********************************************
-system/semihosting/devtree.dtb: Makefile
+system/semihosting/devtree.dtb: Makefile  $(TFA_PRODUCTS)
 	$(MKDIR) -p system/semihosting
 	$(GEM5_CL) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) --dtb-gen 
 	mv m5out/system.dtb system/semihosting/devtree.dtb
-system/semihosting/Image:
+system/semihosting/Image: $(TFA_PRODUCTS)
 	$(MKDIR) -p system/semihosting
 	rm -f system/semihosting/Image 
 	ln -s ../../$(TFA_DIR)/semihosting/Image system/semihosting/Image 
