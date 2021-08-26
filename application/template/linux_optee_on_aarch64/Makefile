@@ -3,7 +3,7 @@
 #compatibility mode for windows and linux
 #*******************************************************
 ARCH          ?= aarch64
-CROSS_COMPILE ?= aarch64-linux-gnu-
+CROSS_COMPILE ?= aarch64-none-linux-gnu-
 SUFFIX:=
 test:= $(shell $(CROSS_COMPILE)gcc.exe --version 2>/dev/null)
 ifdef test
@@ -132,9 +132,9 @@ GEM5_OPTIONS= -v
 GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec
 GEM5_QUIET_FLAGS=
-GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,Semihosting
+
 CONFIG_CPUS_OPTIONS= --num-cores 1 --cpu-freq 1GHz --cpu atomic
-CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 4GB
+CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 --mem-size 2GB
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
 				--workload ArmTrustedFirmware\
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
@@ -158,10 +158,11 @@ BOOT_SYMBOL_FILES= $(TFA_DIR)/optee_os/out/arm/core/tee.elf $(TFA_DIR)/trusted-f
  $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl1/bl1.elf $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl31/bl31.elf\
   $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2u/bl2u.elf $(TFA_DIR)/linux/vmlinux $(TFA_DIR)/u-boot/u-boot
    
-BOOT_SYMBOL_DIR=$(TFA_DIR)/optee_os $(TFA_DIR)/trusted-firmware-a
-
+BOOT_SYMBOL_DIR=$(TFA_DIR)/optee_os $(TFA_DIR)/trusted-firmware-a $(TFA_DIR)/u-boot
+GEM5_GDB_FLAGS=--debug-flags=Faults,ITS,Interrupt,GIC,Semihosting,CFI
 GDB_FLAGS= -ex 'set confirm off'  $(addprefix -ex 'dir ,$(addsuffix ',$(BOOT_SYMBOL_DIR)))\
 	$(subst >, ,$(addprefix -ex 'add-symbol-file ,$(addsuffix ',$(BOOT_SYMBOL_FILES)))) \
+	-ex 'add-symbol-file $(TFA_DIR)/u-boot/u-boot 0xfef65000 '\
 	-ex 'set remote Z-packet on'
 	
 #***************************************************************************
@@ -209,6 +210,8 @@ terminal:
 	telnet localhost 3456
 m5term:
 	$(GEM5_PATH)/util/term/m5term 3456
+m5term2:
+	$(GEM5_PATH)/util/term/m5term 3458
 m5term_tee:
 	$(GEM5_PATH)/util/term/m5term 3457
 #***************************************************************************				 
