@@ -276,7 +276,7 @@ $(TFA_PRODUCTS):
 
 lib: $(LIB_LIST) $(COMMON_DEP)
 lib/libteec.so: $(TFA_PRODUCTS)
-	rm lib/libteec.so
+	rm -f lib/libteec.so
 	$(MKDIR) -p lib
 	ln -s $(realpath $(TEEC_EXPORT)/lib/libteec.so) lib/libteec.so
 #**********************************************
