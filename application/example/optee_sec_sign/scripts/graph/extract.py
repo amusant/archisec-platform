@@ -9,10 +9,11 @@ from matplotlib import cm
 from matplotlib.colors import ListedColormap, LinearSegmentedColormap
 import matplotlib.ticker as ticker
 import multiprocessing as mp
+import os
 
 from datapoint import *
-OUTPUT_FILE="res/output31.log"
-GDB_FILE="res/gdb31.log"
+OUTPUT_FILE="res/output41.log"
+GDB_FILE="res/gdb41.log"
 
 
 
@@ -20,12 +21,33 @@ GDB_FILE="res/gdb31.log"
 #window end
 #window start
 #special
-#addr
+#addr 
+def select_files(n):
+    global OUTPUT_FILE,GDB_FILE
+    output_file="res/output"+str(n)+".log"
+    gdb_file="res/gdb"+str(n)+".log"
+    if(os.path.exists(output_file) and os.path.exists(gdb_file)):
+        OUTPUT_FILE=output_file
+        GDB_FILE=gdb_file
 
+def print_files():
+    global OUTPUT_FILE,GDB_FILE
+    print("OUTPUT_FILE=",OUTPUT_FILE)
+    print("GDB_FILE=",GDB_FILE)
 def extract():
+    global OUTPUT_FILE,GDB_FILE
+    do(OUTPUT_FILE,GDB_FILE)
+
+def do_n(n):
+    select_files(str(n))
+    global OUTPUT_FILE,GDB_FILE
+    do(OUTPUT_FILE,GDB_FILE)
+
+def do(outfile,gdbfile):
     global quit_ow_point_x,quit_iw_point_x
     global after_iw_point_x,after_iw_point_y,after_ow_point_x,after_ow_point_y
-    global all_t,all_y,all_i,all_p,special_list,result
+    global all_t,all_y,all_i,special_list,result
+    global all_p # type: list[DataPoint]
     global sw_list,sw_list_info,ew_list,ew_list_info
     global special_point_x,special_point_y
     global window_start_x,window_start_y
@@ -44,7 +66,7 @@ def extract():
     all_t=[]
     all_y=[]
     all_i=[]
-    all_p=[]
+    all_p=[]# type: list[DataPoint]
     special_list=[]
 
     r_i=re.compile("i=>.* = (\d+)")
@@ -63,10 +85,10 @@ def extract():
     ew_list=[]
     ew_list_info=[]
     mm_list=[]
-    next_list_for_i=None
+    next_lists_for_i=[]
     first_i=None
     last_i=None
-    with open(GDB_FILE) as f:
+    with open(gdbfile) as f:
         for l in f.readlines():
             m=r_i.match(l)
             if(m):
@@ -74,21 +96,22 @@ def extract():
                 if first_i==None:
                         first_i=int(m.group(1))
                 last_i=int(m.group(1))
-                if type(next_list_for_i)==type([]):
-                    next_list_for_i.append(int(m.group(1)))
-                    next_list_for_i=None
+                for li in next_lists_for_i:
+                    if type(li)==type([]):
+                        li.append(int(m.group(1)))
+                next_lists_for_i=[]
             #match with the message at the start of the window
             m=r_sw.match(l)
             if(m):
                 print("sw>",m.group(1))
                 sw_list_info.append(int(m.group(1)))
-                next_list_for_i=sw_list
+                next_lists_for_i.append(sw_list)
             
             #match with info displayed at the end of the window
             m=r_ew.match(l)
             if(m):
                 print("ew>",m.group(1))
-                next_list_for_i=ew_list
+                next_lists_for_i.append(ew_list)
                 ew_list_info.append([int(m.group(1))])
             m=r_wbit.match(l)
             if(m):
@@ -97,12 +120,12 @@ def extract():
             m=r_mm.match(l)
             if(m):
                 print("mont mul")
-                next_list_for_i=mm_list
+                next_lists_for_i.append(mm_list)
             for r in r_special:
                 m=r.match(l)
                 if(m):
                     print("special=",l)
-                    next_list_for_i=special_list
+                    next_lists_for_i.append(special_list)
 
 
 
@@ -118,7 +141,7 @@ def extract():
     last_window_mark="end"
     pending_after_point_x={}
     pending_after_point_y={}
-    with open(OUTPUT_FILE) as f:
+    with open(outfile) as f:
         for l in f.readlines():
             m=DataPoint.regex.match(l)
             if m:
@@ -131,6 +154,7 @@ def extract():
                     new_p.y=220
                     new_p.av=220
                     new_p.addr="special"
+                    new_p.setSpecial()
                     print("find",p.i)
                     special_point_x.append(p.t)
                     special_point_y.append(p.y)

@@ -135,14 +135,21 @@ class OpteeSystem(ArmSystem):
             self.terminal = Terminal()
             self.vncserver = VncServer()
             self.optee=OPTEE_firmware()
-            self.iobus = IOXBar()
             # CPUs->PIO
-            self.iobridge = Bridge(delay='50ns')
+            self.iobus = IOXBar()
             # Device DMA -> MEM
-            mem_range = self.realview._mem_regions[0]
-            assert int(mem_range.size()) >= int(Addr(mem_size))
-            self.mem_ranges = [
-                AddrRange(start=mem_range.start, size=mem_size) ]
+            self.iobridge = Bridge(delay='50ns')
+            #handling MEMory regions 
+            self.mem_ranges = []
+            remaining_size=int(Addr(mem_size))
+            for region in self.realview._mem_regions:
+                if region.size()>=remaining_size:
+                    self.mem_ranges.append(
+                        AddrRange(start= region.start,size=remaining_size)
+                        )
+                else:
+                    self.mem_ranges.append(region)
+                    remaining_size-=region.size()
             self.set_caches(want_caches)
             
             self._clusters = []
@@ -230,6 +237,10 @@ cpu_types = {
               HPI.HPI_WalkCache,
               HPI.HPI_L2),
     "hpi" : ( HPI.HPI,AtomicSimpleCPU,
+              HPI.HPI_ICache, HPI.HPI_DCache,
+              HPI.HPI_WalkCache,
+              HPI.HPI_L2),
+    "O3" : ( DerivO3CPU,AtomicSimpleCPU,
               HPI.HPI_ICache, HPI.HPI_DCache,
               HPI.HPI_WalkCache,
               HPI.HPI_L2)
