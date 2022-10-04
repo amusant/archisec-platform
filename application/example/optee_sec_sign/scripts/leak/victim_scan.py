@@ -1,5 +1,5 @@
 import re
-from types import NoneType
+NoneType = type(None)
 import numpy as np
 class AddrIter:
     def __init__(self,addr):
@@ -82,8 +82,7 @@ class VictimScan:
                          if self.set_list_filtered[ind].entry!=entry:
                              self.set_list_filtered[ind].incr()
                          self.set_list_filtered[ind].entry=entry
-             m=re.search("^dumpCacheRaw:0,l2",l)
-             if m:
+             else:
                  entry+=1
                  print("entry:",entry)
              

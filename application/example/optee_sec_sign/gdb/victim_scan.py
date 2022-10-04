@@ -70,8 +70,8 @@ class NoneBreakpoint(gdb.Breakpoint):
         if(NoneBreakpoint.randomTrigger()):
             self.set_log()
             print(self._label)
-            monitor("flush")
             monitor("dumpCacheRaw:0,l2")
+            monitor("flush")
             NoneBreakpoint.increment_count()
         return False
 
@@ -93,8 +93,8 @@ class MyBreakpoint (gdb.Breakpoint):
         print(self._label)
         #monitor call are reversed on purpose
         #first.none_bp.trigger_rand()
-        monitor("flush")
         monitor("dumpCacheRaw:0,l2")
+        monitor("flush")
         NoneBreakpoint.reset_count()
         #gdb.execute("si")
         #gdb.execute("continue")
@@ -134,8 +134,8 @@ class firstBreakpoint (gdb.Breakpoint):
         
         self.enabled=False
         #monitor call are reversed on purpose
-        monitor("flush")
         monitor("dumpCache:0,l2")
+        monitor("flush")
         return False
     
       def stop (self):
@@ -161,7 +161,7 @@ after_si_f=after_si_test
 #gdb.events.stop.connect(event_handler)
 
 gdb.execute("symbol-file")
-gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec_platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
+gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
 
 first=firstBreakpoint("rsa_exptmod.c:101") 
 #first.main()
