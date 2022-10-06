@@ -1,6 +1,7 @@
 import re
 NoneType = type(None)
 import numpy as np
+import generate_core as gen_core
 class AddrIter:
     def __init__(self,addr):
         self.addr=addr
@@ -165,7 +166,11 @@ def optim_result():
     print("mont_mul:",fp_set_mm.__repr__(),fp_addr_mm)
     print("wnd_exit:",fp_set_we.__repr__(),fp_addr_we)
     print("wnd_start:",fp_set_ws.__repr__(),fp_addr_ws)
+    return [str(montmul.addr_list[0]),str(wnd_exit.addr_list[0]),str(wnd_entry.addr_list[0])]
 
+def gen_file(v:list[str]):
+    victims=[gen_core.VictimAddr(s) for s in v]
+    gen_core.gen_file("src/attack/generated/core.cpp",victims)
 
 #a=sum(sum([[[(i1,i2,i3,test3(montmul,wnd_exit,wnd_entry,i1,i2,i3)) for i1 in range(n)] for i2 in range(n)] for i3 in range(n)],[]),[])
 #on cherche une set dans chaque set list filtered telle que:

@@ -121,10 +121,10 @@ class firstBreakpoint (gdb.Breakpoint):
         self.montmul=MyBreakpoint ("bignum.c:2042")#bignum.c:2033
         self.montmul._label="montmul"
         self.montmul.init_file("montmul")
-        self.wnd_entry=MyBreakpoint ("bignum.c:2253")
+        self.wnd_entry=MyBreakpoint ("bignum.c:2260")
         self.wnd_entry._label="window start"
         self.wnd_entry.init_file("wnd_entry")
-        self.wnd_exit=MyBreakpoint ("bignum.c:2268")
+        self.wnd_exit=MyBreakpoint ("bignum.c:2273")
         self.wnd_exit._label="window exit"
         self.wnd_exit.init_file("wnd_exit")
         

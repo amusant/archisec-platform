@@ -115,7 +115,7 @@ CONFIG_FILE=optee_main.py
 GEM5_OPTIONS= -v --outdir=$(M5OUT_DIR)
 GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
 GEM5_RELEASE_FLAGS=--debug-flags=Exec,GDBAll
-GEM5_QUIET_FLAGS= --dot-config=config.dot --debug-flags=IsaFake,GDBAll,PCEvent
+GEM5_QUIET_FLAGS= --dot-config=config.dot --debug-flags=IsaFake
 ROI_DEBUG_FLAGS= IsaFake,Faults
 
 CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE)
@@ -128,10 +128,11 @@ CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
 				--disk-image=$(ROOT_DISK) --secondary-disk=$(TARGET_DISK)
 
 CONFIG_OPTIONS_GDB= --param 'system.workload.wait_for_remote_gdb = True' 
-ifeq (,$(wildcard $(M5OUT_DIR)/cpt.*))
-	CONFIG_RESTORE_CHECKPOINT=--from-bootpoint
+CHECKPOINT?=$(wildcard $(M5OUT_DIR)/cpt.*)
+ifeq (,$(CHECKPOINT))
+CONFIG_RESTORE_CHECKPOINT=--from-bootpoint
 else
-	CONFIG_RESTORE_CHECKPOINT=--restore=$(wildcard $(M5OUT_DIR)/cpt.*) --roi-stdout=roi.log
+CONFIG_RESTORE_CHECKPOINT=--restore=$(CHECKPOINT)
 endif
 ROI_LOG?=
 CONFIG_ROI=--roi-stdout=$(ROI_LOG)  --roi-debug-flags=$(ROI_DEBUG_FLAGS)
@@ -255,6 +256,8 @@ gem5_boot_gdb:  system_semihosting $(TARGET_DISK)
 	$(GEM5_CL) $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB)  --build-bootpoint
 tee_gdb: 
 	cd $(M5OUT_DIR) && $(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf -ex 'set $$gdb_port=$(GDB_PORT)' -ex 'eval "target remote localhost:%u",$$gdb_port'
+target_gdb: 
+	cd $(M5OUT_DIR) && $(GDB) -ex 'dir $(PWD)/gdb' -ex 'set remote Z-packet on' -ex 'set $$gdb_port=$(GDB_PORT)' -ex 'eval "target remote localhost:%u",$$gdb_port' -ex 'source $(SOURCE)'
 #***************************************************************************************************
 #Targets Disk,Host,TA and attack
 #***************************************************************************************************

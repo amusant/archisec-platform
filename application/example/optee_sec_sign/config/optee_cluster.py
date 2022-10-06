@@ -64,20 +64,17 @@ class CpuCluster(SubSystem):
             l1d = None if self._l1d_type is None else self._l1d_type()
             iwc = None if self._wcacheI_type is None else self._wcacheI_type()
             dwc = None if self._wcacheD_type is None else self._wcacheD_type()
-            #cpu.addPrivateSplitL1Caches(l1i, l1d, iwc, dwc)
+            cpu.addPrivateSplitL1Caches(l1i, l1d)
             #cpu.addPrivateSplitL1Caches(None,None,None,None)
 
     def addL2(self, clk_domain):
         if self._l2_type is None:
             return
-        self.toL2Bus = L2XBar(width=64, clk_domain=clk_domain,point_of_coherency = True)
+        self.toL2Bus = L2XBar(width=64, clk_domain=clk_domain)
         self.l2 = self._l2_type()
         #self.l2.tag_state_file="tag_state_file"
         for cpu in self._cpus:
-            try:
-                cpu.connectAllPorts(self.toL2Bus)
-            except:
-                cpu.connectAllPorts(self.toL2Bus.cpu_side_ports,self._system_bus.cpu_side_ports,self._system_bus.mem_side_ports)
+            cpu.connectCachedPorts(self.toL2Bus.cpu_side_ports)
         self.toL2Bus.mem_side_ports = self.l2.cpu_side
 
     def addPMUs(self, ints, events=[]):
@@ -112,4 +109,4 @@ class CpuCluster(SubSystem):
                 self.l2.mem_side = bus.cpu_side_ports
         except AttributeError:
                 for cpu in self.cpus:
-                    cpu.connectAllPorts(bus.cpu_side_ports,bus.cpu_side_ports,bus.mem_side_ports)
+                    cpu.connectCachedPorts(bus.cpu_side_ports)
