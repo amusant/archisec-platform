@@ -26,16 +26,16 @@ cpu_types = {
                WalkCache,WalkCache,
                L2),
     "timing" : (TimingSimpleCPU,AtomicSimpleCPU,
-               HPI.HPI_ICache, HPI.HPI_DCache,
+               HPI_ICache, HPI_DCache,
               HPI_WalkCacheI,HPI_WalkCacheD,
-              HPI.HPI_L2),
+              HPI_L2),
     "hpi" : ( HPI.HPI,AtomicSimpleCPU,
-              HPI.HPI_ICache, HPI.HPI_DCache,
+              HPI_ICache, HPI_DCache,
               HPI_WalkCacheI,HPI_WalkCacheD,
-              HPI.HPI_L2),
+              HPI_L2),
     "O3" : ( DerivO3CPU,AtomicSimpleCPU,
-              HPI.HPI_ICache, HPI.HPI_DCache,
+              HPI_ICache, HPI_DCache,
               HPI_WalkCacheI,HPI_WalkCacheD,
-              HPI.HPI_L2)
+              HPI_L2)
 }
 

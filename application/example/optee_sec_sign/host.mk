@@ -1,4 +1,39 @@
 -include Makefile
+#*******************************************************
+#compatibility mode for windows and linux
+#*******************************************************
+ARCH          ?= aarch64
+CROSS_COMPILE ?= aarch64-none-linux-gnu-
+SUFFIX:=
+test:= $(shell $(CROSS_COMPILE)gcc.exe --version 2>/dev/null)
+ifdef test
+test:= $(shell $(CROSS_COMPILE)gcc --version 2>/dev/null)
+$(info Windows toolchain found)
+ifdef test  
+$(info linux toolchain also found : choosing it)
+else
+SUFFIX:=.exe
+endif
+else
+$(info Windows toolchain not found)
+SUFFIX:=
+endif
+#****************************************
+#runable
+#****************************************
+AS          = $(CROSS_COMPILE)as$(SUFFIX)
+LD          = $(CROSS_COMPILE)ld$(SUFFIX)
+CC          = $(CROSS_COMPILE)gcc$(SUFFIX)
+CXX         = $(CROSS_COMPILE)g++$(SUFFIX)
+CPP         = $(CROSS_COMPILE)cpp$(SUFFIX)
+AR          = $(CROSS_COMPILE)ar$(SUFFIX)
+NM          = $(CROSS_COMPILE)nm$(SUFFIX)
+STRIP       = $(CROSS_COMPILE)strip$(SUFFIX)
+OBJCOPY     = $(CROSS_COMPILE)objcopy$(SUFFIX)
+OBJDUMP     = $(CROSS_COMPILE)objdump$(SUFFIX)
+RANLIB      = $(CROSS_COMPILE)ranlib$(SUFFIX)
+GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
+GCC_LIB_DIR		 = $(CROSS_COMPILE:-=)/libc 
 #***************************************************
 #tunable flags
 #***************************************************

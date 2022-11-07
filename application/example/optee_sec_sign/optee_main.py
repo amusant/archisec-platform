@@ -31,6 +31,7 @@ have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
 root=None
 def run(args):
     global root
+    print("M5OUT:",m5.options.outdir)
     cptdir = m5.options.outdir
     if args.checkpoint:
         print("Checkpoint directory: %s" % cptdir)

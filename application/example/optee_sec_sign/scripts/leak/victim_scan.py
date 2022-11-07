@@ -1,3 +1,5 @@
+from os import read
+import argparse
 import re
 NoneType = type(None)
 import numpy as np
@@ -37,6 +39,23 @@ def compute_setlist(addr_list):
             id=set_list.index(set)
             set_list[id].incr(a.iter)
     return set_list
+class PrimeSet:
+    """
+         addr_list
+         __call__ return False when filtered out
+    """
+    def __init__(self,filename):
+        file=open(filename,"r")
+        self.addr_list=[]
+        for l in file.readlines():
+            m=re.search("^prime@([a-f\w]+)=>phy=([a-f\w]+)",l)
+            if m:
+                addr=m.group(1)
+                phy=m.group(2)
+                if not phy in self.addr_list:
+                    self.addr_list.append(phy)
+    def __call__(self,x):
+        return not x in self.addr_list
 
 class VictimScan:
     """
@@ -48,17 +67,22 @@ class VictimScan:
              return [a for a in self.addr_list if a.set==addr.set and str(a)!=str(addr)]
     def get_foreign_contender(self,addr):
              return [a for a in self.addr_list if a.set==addr.set and str(a)!=str(addr) and "0x6" not in a]
-    def __init__(self,filename):
+    def __init__(self,filename,pre_filter=lambda x: True):
          file=open(filename,"r")
          self.addr_list=[]
          self.set_list=[]
          self.set_list_filtered=[]
          entry=0
+         entry_counted=False
          for l in file.readlines():
              m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*)",l)
              if m:
+                 entry_counted=False
                  i=m.group(1)#addr
                  s=m.group(2)#set
+                 #dropping cache line if False
+                 if not pre_filter(i):
+                     continue
                  if not i in self.addr_list:
                      self.addr_list.append(AddrIter(i))
                      self.addr_list[-1].set=m.group(2)
@@ -84,50 +108,46 @@ class VictimScan:
                              self.set_list_filtered[ind].incr()
                          self.set_list_filtered[ind].entry=entry
              else:
-                 entry+=1
-                 print("entry:",entry)
+                 if not entry_counted:
+                    entry+=1
+                 entry_counted=True
+                 print(filename,"-> entry:",entry)
              
          self.entry_count=entry
          self.set_list.sort(reverse=True)
          self.addr_list.sort(reverse=True)
          self.addr_list_filtered=[a for a in self.addr_list if "0x6" in a.addr]
          self.set_list_filtered.sort(reverse=True)
-         
-    def generate_vectors(self):
-        vectors=[]
-        with open(filename,"r") as f:
-            vec=[0]*1024#1024 sets
-            for l in f.readlines():
-                m=re.search("^dumpCacheRaw:",l)
-                if m:
-                    if type(vec)!=NoneType:
-                        vectors.append(vec)
-                    vec=[0]*1024
-                m=re.search("^no valid tags",l)
-                if m:
-                    vec=None
-                m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*)",l)
-                if m:
-                    addr=int(m.group(1),16)
-                    cset=m.groupe(2)
-                    vec[cset]=1
-        return vectors
+    def get_set(self,i):
+        if i in self.set_list:
+            return self.set_list[self.set_list.index(i)]
+        else:
+            return None
 
-def compute_scan(filename):      
-    return VictimScan(filename)
 
-SCAN_FOLDER="m5out/victim-scan/"
+parser= argparse.ArgumentParser()
 
-wnd_entry=compute_scan(SCAN_FOLDER+"wnd_entry")
-wnd_exit=compute_scan(SCAN_FOLDER+"wnd_exit")
-montmul=compute_scan(SCAN_FOLDER+"montmul")
-none=compute_scan(SCAN_FOLDER+"none")
+parser.add_argument("folder", help="folder",nargs='?',default="m5out/victim-scan/")
+parser.add_argument("-a","--auto",action="store_true", help="auto call",)
+parser.add_argument("-f","--force", action="store_true",help="force things (behaviour change regarding the other option)")
+args= parser.parse_args()
 
+
+
+SCAN_FOLDER=args.folder
+prime_filter=PrimeSet(SCAN_FOLDER+"system.realview.uart2.device")
+
+wnd_entry=VictimScan(SCAN_FOLDER+"wnd_entry",prime_filter)
+wnd_exit=VictimScan(SCAN_FOLDER+"wnd_exit",prime_filter)
+montmul=VictimScan(SCAN_FOLDER+"montmul",prime_filter)
+none=VictimScan(SCAN_FOLDER+"none",prime_filter)
+about=open(SCAN_FOLDER+"about","r")
+uart3=open(SCAN_FOLDER+"system.realview.uart3.device","r")
 
 def compete_scans(contender,target,i):
     if not target.set_list_filtered[i] in contender.set_list:
-        return 0
-    return (contender.set_list[contender.set_list.index(target.set_list_filtered[i])].iter/target.set_list_filtered[i].iter)*target.set_list_filtered[0].iter
+        return 0#no conflict best situation
+    return contender.get_set(target.set_list_filtered[i]).iter*target.set_list_filtered[0].iter/target.set_list_filtered[i].iter
 def test(scan_1,scan_2,i1,i2):
     return compete_scans(scan_1,scan_2,i2)
 
@@ -143,9 +163,9 @@ n=30
 def optim_result():
     a=sum(sum([[[(i1,i2,i3,test3(montmul,wnd_exit,wnd_entry,i1,i2,i3,none)) for i1 in range(n)] for i2 in range(n)] for i3 in range(n)],[]),[])
     min_a=a[[c[-1] for c in a].index(min([c[-1] for c in a]))]
-    set_mm=montmul.set_list[min_a[0]]
-    set_we=wnd_exit.set_list[min_a[1]]
-    set_ws=wnd_entry.set_list[min_a[2]]
+    set_mm=montmul.set_list_filtered[min_a[0]]
+    set_we=wnd_exit.set_list_filtered[min_a[1]]
+    set_ws=wnd_entry.set_list_filtered[min_a[2]]
     addr_mm=[addr for addr in montmul.addr_list if addr.set==set_mm]
     addr_we=[addr for addr in wnd_exit.addr_list if addr.set==set_we]
     addr_ws=[addr for addr in wnd_entry.addr_list if addr.set==set_ws]
@@ -155,24 +175,51 @@ def optim_result():
     fp_addr_mm=[addr for addr in none.addr_list if addr.set==set_mm]
     fp_addr_we=[addr for addr in none.addr_list if addr.set==set_we]
     fp_addr_ws=[addr for addr in none.addr_list if addr.set==set_ws]
-    print("score :",min_a)
-    print("Top address:",montmul.addr_list[0].__repr__(),wnd_exit.addr_list[0].__repr__(),wnd_entry.addr_list[0].__repr__())
-    print("Top set:",montmul.set_list[0].__repr__(),wnd_exit.set_list[0].__repr__(),wnd_entry.set_list[0].__repr__())
-    print("best_choices:")
-    print("mont_mul:",set_mm.__repr__(),addr_mm)
-    print("wnd_exit:",set_we.__repr__(),addr_we)
-    print("wnd_start:",set_ws.__repr__(),addr_ws)
-    print("false positives:")
-    print("mont_mul:",fp_set_mm.__repr__(),fp_addr_mm)
-    print("wnd_exit:",fp_set_we.__repr__(),fp_addr_we)
-    print("wnd_start:",fp_set_ws.__repr__(),fp_addr_ws)
-    return [str(montmul.addr_list[0]),str(wnd_exit.addr_list[0]),str(wnd_entry.addr_list[0])]
+    message=f"""
+    score :{min_a}
+    Top address:{montmul.addr_list[0].__repr__(),wnd_exit.addr_list[0].__repr__(),wnd_entry.addr_list[0].__repr__()}
+    Top set:{montmul.set_list[0].__repr__(),wnd_exit.set_list[0].__repr__(),wnd_entry.set_list[0].__repr__()}
+    best_choices:
+    mont_mul:{set_mm.__repr__(),addr_mm}
+    wnd_exit:{set_we.__repr__(),addr_we}
+    wnd_start:{set_ws.__repr__(),addr_ws}
+    false positives:
+    mont_mul:{fp_set_mm.__repr__(),fp_addr_mm}
+    wnd_exit:{fp_set_we.__repr__(),fp_addr_we}
+    wnd_start:{fp_set_ws.__repr__(),fp_addr_ws}
+    """
+    print(message)
 
-def gen_file(v:list[str]):
+    return [str(addr_mm[0]),str(addr_we[0]),str(addr_ws[0])],message
+
+
+
+def gen_file(v:list[str],header):
     victims=[gen_core.VictimAddr(s) for s in v]
-    gen_core.gen_file("src/attack/generated/core.cpp",victims)
+    gen_core.gen_file("src/attack/generated/core.cpp",victims,header)
 
+
+    
 #a=sum(sum([[[(i1,i2,i3,test3(montmul,wnd_exit,wnd_entry,i1,i2,i3)) for i1 in range(n)] for i2 in range(n)] for i3 in range(n)],[]),[])
 #on cherche une set dans chaque set list filtered telle que:
 #ligne.iter soit maximum
 #ensuite que set équivalent depuis les autres
+
+
+#####
+#automatic behaviour : useful when in production
+#####
+def auto(force=False):
+    v,header=optim_result()
+    ans=None
+    if force:
+        ans="y"
+    while ans not in ["y",'n']:
+        ans=input("generate file [y/n]?")
+    if ans =="y":
+        about_txt=about.read()
+        terminal_txt=uart3.read()
+        gen_file(v,about_txt+"\n"+terminal_txt+"\n"+header)
+
+if args.auto:
+    auto(args.force)

@@ -16,24 +16,30 @@ import extract
 def draw():
     print("drawing big figure")
     #first figure
-    print(max(extract.all_i))
-    max_t=max(extract.all_t)
-    min_t=min(extract.all_t)
+    datarec=extract.datarec
+    max_t=max(datarec.all_t())
+    min_t=min(datarec.all_t())
     fig1,axes=plt.subplots(1,1)
     ax=axes
-    mm=[p for p in extract.all_p if p.addr=="mont mul"]
-    ax.plot(extract.special_point_x,[180]*len(extract.special_point_x),'o',label='special')
-    ax.plot([p.t for p in mm],[p.y for p in mm],'|',label='mont mul')
-    ax.plot(extract.window_end_x,[180]*len(extract.window_end_x),'<',label='window_end')
-    ax.plot(extract.window_start_x,[180]*len(extract.window_start_x),'>',label='window_start')
-    for k in extract.result.keys():
+    mm=datarec["montmul"]
+    sw=datarec["start_window"]
+    ew=datarec["end_window"]
+    spe=datarec.special_p()
+    
+    ax.plot([p.x for p in spe],[180]*len(spe),'o',label='special')
+    ax.plot([p.t for p in mm],[200]*len(mm),'|',label='mont mul')
+    ax.plot([p.t for p in ew],[180]*len(ew),'<',label='window_end')
+    ax.plot([p.t for p in sw],[180]*len(sw),'>',label='window_start')
+    
+    for k in datarec.data_keys():
         print("key:",k)
-        ax.scatter([r_k.t for r_k in extract.result[k]],[r_k.av for r_k in extract.result[k]],[1],label=k)
+        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.av for r_k in datarec(k)],[1],label=k)
         ax.margins(0)
     ax.legend(loc='upper left')
-    size_inch=80
-    ax.set_xticks(np.linspace(min(extract.all_t), max(extract.all_t)+1, size_inch))
-
+    size_inch=60
+    ax.set_xticks(np.linspace(min_t, max_t+1, size_inch))
+    #ax.set_ylim(0,600)
+    #ax.set_yticks(np.linspace(0, 200, 4))
     print("saving figure")
     fig1.set_size_inches(size_inch, 4, forward=False)
 

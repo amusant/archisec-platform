@@ -1,6 +1,6 @@
 import sys
 sys.path.append("scripts/graph")
-import extract 
+import extract
 import  window 
 import fft
 import clean 

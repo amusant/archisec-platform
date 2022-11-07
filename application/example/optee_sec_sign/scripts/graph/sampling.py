@@ -61,6 +61,7 @@ def sample(points:list[DataPoint],delta,sigma=None):
     i=0
     j=0
     last_i={}
+    print("Sampling for delta",delta,"\n")
     while(i<len(x_vec) and j<len(points)):
         p=points[j]
         x=x_vec[i]
@@ -72,7 +73,7 @@ def sample(points:list[DataPoint],delta,sigma=None):
                 y_vecs[addr]=np.zeros(len(x_vec))
                 last_i[addr]=None
             if abs(t-x)<delta:
-                print("p:",j,"/",len(points),"  x:",i,"/",len(x_vec)," er:",last_i[addr]!=i)
+                print("p:",j,"/",len(points),"  x:",i,"/",len(x_vec)," er:",last_i[addr]!=i,end='\033[K\r')
                 y_vecs[addr][i]=y
                 if last_i[addr]==i:
                     raise Exception("overwrote a value")
@@ -83,10 +84,11 @@ def sample(points:list[DataPoint],delta,sigma=None):
                 i+=1
         else:
             j+=1#skipping point
-    if j<len(points):
-        raise Exception("points could not be ressampled")
+    print("")
+    if j<len(points)-1:#allowing point at the end of time to be skipped
+        raise Exception(f"points could not be ressampled:{j},{len(points)}")
     #gaussian convolution
     if sigma!=None:
         x_vec,y_vecs=gaussian_filter(y_vecs,x_vec,sigma,delta)
-        
+    
     return x_vec,y_vecs

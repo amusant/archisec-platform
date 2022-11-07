@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
    printf("hello i'm an attack @ %lx\n",ppVirt_to_Phys((void*)0x0000000000400000));
    ci=PpCacheInfo_ARMinit(PP_1MB,16);
    ta=PpTask_init(&ci);
-   ta->aberrant_ct=300;
+   ta->aberrant_ct=3000;
    
    //
     victim_init(ta);
@@ -75,7 +75,9 @@ int main(int argc, char* argv[]) {
     main_attack();
    return 0;
 }
-char buffer[255];
+
+
+void output_function(size_t last_i);
 
 void main_attack() {
     size_t last_i=0;
@@ -84,28 +86,14 @@ void main_attack() {
    while(1){
 
        last_i=attack_core_loop(ta);
-
-       std::cout<<"outputing batch"<<std::endl;
-       size_t curr_offset=0;
-       for(size_t j=0;j<last_i;j++){
-           auto a=array[j];
-           if(j%1000==0){
-               std::cout<<"batch:"<<j<<std::endl;
-           }
-           //std::stringstream ss;
-           //ss<<"["<<j<<"]"<<std::hex<<a().victim_addr<<std::dec<<":["<<a().start<<","<<a().end<<"]>m="<<a().max<<",av="<<a().average<<",sec="<<a().sec_max<<";"<<std::endl;
-           size_t len=snprintf(buffer,255,"[%li]%lx:[%li,%li]>m=%li,av=%li,sec=%li;\n",j,
-           a().victim_addr,
-           a().start,a().end,
-           a().max,a().average,a().sec_max
-           );
-           //size_t len=ss.str().length();
-           m5_write_file(buffer,len,curr_offset,"output.log");
-           curr_offset+=len;
-       }
-       //f_out<<"batch end:"<<std::endl;
-       std::cout<<"batch finish"<<std::endl;
-       //f_out.close();
+       std::cout<<"last i"<<last_i<<std::endl;
+       ////fast reacess
+        //for(size_t j=0;j<last_i;j+=1000){
+        //    auto a=array[j];
+        //    std::cout<<a().victim_addr<<std::endl;
+        //}
+       output_function(last_i);
+       
        m5_exit(0);
    }
    //m5_roi();
@@ -117,4 +105,34 @@ void main_attack() {
        
    }
    arm_v8_timing_terminate();
+}
+
+
+char buffer[255];
+void output_function(size_t last_i){
+    std::cout<<"outputing batch"<<std::endl;
+    size_t curr_offset=0;
+    
+    
+    
+    
+    for(size_t j=0;j<last_i;j++){
+        auto a=array[j];
+        if(j%1000==0){
+            std::cout<<"batch:"<<j<<std::endl;
+        }
+        //std::stringstream ss;
+        //ss<<"["<<j<<"]"<<std::hex<<a().victim_addr<<std::dec<<":["<<a().start<<","<<a().end<<"]>m="<<a().max<<",av="<<a().average<<",sec="<<a().sec_max<<";"<<std::endl;
+        size_t len=snprintf(buffer,255,"[%li]%lx:[%li,%li]>m=%li,av=%li,sec=%li;\n",j,
+        a().victim_addr,
+        a().start,a().end,
+        a().max,a().average,a().sec_max
+        );
+        //size_t len=ss.str().length();
+        m5_write_file(buffer,len,curr_offset,"output.log");
+        curr_offset+=len;
+    }
+    //f_out<<"batch end:"<<std::endl;
+    std::cout<<"batch finish"<<std::endl;
+    //f_out.close();
 }

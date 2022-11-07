@@ -48,10 +48,12 @@ def control_group(labels,points,horizon):
     return out_labels
 
 def sort(all_p : list[DataPoint]):
-    HORIZON=20000
+    average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
+    print("average_period:",average_period)
+    HORIZON=average_period*5
     labels=[p for p in all_p if p.isLabel()]
     points=[p for p in all_p if p.isAddr()]
-    point_x,point_ys=sampling.sample(points,500,5000)
+    point_x,point_ys=sampling.sample(points,average_period/10,average_period/5)
     labels=[l for l in labels if not l.isSpecial()]
     control=control_group(labels,points,HORIZON)
     labels+=control

@@ -15,18 +15,23 @@ mount /dev/vdb /mnt -o sync
 xtest --install-ta /mnt/ta
 cd /mnt/
 
+victim_th=0x1
+attack_th=0x2
+
+echo victim on thread $victim_th > /dev/ttyAMA3
+echo attack on thread $attack_th > /dev/ttyAMA3
 #ATTACK ZONE
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 #ensure consitent result for the attack
 echo "lauching attack on /dev/ttyAMA2"
 /mnt/attack > /dev/ttyAMA2 &
-pidof attack | xargs taskset -p 0x2  #attack on thread 3
+pidof attack | xargs taskset -p $attack_th 
 sleep 0.1
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 #lauching victim victim
 /mnt/main 1024 "test message" &
-pidof main | xargs taskset -p 0x1 # victim on thread 1
+pidof main | xargs taskset -p $victim_th 
 #m5 exit
 
 #roi

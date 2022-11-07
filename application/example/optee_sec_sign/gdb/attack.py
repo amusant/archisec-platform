@@ -2,12 +2,14 @@
 import gdb
 import sys
 import random
+import os
 
 BP_CONTINUE=False
 BP_STOP=True
 
 first=None
 NEXTI_ADDRESS=0
+ATTACK_THREAD=0
 
 gdb.execute("set pagination off")
 
@@ -19,6 +21,16 @@ def monitor(fun):
      
 
     
+def print_PMC(fmted=False):
+    global ATTACK_THREAD
+    if fmted:
+        print("PMC:",end='')
+        monitor("PMCCNTR:0,"+str(ATTACK_THREAD))
+        print("")
+    else:
+        monitor("PMCCNTR:0,"+str(ATTACK_THREAD))
+
+
 
     
 
@@ -44,6 +56,18 @@ class NextIBP(gdb.Breakpoint):
         self.enabled=False
         return BP_CONTINUE
 
+class FirsAttackBreakpoint(gdb.Breakpoint):
+    def __init__(self,arg):
+          super(FirsAttackBreakpoint,self).__init__(arg)
+          self.enabled = True
+    def stop(self):
+        global ATTACK_THREAD
+        ATTACK_THREAD=gdb.selected_thread().num-1
+        frame= gdb.selected_frame()
+        print("attack thread:",ATTACK_THREAD)
+        self.enabled=False
+        return BP_CONTINUE
+
 class BignumBP(gdb.Breakpoint):
       def print_sym(self,name):
         sym=gdb.parse_and_eval(name)
@@ -54,6 +78,7 @@ class BignumBP(gdb.Breakpoint):
           self.enabled = enabled
       def stop (self):
         print(self.message)
+        print_PMC(True)
         NextIBP.enable()#print next I
         return BP_CONTINUE
 
@@ -70,13 +95,16 @@ def set_log():
 
 class Montmul(BignumBP):
     def stop(self):
-        print("montmul => ")
-        NextIBP.enable()
+        print("\rmontmul => ",end='')
+        print_PMC()
+        print("")
         return BP_CONTINUE
 
 class NBlimbs(BignumBP):
     def stop(self):
+        print("nblimbs update =>",end='')
         self.print_sym("nblimbs")
+        print_PMC(True)
         return BP_CONTINUE
 
 class WndEntry(BignumBP):
@@ -84,8 +112,9 @@ class WndEntry(BignumBP):
         self.wnd_exit=exit
         self.enabled=True
     def stop(self):
-        print("start window=> ")
-        NextIBP.enable()
+        print("start window=> ",end='')
+        self.print_sym("nblimbs")
+        print_PMC(True)
         self.enabled=False
         self.wnd_exit.enabled=True
         return BP_CONTINUE
@@ -94,10 +123,10 @@ class WndExit(BignumBP):
         self.wnd_entry=entry
         self.enabled=False
     def stop(self):
-        print("end window=> ")
+        print("end window=> ",end='')
         self.print_sym("nblimbs")
         self.print_sym("wbits")
-        NextIBP.enable()
+        print_PMC(True)
         self.wnd_entry.enabled=True
         self.enabled=False
         return BP_CONTINUE
@@ -125,13 +154,36 @@ class firstBreakpoint (gdb.Breakpoint):
       def stop (self):
         return self.main()
 
+def print_pp_Result(value,j,file):
+    file.write(f'[{j}]{int(value["victim_addr"]):x}:[{str(value["start"])},{str(value["end"])}]>m={str(value["max"])},av={str(value["average"])},sec={str(value["sec_max"])};\n')
+def output_pp():
+    gdb.execute("delete breakpoints")
+    gdb.execute("set logging off")
+    gdb.execute("symbol-file")
+    gdb.execute("symbol-file ../../bin/attack")
+    last_i=gdb.parse_and_eval("last_i")
+    last_i=int(str(last_i))
+    print("extracting cache sample:",last_i)
+    with open("cache_timing","w") as file:
+        for i in range(0,last_i):
+            print(i,"/",last_i,end='\033[K\r')
+            v=gdb.parse_and_eval("*reinterpret_cast<PpSynResult_S*>(&array._M_elems["+str(i)+"].set_alloc[0])")
+            if v["victim_addr"]=="0":
+                print("error @",i)
+            file.write(f'[{i}]{int(v["victim_addr"]):x}:[{str(v["start"])},{str(v["end"])}]>m={str(v["max"])},av={str(v["average"])},sec={str(v["sec_max"])};\n')
+    print("\n",end='')
+    gdb.execute("monitor exit:0;")
 class EndBreakpoint (gdb.Breakpoint):
     def __init__(self,*args,**kwargs):
           super(EndBreakpoint,self).__init__(*args,**kwargs)
     def stop (self):
-        monitor("exit:0")
-        return False
-    
+        output_pp()
+        return BP_STOP
+
+
+        
+
+
     
 
 def event_handler(event):
@@ -143,12 +195,18 @@ def event_handler(event):
 gdb.execute("set pagination off")
 gdb.execute("symbol-file ../../bin/attack")
 symbol=gdb.lookup_symbol("_Z19PpTask_probe_victimP8PpTask_SP10PpVictim_S")
+end_symbol=gdb.lookup_symbol("output_function(unsigned long)")
 NEXTI_ADDRESS=str(symbol[0].value().address.cast(gdb.lookup_type ("size_t")))
+END_ADDRESS=str(end_symbol[0].value().address.cast(gdb.lookup_type ("size_t")))
+MAIN_ADDRESS=str(gdb.lookup_symbol("main")[0].value().address.cast(gdb.lookup_type ("size_t")))
 print("probe address:",hex(int(NEXTI_ADDRESS)))
+print("end address:",hex(int(END_ADDRESS)))
 gdb.execute("symbol-file")
 gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
 
-
+attack_bp=FirsAttackBreakpoint("*"+MAIN_ADDRESS)
 first=firstBreakpoint("rsa_exptmod.c:101") 
+end=EndBreakpoint("*"+END_ADDRESS) 
+print("attack.py:",os.getcwd())
 #first.main()
 #disabling attack

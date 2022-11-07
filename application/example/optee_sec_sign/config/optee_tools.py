@@ -136,6 +136,7 @@ def disableAttack():
 
 #return True tp quit
 def handle_GBD_MONITOR(message,root,args):
+    print("GDB mon:",message)
     cmds=message.split(";")
     for c in cmds:
         m=re.search("^debug_flag:(\w+):(on|off)",c)
@@ -236,7 +237,7 @@ def handle_GBD_MONITOR(message,root,args):
                 cache=root.system._clusters[cluster_i].__getattr__(cache_member)
             cachecheck(cache,root)
             continue
-        m=re.search("^checkpoint:(\w+)",c)
+        m=re.search("^checkpoint:(\w[\w\d]+)",c)
         if m:
             name=m.group(1)
             cpt_dir = os.path.join(m5.options.outdir, name)
@@ -259,6 +260,13 @@ def handle_GBD_MONITOR(message,root,args):
             m5.memInvalidate(root)
             print("all cache flushed")
             continue
+        m=re.search("^step:(\w+),(\w+)",c)
+        if m:
+            thread=int(m.group(1))
+            inst=int(m.group(2))
+            print("schedule trap on ", thread, "in", inst)
+            root.system.workload.triggerGDB(1,thread,"",inst)
+            continue
         m=re.search("^stdout:((?:\/?[\w\d_-]+)+)$",c)
         if m:
             change_stdout(m.group(1))
@@ -266,9 +274,19 @@ def handle_GBD_MONITOR(message,root,args):
         m=re.search("^stdout:((?:\/?[\w\d_-]+)+)$",c)
         if m:
             change_stdout(m.group(1))
+            continue
+        m=re.search("^PMCCNTR:(\d+),(\d+)",c)
+        if m:
+            i=int(m.group(1))
+            j=int(m.group(2))
+            print("PMCCNTR:",i,",",j,":",root.system._clusters[i].cpus[j].isa[0].pmu.get_PMCCNTR())
+            root.system.workload.sendToGdb(str(root.system._clusters[i].cpus[j].isa[0].pmu.get_PMCCNTR()))
+            continue
+        m=re.search("^tick",c)
+        if m:
+            root.system.workload.sendToGdb(str(m5.curTick()))
             continue
         print("unknow monitor cmd:",c)
-
     return False
 
 def handle_m5fail(code,args):

@@ -6,7 +6,7 @@ GDB_FILE="attack_gdb.log"
 def copy(src,n,allow_overwrite=False):
     outputfile_name=f"res/output{n}.log"
     gdb_name=f"res/gdb{n}.log"
-    source_outputname=f"m5out/{src}/output.log"
+    source_outputname=f"m5out/{src}/cache_timing"
     source_gdbname=f"m5out/{src}/attack_gdb.log"
     if not allow_overwrite:
         if os.path.exists(outputfile_name):

@@ -52,6 +52,7 @@ GEM5 = build/ARM/gem5.opt
 GEM5_DBG = build/ARM/gem5.debug
 GEM5_DBG_CL=$(GEM5_PATH)/$(GEM5_DBG)
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
+GEM5_OPTIONS:=
 #GEM5_CL=$(GEM5_DBG_CL) 
 #*************************************************************
 
@@ -112,14 +113,11 @@ CPU_TYPE?=O3
 #*****************************************************
 M5OUT_DIR?=m5out/$(CPU_TYPE)/
 CONFIG_FILE=optee_main.py
-GEM5_OPTIONS= -v --outdir=$(M5OUT_DIR)
-GEM5_DEBUG_FLAGS= --debug-flags=Exec,PMUVerbose,Faults,Arm,Cache
-GEM5_RELEASE_FLAGS=--debug-flags=Exec,GDBAll
-GEM5_QUIET_FLAGS= --dot-config=config.dot --debug-flags=IsaFake
+
 ROI_DEBUG_FLAGS= IsaFake,Faults
 
 CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE)
-CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8  --mem-size 4GB 
+CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8  --mem-size 8GB 
 
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
 				--workload ArmTrustedFirmware\
@@ -215,7 +213,9 @@ m5term_port:
 gem5:  $(TARGET_DISK) required_to_run $(BOOTPOINT)
 	$(GEM5_CL) $(GEM5_RELEASE_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
 gem5_q:  $(TARGET_DISK) required_to_run $(BOOTPOINT)
-	$(GEM5_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
+	make -f gem5.mk q FLAGS:="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)"
+gem5_qg:  $(TARGET_DISK) required_to_run $(BOOTPOINT)
+	make -f gem5.mk q FLAGS:="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) $(CONFIG_OPTIONS_GDB)"
 gem5_roi:  $(TARGET_DISK) required_to_run 
 	$(GEM5_CL) $(GEM5_ROI_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_ROI_CHECKPOINT) $(CONFIG_AUTO_SHELL)
 gem5_qr: $(TARGET_DISK) required_to_run $(BOOTPOINT)
@@ -231,7 +231,7 @@ gem5_h:
 gem5_a: required_to_run
 	$(GEM5_CL) $(CONFIG_FILE_PATH) $(ARGS)
 gem5_cl: $(GEM5_CL)
-	$(GEM5_CL) $(ARGS)
+	make -f gem5.mk cli ARGS=$(ARGS)
 #***************************************************************************				 
 #gem5 (only boot)
 #***************************************************************************
@@ -244,11 +244,11 @@ gem5_boot_q:  required_to_run $(TARGET_DISK)
 #gem5 gdb debug
 #***************************************************************************
 gdb_gem5_boot_q:
-	$(HOST_GDB)  -ex 'dir $(GEM5_PATH)'  --args $(GEM5_DBG_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) --build-bootpoint
+	make -f gem5.mk gdb FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) --build-bootpoint"
 gdb_gem5_boot_gdb:  system_semihosting $(TARGET_DISK)
-	$(HOST_GDB)  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL)  $(GEM5_GDB_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_OPTIONS_GDB) --build-bootpoint
+	make -f gem5.mk gdb FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) $(CONFIG_OPTIONS_GDB) --build-bootpoint"
 gdb_gem5_q:  system_semihosting $(TARGET_DISK)
-	$(HOST_GDB)  -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL) $(GEM5_QUIET_FLAGS) $(GEM5_OPTIONS) $(CONFIG_FILE_PATH) $(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)
+	make -f gem5.mk gdb FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)"
 #***************************************************************************
 #Application GDB
 #***************************************************************************
@@ -281,8 +281,6 @@ $(TARGET_DISK): $(wildcard $(TARGET_DISKS_DIR)/*) Makefile $(TARGET_TA) $(TARGET
 fix_disk:
 	fsck.ext2 $(TARGET_DISK) -y
 
-$(GEM5_CL):
-	scons -C $(GEM5_PATH) $(GEM5) -j10
 $(TFA_PRODUCTS):
 	make -C $(TFA_DIR)
 
