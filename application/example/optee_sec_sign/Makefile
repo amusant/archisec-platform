@@ -296,7 +296,7 @@ system/semihosting/devtree.dtb: Makefile  $(TFA_PRODUCTS)
 system/semihosting/Image: $(TFA_PRODUCTS)
 	$(MKDIR) -p system/semihosting
 	rm -f system/semihosting/Image 
-	ln -s ../../$(TFA_DIR)/semihosting/Image system/semihosting/Image 
+	ln -s $(TFA_DIR)/semihosting/Image system/semihosting/Image 
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************

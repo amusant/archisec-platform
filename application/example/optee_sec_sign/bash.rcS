@@ -16,7 +16,7 @@ xtest --install-ta /mnt/ta
 cd /mnt/
 
 victim_th=0x1
-attack_th=0x2
+attack_th=0x8 #0x2/0x4/0x8
 
 echo victim on thread $victim_th > /dev/ttyAMA3
 echo attack on thread $attack_th > /dev/ttyAMA3

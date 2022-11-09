@@ -1,4 +1,5 @@
 system/semihosting/devtree.dtb
+system/semihosting/Image
 bin
 *.ext2
 *.img

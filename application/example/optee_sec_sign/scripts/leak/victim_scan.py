@@ -77,6 +77,7 @@ class VictimScan:
          for l in file.readlines():
              m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*)",l)
              if m:
+                 
                  entry_counted=False
                  i=m.group(1)#addr
                  s=m.group(2)#set
@@ -111,7 +112,7 @@ class VictimScan:
                  if not entry_counted:
                     entry+=1
                  entry_counted=True
-                 print(filename,"-> entry:",entry)
+                 print("\n",filename,"-> entry:",entry)
              
          self.entry_count=entry
          self.set_list.sort(reverse=True)
@@ -187,6 +188,8 @@ def optim_result():
     mont_mul:{fp_set_mm.__repr__(),fp_addr_mm}
     wnd_exit:{fp_set_we.__repr__(),fp_addr_we}
     wnd_start:{fp_set_ws.__repr__(),fp_addr_ws}
+    prime_list:
+    self.addr_list:{prime_filter.addr_list}
     """
     print(message)
 
