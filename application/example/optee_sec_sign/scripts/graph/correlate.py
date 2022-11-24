@@ -6,7 +6,8 @@ import sampling
 
 def correlate():
     global label_cor
-    label_cor=sort(extract.all_p)
+    label_cor=sort(extract.datarec.all_p)
+    print("computing finished now rendering image")
     draw_lab(label_cor)
 def ressample_sum(min_t,max_t,y_vec_dict):
     x_vec=np.arange(min_t,max_t+1)
@@ -49,34 +50,38 @@ def control_group(labels,points,horizon):
 
 def sort(all_p : list[DataPoint]):
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
+    p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.about=="start_loop"][0]
+    p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.about=="end_loop"][0]
+    temp_p=[p for p in all_p if p.t>p_start.t and p.t<p_end.t]
     print("average_period:",average_period)
     HORIZON=average_period*5
-    labels=[p for p in all_p if p.isLabel()]
-    points=[p for p in all_p if p.isAddr()]
-    point_x,point_ys=sampling.sample(points,average_period/10,average_period/5)
+    labels=[p for p in temp_p if p.isLabel()]
+    points=[p for p in temp_p if p.isAddr()]
+    point_x,point_ys=sampling.sample(points,average_period/10,average_period)
     labels=[l for l in labels if not l.isSpecial()]
     control=control_group(labels,points,HORIZON)
     labels+=control
     label_cor={}
         
-    #
+    print("generating datasets")
     for l in labels:
+        print("keys:",label_cor.keys(),end='\r')
         x_indices=np.where(abs(point_x-l.x)<HORIZON)
         for k in point_ys.keys():
             x_view=point_x[x_indices]
             y_view=point_ys[k][x_indices]
-            if not l.name in label_cor.keys():
+            if not l.name() in label_cor.keys():
                 x_view-=int(np.mean(x_view))#centering
-                label_cor[l.name]=[x_view,{}]# x_vec,y_vec
-            if not k in label_cor[l.name][1].keys():
-                label_cor[l.name][1][k]=y_view
+                label_cor[l.name()]=[x_view,{}]# x_vec,y_vec
+            if not k in label_cor[l.name()][1].keys():
+                label_cor[l.name()][1][k]=y_view
             else:
-                if len(label_cor[l.name][1][k])==len(y_view):
-                    label_cor[l.name][1][k]+=y_view
+                if len(label_cor[l.name()][1][k])==len(y_view):
+                    label_cor[l.name()][1][k]+=y_view
                 else:
-                    print("illegal size:",len(y_view),len(label_cor[l.name][1][k]))
-                    label_cor[l.name][1][k][0:len(y_view)]+=y_view
-    
+                    print("illegal size:",len(y_view),len(label_cor[l.name()][1][k]))
+                    label_cor[l.name()][1][k][0:len(y_view)]+=y_view
+    print("")
     return label_cor
 
 def draw_lab(label_cor):

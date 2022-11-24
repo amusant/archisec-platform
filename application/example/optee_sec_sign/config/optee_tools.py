@@ -267,6 +267,16 @@ def handle_GBD_MONITOR(message,root,args):
             print("schedule trap on ", thread, "in", inst)
             root.system.workload.triggerGDB(1,thread,"",inst)
             continue
+        m=re.search("^fast",c)
+        if m:
+            root.system.fast()
+            root.system.workload.sendToGdb("switching cpu to fast\n")
+            continue
+        m=re.search("^slow",c)
+        if m:
+            root.system.slow()
+            root.system.workload.sendToGdb("switching cpu to slow\n")
+            continue
         m=re.search("^stdout:((?:\/?[\w\d_-]+)+)$",c)
         if m:
             change_stdout(m.group(1))
@@ -286,6 +296,11 @@ def handle_GBD_MONITOR(message,root,args):
         if m:
             root.system.workload.sendToGdb(str(m5.curTick()))
             continue
+        m=re.search("^m5out",c)
+        if m:
+            root.system.workload.sendToGdb(os.path.abspath(m5.options.outdir))
+            continue
+        #Continue will jump above that
         print("unknow monitor cmd:",c)
     return False
 

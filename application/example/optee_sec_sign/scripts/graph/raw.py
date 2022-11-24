@@ -26,10 +26,10 @@ def draw():
     ew=datarec["end_window"]
     spe=datarec.special_p()
     
-    ax.plot([p.x for p in spe],[180]*len(spe),'o',label='special')
-    ax.plot([p.t for p in mm],[200]*len(mm),'|',label='mont mul')
-    ax.plot([p.t for p in ew],[180]*len(ew),'<',label='window_end')
-    ax.plot([p.t for p in sw],[180]*len(sw),'>',label='window_start')
+    ax.plot([p.x for p in spe],[300]*len(spe),'o',label='special')
+    ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
+    ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
+    ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
     
     for k in datarec.data_keys():
         print("key:",k)

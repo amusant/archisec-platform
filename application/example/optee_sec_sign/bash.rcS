@@ -1,8 +1,8 @@
 #!/bin/sh
 alias roi="m5 fail 3"
 if [ "$SCRIPT_CALLED" != "1" ]; then
-    echo "first script call : checkpoint";
-    m5 checkpoint ;
+    echo "first script call : loading m5 readfile";
+    #m5 checkpoint ;
     export SCRIPT_CALLED=1
     m5 readfile | sh;
 else
@@ -16,7 +16,7 @@ xtest --install-ta /mnt/ta
 cd /mnt/
 
 victim_th=0x1
-attack_th=0x8 #0x2/0x4/0x8
+attack_th=0x4 #0x2/0x4/0x8
 
 echo victim on thread $victim_th > /dev/ttyAMA3
 echo attack on thread $attack_th > /dev/ttyAMA3
@@ -25,12 +25,14 @@ echo attack on thread $attack_th > /dev/ttyAMA3
 #ensure consitent result for the attack
 echo "lauching attack on /dev/ttyAMA2"
 /mnt/attack > /dev/ttyAMA2 &
+sleep 0
 pidof attack | xargs taskset -p $attack_th 
-sleep 0.1
+#sleep 0.1
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 #lauching victim victim
 /mnt/main 1024 "test message" &
+sleep 0
 pidof main | xargs taskset -p $victim_th 
 #m5 exit
 

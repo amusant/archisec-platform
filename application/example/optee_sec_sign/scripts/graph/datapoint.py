@@ -104,6 +104,8 @@ class DataPoint(Point):
     def __getattr__(self,name):
             if name=='x':
                 return self.t
+            elif name=='y':
+                return self.av;
             else:
                 raise AttributeError("DataPoint don't have " + name + " attribute")
     

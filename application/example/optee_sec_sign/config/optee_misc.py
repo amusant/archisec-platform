@@ -84,7 +84,7 @@ class HPI_DCache(Cache):
     size = "32kB"
     assoc = 4
     write_buffers = 4
-    clusivity='mostly_incl'
+    #clusivity='mostly_incl'
     prefetcher = StridePrefetcher(queue_size=4, degree=4)
 
 
@@ -97,7 +97,7 @@ class HPI_L2(Cache):
     size = "1024kB"
     assoc = 16
     write_buffers = 16
-    clusivity='mostly_incl'
+    clusivity='mostly_excl'
     # prefetcher FIXME
 
 

@@ -1,8 +1,12 @@
 #This file have to be imported inside gdb 
-import gdb
-import sys
-import random
 import os
+import sys
+import gdb
+sys.path.append("../../gdb")
+import my_commands
+
+import random
+
 
 BP_CONTINUE=False
 BP_STOP=True
@@ -18,7 +22,8 @@ def gdb_continue():
 
 def monitor(fun):
     gdb.execute("monitor "+fun)
-     
+def m5out():
+    return gdb.execute("monitor m5out",to_string=True)
 
     
 def print_PMC(fmted=False):
@@ -135,6 +140,7 @@ class firstBreakpoint (gdb.Breakpoint):
       def __init__(self,*args,**kwargs):
           super(firstBreakpoint,self).__init__(*args,**kwargs)
       def main(self):
+        global ATTACK_THREAD
         set_log()
         print("auto attack process")
         NextIBP.init(NEXTI_ADDRESS)
@@ -148,7 +154,9 @@ class firstBreakpoint (gdb.Breakpoint):
         self.info_endLoop=BignumBP("2224",True,"end loop")
         self.info_startExp=BignumBP("2093",True,"start mbedtls_mpi_exp_mod :")
         self.info_endExp=BignumBP("2224",True,"end exp_mod :")
-        
+        print("\nattack thread:",ATTACK_THREAD)
+        print("main addr:",MAIN_ADDRESS)
+        monitor("slow")
         self.enabled=False
         return BP_CONTINUE
       def stop (self):
@@ -164,10 +172,12 @@ def output_pp():
     last_i=gdb.parse_and_eval("last_i")
     last_i=int(str(last_i))
     print("extracting cache sample:",last_i)
+    tab=gdb.parse_and_eval("array._M_elems")
     with open("cache_timing","w") as file:
         for i in range(0,last_i):
             print(i,"/",last_i,end='\033[K\r')
-            v=gdb.parse_and_eval("*reinterpret_cast<PpSynResult_S*>(&array._M_elems["+str(i)+"].set_alloc[0])")
+            #v=gdb.parse_and_eval("*reinterpret_cast<PpSynResult_S*>(&array._M_elems["+str(i)+"].set_alloc[0])")
+            v=tab[i]["set_var"]
             if v["victim_addr"]=="0":
                 print("error @",i)
             file.write(f'[{i}]{int(v["victim_addr"]):x}:[{str(v["start"])},{str(v["end"])}]>m={str(v["max"])},av={str(v["average"])},sec={str(v["sec_max"])};\n')
@@ -177,6 +187,7 @@ class EndBreakpoint (gdb.Breakpoint):
     def __init__(self,*args,**kwargs):
           super(EndBreakpoint,self).__init__(*args,**kwargs)
     def stop (self):
+        #monitor("fast")
         output_pp()
         return BP_STOP
 
@@ -193,12 +204,13 @@ def event_handler(event):
 #gdb.events.stop.connect(event_handler)
 
 gdb.execute("set pagination off")
+gdb.execute("set max-value-size unlimited")
 gdb.execute("symbol-file ../../bin/attack")
 symbol=gdb.lookup_symbol("_Z19PpTask_probe_victimP8PpTask_SP10PpVictim_S")
 end_symbol=gdb.lookup_symbol("output_function(unsigned long)")
 NEXTI_ADDRESS=str(symbol[0].value().address.cast(gdb.lookup_type ("size_t")))
 END_ADDRESS=str(end_symbol[0].value().address.cast(gdb.lookup_type ("size_t")))
-MAIN_ADDRESS=str(gdb.lookup_symbol("main")[0].value().address.cast(gdb.lookup_type ("size_t")))
+MAIN_ADDRESS=str(gdb.lookup_symbol("main_attack")[0].value().address.cast(gdb.lookup_type ("size_t")))
 print("probe address:",hex(int(NEXTI_ADDRESS)))
 print("end address:",hex(int(END_ADDRESS)))
 gdb.execute("symbol-file")
@@ -207,6 +219,14 @@ gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/
 attack_bp=FirsAttackBreakpoint("*"+MAIN_ADDRESS)
 first=firstBreakpoint("rsa_exptmod.c:101") 
 end=EndBreakpoint("*"+END_ADDRESS) 
+
+
+M5OUT_DIR=m5out()
+os.chdir(M5OUT_DIR)
+print("gem5:",M5OUT_DIR)
 print("attack.py:",os.getcwd())
+monitor("none")
+monitor("none")
+#monitor("fast")
 #first.main()
 #disabling attack

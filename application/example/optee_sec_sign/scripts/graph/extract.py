@@ -58,7 +58,7 @@ def do(outfile,gdbfile):
         (re.compile("start mbedtls_mpi_exp_mod :"),"start_fun"),
         (re.compile("end loop"),"end_loop"),
         (re.compile("end exp_mod :"),"end_fun"),
-        (re.compile("start loop"),"start loop")
+        (re.compile("start loop"),"start_loop")
     ]
     #label points
     
