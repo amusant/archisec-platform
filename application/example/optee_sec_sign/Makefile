@@ -120,7 +120,7 @@ CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE)
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8  --mem-size 8GB 
 
 CONFIG_OPTIONS= --machine-type=VExpress_GEM5_Foundation \
-				--workload ArmTrustedFirmware\
+				--workload ArmTrustedFirmware --fast_mode\
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
 				--semi-enable --semi-path system/semihosting/ \
 				--disk-image=$(ROOT_DISK) --secondary-disk=$(TARGET_DISK)
@@ -244,11 +244,11 @@ gem5_boot_q:  required_to_run $(TARGET_DISK)
 #gem5 gdb debug
 #***************************************************************************
 gdb_gem5_boot_q:
-	make -f gem5.mk gdb FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) --build-bootpoint"
+	make -f gem5.mk g FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) --build-bootpoint"
 gdb_gem5_boot_gdb:  system_semihosting $(TARGET_DISK)
-	make -f gem5.mk gdb FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) $(CONFIG_OPTIONS_GDB) --build-bootpoint"
+	make -f gem5.mk g FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS) $(CONFIG_OPTIONS_GDB) --build-bootpoint"
 gdb_gem5_q:  system_semihosting $(TARGET_DISK)
-	make -f gem5.mk gdb FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)"
+	make -f gem5.mk g FLAG="$(GEM5_OPTIONS)" CONFIG="$(CONFIG_FILE_PATH)" CONFIG_ARGS="$(CONFIG_OPTIONS) $(CONFIG_AUTO_OPTIONS)"
 #***************************************************************************
 #Application GDB
 #***************************************************************************

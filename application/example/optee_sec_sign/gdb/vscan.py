@@ -36,6 +36,13 @@ class CacheBloc:
 
 
 class DynamicVScan:
+    def set_addr_printer(self,f):
+        self.addr_printer_f=f
+    def addr_print(self,addr):
+        if hasattr(self,"addr_printer_f"):
+            return self.addr_printer_f(addr)
+        else:
+            return addr
     def toJSON(self):
         return json.dumps(self, default=lambda o: o.__dict__, 
             sort_keys=True, indent=4)
@@ -55,11 +62,17 @@ class DynamicVScan:
                     f.write("\n")  
     def __init__(self):
         self.index_size=0
+        self.way_count=0
         self.score={}
         self.best_addr={}
         self.point_list=[]
+        self.attack_addr=[]
         self.hit_count={"None":{}}
-        
+    def register_attack_addr(self, addr_list:list):
+        for a in addr_list:
+            if not a in self.attack_addr:
+                print("Vscan: adding ",a,"to ignore list")
+                self.attack_addr.append(a)
     def register_name(self,name):
         if name !="None":
             if name not in self.score.keys():
@@ -106,29 +119,52 @@ class DynamicVScan:
             block (list): list of tupple (Addr, set,...)
         """
         self.point_list.append((name,block.copy()))
+        hit_set=[]
+        primed_set={}
         for b in block:
-            self.index_size=int(b[1],16)if int(b[1],16)>self.index_size else 0
-            self.update_score(name,b[1])
+            self.index_size=int(b[1],16)if int(b[1],16)>self.index_size else self.index_size 
+            self.way_count=int(b[2],16)if int(b[2],16)>self.way_count else self.way_count 
+            
+            if b[0] in self.attack_addr:
+                if b[0] not in primed_set.keys():
+                    primed_set[b[0]]=0
+                primed_set[b[0]]+=1
+                continue #ignoring attack addresses (address that are from the prime set)
             self.update_best_address(name,b[1],b[0])
-            self.update_hit_count(name,b[1])
-    def update_score(self,name,s):
-
+            #counting each set only once even if in multiple way
+            if b[1] not in hit_set:
+                self.update_score(name,b[1])
+                self.update_hit_count(name,b[1])
+                hit_set.append(b[1])
+        #counting the fact that the prime set is complete as 
+        #a hit for all name that are not None
+        if name != "None":
+            for s in primed_set.keys():
+                if primed_set[s]==self.way_count:
+                    if s not in hit_set:
+                       self.update_score(name,s,True)
+                       self.update_hit_count(name,s)
+                       hit_set.append(b[1])
+    def update_score(self,name,s,attack=False):
         if name=="None":
             for k in self.score.keys():
                 self.define_score_value(k,s)
-                self.score[k][s]-=100
+                self.score[k][s]-=50
         else:
             self.define_score_value(name,s)
-            self.score[name][s]+=10
+            self.score[name][s]+=100
             for k in self.score.keys():
                 if k!=name:
                     self.define_score_value(k,s)
                     self.score[k][s]-=1
     def sort_by_score(self,name):
         self.score[name]={k: v for k, v in sorted(self.score[name].items(), key=lambda item: item[1],reverse=True)}
+    def sort_hit_count(self,name):
+            self.hit_count[name]={k: v for k, v in sorted(self.hit_count[name].items(), key=lambda item: item[1],reverse=True)}
     def sort_addr_for_set(self,name,s):
         if s in self.best_addr[name].keys():
-            self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: item[1],reverse=True)}
+            #prefer addresses from secure space over unsecure adresses
+            self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: (item[1]*10+(1 if item[0][0:3]=="0x6" else 0)),reverse=True)}
         else:
             print("no addr from", name,"for set",s)
     def print_top_score(self,n=1):
@@ -137,12 +173,52 @@ class DynamicVScan:
         print("Top Score:")
         for k in self.score.keys():
             l=list(self.score[k].items())
+            self.sort_hit_count(k)
             for s in l[0:n]:
                 self.sort_addr_for_set(k,s[0])
-            print(k,":",[(l[i],self.hit_count[k][l[i][0]],list(self.best_addr[k][l[i][0]].keys())[0]) for i in range(n)])
-    
+            for i in range(n):
+                print(k,"(",i,")",":",[(
+                l[i],
+                self.hit_count[k][l[i][0]],
+                list(self.hit_count[k].items())[0],
+                self.addr_print(list(self.best_addr[k][l[i][0]].keys())[0])
+                ) for i in range(n)])
+    def export_info(self,n,addr_n):
+        header=""
+        for k in self.score.keys():
+            self.sort_by_score(k)
+        header+="victim scan info\n"
+        for k in self.score.keys():
+            header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
+            l=list(self.score[k].items())
+            self.sort_hit_count(k)
+            for i in range(0,min(n,len(l))):
+                s=l[i]
+                self.sort_addr_for_set(k,s[0])
+                header+=f"({i+1}):{s[0]}\n"
+                header+=f"\t score:{s[1]}\n"
+                header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
+                header+=f"\t top_addr:\n"
+                addr_list=list(self.best_addr[k][s[0]].items())
+                for j in range(min(addr_n,len(addr_list))):
+                    addr=addr_list[j][0]
+                    hit=addr_list[j][1]
+                    header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
+        header+="\n"
+        return header
+                
+                
+            
+                
+    def export_top_victims(self):
+        out=[]
+        for k in self.score.keys():
+            self.sort_by_score(k)
+            top=list(self.score[k].items())[0]
+            self.sort_addr_for_set(k,top[0])
+            out.append(list(self.best_addr[k][top[0]].keys())[0])
+        return out
 
-scan=None
 if __name__ == "__main__":
     #test class
     FOLDER_SOURCE="m5out/victim-scan-a2"

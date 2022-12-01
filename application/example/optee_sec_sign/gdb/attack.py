@@ -3,7 +3,7 @@ import os
 import sys
 import gdb
 sys.path.append("../../gdb")
-import my_commands
+from my_commands import *
 
 import random
 
@@ -20,8 +20,8 @@ gdb.execute("set pagination off")
 def gdb_continue():
     gdb.execute("continue")
 
-def monitor(fun):
-    gdb.execute("monitor "+fun)
+def monitor(fun,to_string=False):
+    return gdb.execute("monitor "+fun,to_string=to_string)
 def m5out():
     return gdb.execute("monitor m5out",to_string=True)
 
@@ -34,10 +34,50 @@ def print_PMC(fmted=False):
         print("")
     else:
         monitor("PMCCNTR:0,"+str(ATTACK_THREAD))
+        
 
 
 
-    
+class LabelBp(gdb.Breakpoint):
+    def __init__(self, label,pos,length,output_file,pmccntr_thread):
+        self._label=label
+        self._pos=pos
+        self._time_length=length
+        self._output_file=output_file
+        self._pmccntr_thread=pmccntr_thread
+        self._additional_ctx=[]
+        super(LabelBp, self).__init__(pos)
+        self.enabled =True
+    def register_additional_ctx(self,var):
+        self._additional_ctx.append(var)
+    def trigger_label(self):
+        pmc=monitor("PMCCNTR:0,"+str(self._pmccntr_thread),to_string=True)
+        print(f">{self._label}@{pmc}")
+        with open(self._output_file,'a') as f:
+            f.write(f">>>{self._label}:{pmc}\n")
+            for v in self._additional_ctx:
+                try:
+                    value=gdb.parse_and_eval(v)
+                    f.write(f"\t-{v}={str(value)}\n")
+                except:
+                    pass
+    def stop(self):
+        t=tick()
+        if hasattr(self, "last_tick"):
+            if(t-self.last_tick<self._time_length):
+                return BP_CONTINUE
+        self.trigger_label()
+        self.last_tick=t
+        return BP_CONTINUE
+class InfoBp(gdb.Breakpoint)
+    def __init__(self,pos,info_var):
+        self._pos=pos
+        self._info=info_var
+        super(InfoBp,self).__init__(pos)
+        self.enable=True
+    def stop(self):
+        value=str(gdb.parse_and_eval(self._info))
+        print("?:{self._info}:{value}")
 
 class NextIBP(gdb.Breakpoint):
     UNIQUE_ENTRY=None
@@ -141,6 +181,7 @@ class firstBreakpoint (gdb.Breakpoint):
           super(firstBreakpoint,self).__init__(*args,**kwargs)
       def main(self):
         global ATTACK_THREAD
+        monitor("slow")
         set_log()
         print("auto attack process")
         NextIBP.init(NEXTI_ADDRESS)
@@ -148,6 +189,7 @@ class firstBreakpoint (gdb.Breakpoint):
         self.attack_nblimbs=NBlimbs("2226")
         self.attack_WndEntry=WndEntry("2253",False)
         self.attack_WndExit=WndExit("2271",False)
+        
         self.attack_WndEntry.register_exit(self.attack_WndExit)
         self.attack_WndExit.register_entry(self.attack_WndEntry)
         self.info_startLoop=BignumBP("2213",True,"start loop")
@@ -156,7 +198,7 @@ class firstBreakpoint (gdb.Breakpoint):
         self.info_endExp=BignumBP("2224",True,"end exp_mod :")
         print("\nattack thread:",ATTACK_THREAD)
         print("main addr:",MAIN_ADDRESS)
-        monitor("slow")
+       
         self.enabled=False
         return BP_CONTINUE
       def stop (self):
@@ -225,8 +267,9 @@ M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)
 print("gem5:",M5OUT_DIR)
 print("attack.py:",os.getcwd())
-monitor("none")
-monitor("none")
-#monitor("fast")
+
+monitor("flush")
+monitor("fast")
+
 #first.main()
 #disabling attack

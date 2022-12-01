@@ -256,10 +256,10 @@ static TEE_Result cmd_enc(struct acipher *state, uint32_t pt,
 		goto out;
 	}
 	if(outbuf_len>0){
-	m5_roi();//ROI IN
+	//m5_roi();//ROI IN
 	res = TEE_AsymmetricSignDigest(op, NULL, 0, hash, hash_len, outbuf,
 				    &outbuf_len);
-	m5_roi();//ROI OUT
+	//m5_roi();//ROI OUT
 	}else{
 		res = TEE_AsymmetricSignDigest(op, NULL, 0, hash, hash_len, outbuf,
 				    &outbuf_len);

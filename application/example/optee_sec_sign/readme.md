@@ -98,7 +98,7 @@ launching gem5 require
 
     gcc-10;override_python3
 
-launching gdb requires
+launching gdb requires a gdb that supports python3  
 
     arm-11
 

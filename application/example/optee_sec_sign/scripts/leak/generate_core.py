@@ -13,7 +13,7 @@ def attack_body_gen(vic:VictimAddr,i:int):
                 break;
     """
 
-def generate(victims: list[VictimAddr],special_header=None):
+def generate(victims: list,special_header=None):
     init_body=""
     prime_body=""
     declare_line="PpVictim_t "
@@ -67,12 +67,12 @@ size_t attack_core_loop(PpTask_t* ta){
 """
     return output
 
-def gen_file(filename:str,victims:list[VictimAddr],header=None):
+def gen_file(filename:str,victims:list,header=None):
     if os.path.exists(filename):
         os.rename(filename,filename+".old")
     with open(filename,"w") as f:
         f.write(generate(victims,header))
-def nullified_gen_file(filename:str,victims:list[VictimAddr]):
+def nullified_gen_file(filename:str,victims:list):
     v=[VictimAddr(0x0)]*len(victims)
     with open(filename,"w") as f:
         f.write(generate(v,"nullified file"))

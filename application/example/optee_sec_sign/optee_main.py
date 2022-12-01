@@ -24,6 +24,7 @@ from optee_cluster import *
 from optee_args import *
 from optee_system import *
 from optee_tools import *
+import optee_gdbmon
 from contextlib import redirect_stderr
 
 have_kvm = "ArmV8KvmCPU" in ObjectList.cpu_list.get_names()
@@ -56,7 +57,7 @@ def run(args):
                 handle_m5fail(event.getCode(),args)
             elif "GDB_MONITOR:" in exit_msg:
                 msg=exit_msg.split(":",1)[1]
-                if handle_GBD_MONITOR(msg,root,args):
+                if optee_gdbmon.handle_GBD_MONITOR(msg,root,args):
                     sys.exit(event.getCode())
             elif "CacheFilter" in exit_msg:
                 print(exit_msg)
@@ -112,7 +113,6 @@ def main():
         m5.instantiate(args.restore)
     else:
         m5.instantiate()
-
     if args.dtb_gen:
         # No run, autogenerate DTB and exit
         root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))

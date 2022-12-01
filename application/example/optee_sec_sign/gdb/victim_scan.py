@@ -1,6 +1,8 @@
 #This file have to be imported inside gdb 
 import gdb
 sys.path.append("../../gdb")
+sys.path.append("../../scripts/leak/")
+from generate_core import generate,VictimAddr,gen_file
 import my_commands
 import sys
 import random
@@ -8,15 +10,21 @@ import datetime
 import os
 import re
 from vscan import DynamicVScan
+from label import Label,gen_label_list
+
+ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 class Executor:
     def __init__(self, cmd):
         self.__cmd = cmd
 
     def __call__(self):
         gdb.execute(self.__cmd)
+def my_addr_printer(addr):
+    return addr + ":" + gdb.execute("info symbol "+addr,to_string=True).strip("\n")
 
 first=None
 scan=DynamicVScan()
+scan.set_addr_printer(my_addr_printer)
 
 gdb.execute("set pagination off")
 
@@ -29,11 +37,13 @@ def monitor(fun,protect=False):
     gdb.execute("monitor "+fun)
     if protect:
         gdb.execute("monitor none")
+def tick():
+    return int(gdb.execute("monitor tick",to_string=True))
 
 def m5out():
     return gdb.execute("monitor m5out",to_string=True)
    
-def dump_cache(filename,entry):
+def dump_cache(entry):
     """dump cache
 
     Args:
@@ -44,15 +54,12 @@ def dump_cache(filename,entry):
     """
     out=gdb.execute("monitor dumpCacheRaw:0,l2",to_string=True)
     time=gdb.execute("monitor tick",to_string=True)
+    print("duming cache :",entry)
     blocks=[]
-    print("dumping cache to :",filename)
-    with open(filename,'a') as f:
-        f.write(">>"+entry+":"+time+"\n")
-        for l in out.split("\n"):
-            m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*)",l)
+    for l in out.split("\n"):
+            m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*) way: (0x[a-f|\d]*)",l)
             if m:
-                f.write(f"{m.group(1)};{m.group(2)}\n")
-                blocks.append((m.group(1),m.group(2)))
+                blocks.append((m.group(1),m.group(2),m.group(3)))
     scan.add_cache_block_dump(entry,blocks)
     scan.print_top_score(1)
 
@@ -75,70 +82,49 @@ DisableAttack()
 
 
 class MyBreakpoint (gdb.Breakpoint):
-    def __init__ (self,label,*args,**kwargs):
+    def __init__ (self,label, spec,*args,time_length=0,**kwargs):
+        """Breakpoint to acquire a cache dump around a specific line
+
+        Args:
+            label (str): name for the point
+            time_length (int, optional): prevent multiple trigger 
+            of the breakpoint with a time frame specified by time_length. Defaults to 0.
+        """
         self._label=label
+        self.time_length=time_length
         scan.register_name(label)
-        super (MyBreakpoint, self).__init__(*args,**kwargs)
-    def init_file(self,filename):
-          self.filename=filename
-          self.file=open(self.filename,"w+")
-          self.file.close()
-          #self.file_std=self.file.fileno()
-    def close_file(self):
-        self.file.close()
-    def set_log(self):
-          gdb.execute("set logging off")
-          gdb.execute("set logging file "+self.filename)
-          gdb.execute("set logging on")
-    def stop_ex (self):
-        self.set_log()
-        print(">>",self._label,":",end="")
-        monitor("tick")
-        print("")
-        #monitor call are reversed on purpose
-        #first.none_bp.trigger_rand()
-        monitor("dumpCacheRaw:0,l2")
-        monitor("flush")
-        #gdb.execute("si")
-        #gdb.execute("continue")
-        return False
+        super (MyBreakpoint, self).__init__(spec,*args,**kwargs)
+    @staticmethod
+    def init_from_label(l:Label):
+        return MyBreakpoint(l.name,l.pos,time_length=l.length)
     def stop(self):
-        dump_cache(self.filename,self._label)
+        currtick=tick()
+        if self.time_length>0:
+            if hasattr(self,'last_tick'):
+                if (currtick-self.last_tick) <self.time_length:
+                    return False
+        print(">>>point",self._label, "@",currtick)  
+        dump_cache(self._label)
         monitor("flush")
+        if self.time_length>0:
+            self.last_tick=currtick
         return False
 
    
-def stop2():
-    monitor("flush")
-    gdb.execute("continue")
-    
-def stop(bp):
-    monitor("dumpCache:0,l2")
-    c=gdb_si(stop2)
-    print(c)
 class NoneBPStep:
-    def init_file(self,filename):
-        self.filename=filename
-        self.file=open(self.filename,"w+")
-        self.file.close()
     def __init__(self,rand_min,rand_max):
         scan.register_name("None")
         self._label="None"
         self.rand_min=rand_min
         self.rand_max=rand_max
         self.register_handler()
-        self.init_file("none")
     def schedule_next(self):
         i=random.randint(self.rand_min,self.rand_max)
         th=gdb.selected_thread().num-1
         monitor(f"step:{th},{i}")
-    def set_log(self):
-          gdb.execute("set logging off")
-          gdb.execute("set logging file "+self.filename)
-          gdb.execute("set logging on")
     def hup_handler(self):
-        dump_cache(self.filename,self._label)
-        monitor("flush")
+        dump_cache(self._label)
+        #monitor("flush")
         self.schedule_next()
     def register_handler(self):
         def stop_handler(event):
@@ -158,21 +144,17 @@ class NoneBPStep:
 
 
 class firstBreakpoint (gdb.Breakpoint):
-      def __init__(self,*args,**kwargs):
+      def __init__(self,point_list,*args,**kwargs):
+          self.point_list=point_list
           super(firstBreakpoint,self).__init__(*args,**kwargs)
       def main(self):
+        gdb.execute("monitor slow")
         #v=gdb.execute("continue",to_string=True)
         #print(type(v),v)
-        self.montmul=MyBreakpoint ("montmul","bignum.c:2042")#bignum.c:2033
-        self.montmul.init_file("montmul")
-        self.wnd_entry=MyBreakpoint ("window start","bignum.c:2253")
-        self.wnd_entry.init_file("wnd_entry")
-        self.wnd_exit=MyBreakpoint ("window exit","bignum.c:2273")
-        self.wnd_exit.init_file("wnd_exit")
-        #gdb.execute("quiet")
-        #self.none_bp1=NoneBreakpoint("bignum.c",1565,1621)
-        #self.none_bp2=NoneBreakpoint("bignum.c",1565,1621)
-        #self.none_bp3=NoneBreakpoint("bignum.c",1565,1621)
+        self.breakpoints=[]
+        for p in self.point_list:
+            self.breakpoints.append(MyBreakpoint.init_from_label(p))
+        #None Breakpoint
         self.none_bp=NoneBPStep(80000,800000)
         self.none_bp.schedule_next()
         self.enabled=False
@@ -184,27 +166,51 @@ class firstBreakpoint (gdb.Breakpoint):
                 t.switch()
                 fr=gdb.selected_frame()
                 f.write(f"{t.num};{fr.function()},{fr.pc():x}\n")
-
+        #register prime set: 
+        tab=[]
+        with open("system.realview.uart2.device") as f:
+            for l in f.readlines():
+                m=re.search("^prime@([a-f\w]+)=>phy=([a-f\w]+)",l)
+                if m:
+                    addr=m.group(1)
+                    phy=m.group(2)
+                    tab.append(phy)
+        scan.register_attack_addr(tab)
             
-            
-
-        #monitor call are reversed on purpose
-        monitor("dumpCache:0,l2")
         monitor("flush")
-        gdb.post_event(Executor("monitor slow"))
+        
         return False
     
       def stop (self):
         return self.main()
 
+def generateAttack():
+    about=open("about","r")
+    uart3=open("system.realview.uart3.device","r")
+    victims=scan.export_top_victims()
+    header=scan.export_info(3,3)
+    victims=[VictimAddr(v) for v in victims]
+    
+    about_txt=about.read()
+    terminal_txt=uart3.read()
+    header=header+"\n"+about_txt+"\n"+terminal_txt
+    gen_file(ATTACK_GENERATED_SRC,victims,header)
+
 class EndBreakpoint (gdb.Breakpoint):
     def __init__(self,*args,**kwargs):
           super(EndBreakpoint,self).__init__(*args,**kwargs)
     def stop (self):
-        monitor("exit:0")
-        return False
+        print("******FINISHED******")
+        header=scan.print_top_score()
+        
+        #t=""
+        #while t not in ["y","n"]:
+        #    input("generate attack?[y/n]?")
+        #if t=="y":
+        #   generateAttack()
+        ##monitor("exit:0")
+        return True #stopping
     
-
 
 
 
@@ -221,14 +227,37 @@ after_si_f=after_si_test
 gdb.execute("symbol-file")
 gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
 
-first=firstBreakpoint("rsa_exptmod.c:101") 
+
+point_list = gen_label_list("../../gdb/label.csv")
+
+first=firstBreakpoint(point_list,"rsa_exptmod.c:101") 
 #none_bp=NoneBPStep(10,20)
 #none_bp.schedule_next()
 #first.main()
 end=EndBreakpoint("rsa_exptmod.c:131")
+m5out_dir=m5out()
+os.chdir(m5out_dir)
 print("victim_scan.py:",os.getcwd())
-print("gem5:",m5out())
-print("type 'python disableAttack()' to disable the attack")
+print("gem5:",m5out_dir)
+
+
+t=""
+while t not in ["y","n"]:
+    t=input("disabling attack?[y/n]:")
+if t=="y":
+    monitor("disableAttack")
+
+"""
+t=""
+while t not in ["y","n"]:
+    t=input("fake none attack?[y/n]:")
+if t=="y":
+    pass
+    #we only trying a random point in attack (the result should be not correlated with anything)
+    #this result can be automatically add to an attack (no modification in the usable code)
+"""
+
+monitor("flush")
 monitor("fast")
 
 #disabling attack

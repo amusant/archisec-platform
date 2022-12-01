@@ -3,10 +3,78 @@ import sys
 import random
 import datetime
 import os
-
+from telnetlib import Telnet
+from multiprocessing import Process
+from threading import Thread
+from signal import pthread_kill, SIGTSTP
+import signal
 def monitor(fun):
     gdb.execute("monitor "+fun)
+def tick():
+    return int(gdb.execute("monitor tick",to_string=True))
+class TelnetHandler:
+    open_telnet={}
+    def __init__ (self,port:int):
+        self.port=port
+        self.tel=Telnet('localhost', port)
+        self.p=Thread(target=self)
+        self.p.start()
+        self.stop=False
+        if not port in TelnetHandler.open_telnet.keys():
+            TelnetHandler.open_telnet[port]=self
+    @staticmethod
+    def open(port):
+        port=int(port)
+        if not port in TelnetHandler.open_telnet.keys():
+            TelnetHandler(port)
+    @staticmethod       
+    def close(port):
+        port=int(port)
+        if port in TelnetHandler.open_telnet.keys():
+            TelnetHandler.open_telnet[port].kill()
+            del TelnetHandler.open_telnet[port]
+        else:
+            print(port,"is not open")
+            print(TelnetHandler.open_telnet.keys())
+    def __call__ (self):
+        self.main()
+    def main(self):
+        try:
+            while not self.stop:
+                    out=self.tel.read_until(b"\n",200)
+                    if len(out)>0:
+                        print(f"telnet[{self.port}]:",out.decode("utf-8").strip("\n"))
+        except EOFError:
+            print("telnet error")
+        except:
+            return
+    def kill(self):
+        if self.tel!=None:
+            self.stop=True
+            print(f"closing telnet[{self.port}]")
+            self.p.join()
+            self.tel.close()
+            self.tel=None
+            print(f"telnet[{self.port}] closed")
+    def __del__(self):
+        self.kill()
 
+class TelnetConnect(gdb.Command):
+    def __init__ (self):
+        super (TelnetConnect, self).__init__ ("telConnect",gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        TelnetHandler.open(arg)
+        
+TelnetConnect()        
+        
+        
+class TelnetDisconnect(gdb.Command):
+    def __init__ (self):
+        super (TelnetDisconnect, self).__init__ ("telDisconnect",gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        TelnetHandler.close(arg)
+
+TelnetDisconnect()
 class DisableAttack (gdb.Command):
     """ disable Attack """
     def __init__ (self):
