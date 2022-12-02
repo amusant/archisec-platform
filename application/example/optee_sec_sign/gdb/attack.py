@@ -4,7 +4,7 @@ import sys
 import gdb
 sys.path.append("../../gdb")
 from my_commands import *
-
+from label import Label,gen_label_list
 import random
 
 
@@ -48,13 +48,22 @@ class LabelBp(gdb.Breakpoint):
         self._additional_ctx=[]
         super(LabelBp, self).__init__(pos)
         self.enabled =True
+        self.special=False
+    @staticmethod
+    def init_from_label(l:Label,output_file,pmccntr_thread):
+        point=LabelBp(l.name,l.pos,l.length,output_file,pmccntr_thread)
+        point.special=l.isSpecial()
+        for i in l.info:
+            point.register_additional_ctx(i)
+        return point
     def register_additional_ctx(self,var):
         self._additional_ctx.append(var)
     def trigger_label(self):
         pmc=monitor("PMCCNTR:0,"+str(self._pmccntr_thread),to_string=True)
-        print(f">{self._label}@{pmc}")
+        id_str=f"#{self._label}@{pmc}" if self.special else f">{self._label}@{pmc}"
+        print(id_str)
         with open(self._output_file,'a') as f:
-            f.write(f">>>{self._label}:{pmc}\n")
+            f.write(id_str+"\n")
             for v in self._additional_ctx:
                 try:
                     value=gdb.parse_and_eval(v)
@@ -69,7 +78,8 @@ class LabelBp(gdb.Breakpoint):
         self.trigger_label()
         self.last_tick=t
         return BP_CONTINUE
-class InfoBp(gdb.Breakpoint)
+    
+class InfoBp(gdb.Breakpoint):
     def __init__(self,pos,info_var):
         self._pos=pos
         self._info=info_var
@@ -77,7 +87,11 @@ class InfoBp(gdb.Breakpoint)
         self.enable=True
     def stop(self):
         value=str(gdb.parse_and_eval(self._info))
-        print("?:{self._info}:{value}")
+        print(f"?:{self._info}:{value}")
+    @staticmethod
+    def init_from_label(l:Label):
+        point=InfoBp(l.pos,l.name)
+        return point
 
 class NextIBP(gdb.Breakpoint):
     UNIQUE_ENTRY=None
@@ -127,24 +141,6 @@ class BignumBP(gdb.Breakpoint):
         NextIBP.enable()#print next I
         return BP_CONTINUE
 
-   
-
-def set_log():
-    gdb.execute("set logging off")
-    gdb.execute("shell rm attack_gdb.log")
-    gdb.execute("set logging file attack_gdb.log")
-    gdb.execute("set logging on")
-    gdb.execute("show logging")
-    gdb.execute("shell date")
-
-
-class Montmul(BignumBP):
-    def stop(self):
-        print("\rmontmul => ",end='')
-        print_PMC()
-        print("")
-        return BP_CONTINUE
-
 class NBlimbs(BignumBP):
     def stop(self):
         print("nblimbs update =>",end='')
@@ -152,51 +148,30 @@ class NBlimbs(BignumBP):
         print_PMC(True)
         return BP_CONTINUE
 
-class WndEntry(BignumBP):
-    def register_exit(self,exit):
-        self.wnd_exit=exit
-        self.enabled=True
-    def stop(self):
-        print("start window=> ",end='')
-        self.print_sym("nblimbs")
-        print_PMC(True)
-        self.enabled=False
-        self.wnd_exit.enabled=True
-        return BP_CONTINUE
-class WndExit(BignumBP):
-    def register_entry(self,entry):
-        self.wnd_entry=entry
-        self.enabled=False
-    def stop(self):
-        print("end window=> ",end='')
-        self.print_sym("nblimbs")
-        self.print_sym("wbits")
-        print_PMC(True)
-        self.wnd_entry.enabled=True
-        self.enabled=False
-        return BP_CONTINUE
 
 class firstBreakpoint (gdb.Breakpoint):
-      def __init__(self,*args,**kwargs):
-          super(firstBreakpoint,self).__init__(*args,**kwargs)
+      def __init__(self,csv_file,output_file,*args,**kwargs):
+          self.point_list=gen_label_list(csv_file)
+          self.output_file=output_file
+          for p in self.point_list:
+             if p.isGlobalStart():
+                super(firstBreakpoint,self).__init__(p.pos,*args,**kwargs)
+                break
+          else:
+              exit(1)
       def main(self):
         global ATTACK_THREAD
         monitor("slow")
-        set_log()
         print("auto attack process")
         NextIBP.init(NEXTI_ADDRESS)
-        self.attack_montmul=Montmul("2033")
-        self.attack_nblimbs=NBlimbs("2226")
-        self.attack_WndEntry=WndEntry("2253",False)
-        self.attack_WndExit=WndExit("2271",False)
-        
-        self.attack_WndEntry.register_exit(self.attack_WndExit)
-        self.attack_WndExit.register_entry(self.attack_WndEntry)
-        self.info_startLoop=BignumBP("2213",True,"start loop")
-        self.info_endLoop=BignumBP("2224",True,"end loop")
-        self.info_startExp=BignumBP("2093",True,"start mbedtls_mpi_exp_mod :")
-        self.info_endExp=BignumBP("2224",True,"end exp_mod :")
-        print("\nattack thread:",ATTACK_THREAD)
+        self.attack_point=[]
+        self.info_point=[]
+        for l in self.point_list:
+            if l.isLabel() or l.isSpecial():
+                self.attack_point.append(LabelBp.init_from_label(l,self.output_file,ATTACK_THREAD))
+            if l.isInfo():
+                self.info_point.append(InfoBp.init_from_label(l))
+                
         print("main addr:",MAIN_ADDRESS)
        
         self.enabled=False
@@ -239,8 +214,6 @@ class EndBreakpoint (gdb.Breakpoint):
 
     
 
-def event_handler(event):
-    pass
 
 
 #gdb.events.stop.connect(event_handler)
@@ -259,8 +232,10 @@ gdb.execute("symbol-file")
 gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
 
 attack_bp=FirsAttackBreakpoint("*"+MAIN_ADDRESS)
-first=firstBreakpoint("rsa_exptmod.c:101") 
+first=firstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
 end=EndBreakpoint("*"+END_ADDRESS) 
+
+
 
 
 M5OUT_DIR=m5out()

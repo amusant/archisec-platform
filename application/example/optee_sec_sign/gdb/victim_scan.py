@@ -10,7 +10,7 @@ import datetime
 import os
 import re
 from vscan import DynamicVScan
-from label import Label,gen_label_list
+from label import Label,gen_label_list,get_GlobalStart
 
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 class Executor:
@@ -81,7 +81,7 @@ class DisableAttack (gdb.Command):
 DisableAttack()
 
 
-class MyBreakpoint (gdb.Breakpoint):
+class VsLabelBp(gdb.Breakpoint):
     def __init__ (self,label, spec,*args,time_length=0,**kwargs):
         """Breakpoint to acquire a cache dump around a specific line
 
@@ -93,10 +93,11 @@ class MyBreakpoint (gdb.Breakpoint):
         self._label=label
         self.time_length=time_length
         scan.register_name(label)
-        super (MyBreakpoint, self).__init__(spec,*args,**kwargs)
+        super (VsLabelBp, self).__init__(spec,*args,**kwargs)
+        self.enabled=True
     @staticmethod
     def init_from_label(l:Label):
-        return MyBreakpoint(l.name,l.pos,time_length=l.length)
+        return VsLabelBp(l.name,l.pos,time_length=l.length)
     def stop(self):
         currtick=tick()
         if self.time_length>0:
@@ -146,14 +147,20 @@ class NoneBPStep:
 class firstBreakpoint (gdb.Breakpoint):
       def __init__(self,point_list,*args,**kwargs):
           self.point_list=point_list
-          super(firstBreakpoint,self).__init__(*args,**kwargs)
+          for p in point_list:
+              if p.isGlobalStart():
+                super(firstBreakpoint,self).__init__(spec=p.pos,*args,**kwargs)
+                break
+          else:
+              exit(1)
       def main(self):
         gdb.execute("monitor slow")
         #v=gdb.execute("continue",to_string=True)
         #print(type(v),v)
         self.breakpoints=[]
         for p in self.point_list:
-            self.breakpoints.append(MyBreakpoint.init_from_label(p))
+            if p.isLabel():
+                self.breakpoints.append(VsLabelBp.init_from_label(p))
         #None Breakpoint
         self.none_bp=NoneBPStep(80000,800000)
         self.none_bp.schedule_next()
@@ -197,8 +204,14 @@ def generateAttack():
     gen_file(ATTACK_GENERATED_SRC,victims,header)
 
 class EndBreakpoint (gdb.Breakpoint):
-    def __init__(self,*args,**kwargs):
-          super(EndBreakpoint,self).__init__(*args,**kwargs)
+    def __init__(self,point_list,*args,**kwargs):
+          self.point_list = point_list
+          for p in point_list:
+              if p.isGlobalEnd():
+                super(EndBreakpoint,self).__init__(spec=p.pos,*args,**kwargs)
+                break
+          else:
+              exit(1)
     def stop (self):
         print("******FINISHED******")
         header=scan.print_top_score()
@@ -227,14 +240,12 @@ after_si_f=after_si_test
 gdb.execute("symbol-file")
 gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
 
-
-point_list = gen_label_list("../../gdb/label.csv")
-
-first=firstBreakpoint(point_list,"rsa_exptmod.c:101") 
+point_list=gen_label_list("../../gdb/label.csv")
+first=firstBreakpoint(point_list)
 #none_bp=NoneBPStep(10,20)
 #none_bp.schedule_next()
 #first.main()
-end=EndBreakpoint("rsa_exptmod.c:131")
+end=EndBreakpoint(point_list)
 m5out_dir=m5out()
 os.chdir(m5out_dir)
 print("victim_scan.py:",os.getcwd())

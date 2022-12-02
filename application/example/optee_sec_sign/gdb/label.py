@@ -4,6 +4,13 @@ This the file that centralizes the key point in the algorithm
 """
 import re
 class Label:
+    """
+    type:
+        0-> main label
+        1-> information label (label is the var you want to display)
+        2-> global starting point
+        3-> Special Label (will be saved on traces)
+    """
     @staticmethod
     def match(l):
         g=l.split(";")
@@ -18,7 +25,16 @@ class Label:
         self.pos=str(m[2])
         self.length=int(m[3])
         self.info=m[4].split(',')
-        
+    def isLabel(self):
+        return self.type==0
+    def isInfo(self):
+        return self.type==1
+    def isGlobalStart(self):
+        return self.type==2 and self.name=="start"
+    def isGlobalEnd(self):
+        return self.type==2 and self.name=="end"
+    def isSpecial(self):
+        return self.type==3
     def __str__(self):
         return self.name
     def __repr__(self):
@@ -32,7 +48,21 @@ def gen_label_list(csv_file):
             if lab!=None:
                 out.append(lab)
     return out
-                
+      
+def get_GlobalStart(csv_file):
+    with open(csv_file,"r") as f:
+        for l in f.readlines():
+            lab=Label.match(l)
+            if lab!=None:
+                if lab.isGlobalStart():
+                    return lab 
+def get_GlobalEnd(csv_file):
+    with open(csv_file,"r") as f:
+        for l in f.readlines():
+            lab=Label.match(l)
+            if lab!=None:
+                if lab.isGlobalEnd():
+                    return lab 
 if __name__ == "__main__":
     li=label_list("gdb/label.csv")
     print(li)
