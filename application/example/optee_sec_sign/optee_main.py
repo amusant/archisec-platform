@@ -33,6 +33,7 @@ root=None
 def run(args):
     global root
     print("M5OUT:",m5.options.outdir)
+    root.system.setM5env("test","1234")
     cptdir = m5.options.outdir
     if args.checkpoint:
         print("Checkpoint directory: %s" % cptdir)

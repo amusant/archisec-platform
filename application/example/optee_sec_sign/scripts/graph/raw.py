@@ -21,15 +21,23 @@ def draw():
     min_t=min(datarec.all_t())
     fig1,axes=plt.subplots(1,1)
     ax=axes
-    mm=datarec["montmul"]
-    sw=datarec["start_window"]
-    ew=datarec["end_window"]
-    spe=datarec.special_p()
+    offset=0
+    for k in datarec.labels_keys(True):
+        print("key:",k)
+        l=datarec[k]
+        ax.plot([p.x for p in l],[300+offset]*len(l),'|',label=k)
+        offset+=10
+   
+    #mm=datarec["montmul"]
+    #sw=datarec["start_window"]
+    #ew=datarec["end_window"]
+    #
+    #ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
+    #ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
+    #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
     
+    spe=datarec.special_p()
     ax.plot([p.x for p in spe],[300]*len(spe),'o',label='special')
-    ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
-    ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
-    ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
     
     for k in datarec.data_keys():
         print("key:",k)

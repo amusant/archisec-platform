@@ -6,14 +6,18 @@ sys.path.append("../../gdb")
 from my_commands import *
 from label import Label,gen_label_list
 import random
+import datetime
+from tools import *
 
 
-BP_CONTINUE=False
-BP_STOP=True
 
 first=None
 NEXTI_ADDRESS=0
 ATTACK_THREAD=0
+
+
+ATTACK_BIN="../../bin/attack"
+VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 
 gdb.execute("set pagination off")
 
@@ -22,31 +26,27 @@ def gdb_continue():
 
 def monitor(fun,to_string=False):
     return gdb.execute("monitor "+fun,to_string=to_string)
-def m5out():
-    return gdb.execute("monitor m5out",to_string=True)
 
+
+def goSlow():
+    monitor("slow")
     
-def print_PMC(fmted=False):
-    global ATTACK_THREAD
-    if fmted:
-        print("PMC:",end='')
-        monitor("PMCCNTR:0,"+str(ATTACK_THREAD))
-        print("")
-    else:
-        monitor("PMCCNTR:0,"+str(ATTACK_THREAD))
-        
+def goFast():
+    monitor("fast")
+    pass
+    
 
 
 
-class LabelBp(gdb.Breakpoint):
+class LabelBp(BinIndpBP):
     def __init__(self, label,pos,length,output_file,pmccntr_thread):
         self._label=label
-        self._pos=pos
         self._time_length=length
         self._output_file=output_file
         self._pmccntr_thread=pmccntr_thread
         self._additional_ctx=[]
-        super(LabelBp, self).__init__(pos)
+        
+        super(LabelBp, self).__init__(pos,VICTIM_BIN)
         self.enabled =True
         self.special=False
     @staticmethod
@@ -55,6 +55,7 @@ class LabelBp(gdb.Breakpoint):
         point.special=l.isSpecial()
         for i in l.info:
             point.register_additional_ctx(i)
+            
         return point
     def register_additional_ctx(self,var):
         self._additional_ctx.append(var)
@@ -71,6 +72,7 @@ class LabelBp(gdb.Breakpoint):
                 except:
                     pass
     def stop(self):
+        self.changeBin()
         t=tick()
         if hasattr(self, "last_tick"):
             if(t-self.last_tick<self._time_length):
@@ -79,13 +81,13 @@ class LabelBp(gdb.Breakpoint):
         self.last_tick=t
         return BP_CONTINUE
     
-class InfoBp(gdb.Breakpoint):
+class InfoBp( BinIndpBP):
     def __init__(self,pos,info_var):
-        self._pos=pos
         self._info=info_var
-        super(InfoBp,self).__init__(pos)
+        super(InfoBp,self).__init__(pos,VICTIM_BIN)
         self.enable=True
     def stop(self):
+        self.changeBin()
         value=str(gdb.parse_and_eval(self._info))
         print(f"?:{self._info}:{value}")
     @staticmethod
@@ -106,7 +108,7 @@ class NextIBP(gdb.Breakpoint):
         NextIBP(addr)
     def __init__(self,addr):
         NextIBP.register(self)
-        super(NextIBP,self).__init__("*"+addr)
+        super(NextIBP,self).__init__("*"+self._addr)
         self.enabled=False
     def stop(self):
         frame= gdb.selected_frame()
@@ -115,69 +117,91 @@ class NextIBP(gdb.Breakpoint):
         self.enabled=False
         return BP_CONTINUE
 
-class FirsAttackBreakpoint(gdb.Breakpoint):
-    def __init__(self,arg):
-          super(FirsAttackBreakpoint,self).__init__(arg)
+class FirsAttackBreakpoint(BinIndpBP):
+    def __init__(self,spec):
+          super(FirsAttackBreakpoint,self).__init__(spec,ATTACK_BIN)
+          
           self.enabled = True
     def stop(self):
+        self.changeBin()
         global ATTACK_THREAD
+        self.enabled=False
         ATTACK_THREAD=gdb.selected_thread().num-1
         frame= gdb.selected_frame()
         print("attack thread:",ATTACK_THREAD)
-        self.enabled=False
+        #self.dynamic_extract=DynamicExtractBP("dynamic.log")
+        goSlow()
         return BP_CONTINUE
 
-class BignumBP(gdb.Breakpoint):
-      def print_sym(self,name):
-        sym=gdb.parse_and_eval(name)
-        print(name,"=> ",str(sym))
-      def __init__(self,line,enabled=True,message=""):
-          self.message = message
-          super(BignumBP,self).__init__("bignum.c:"+str(line))
-          self.enabled = enabled
-      def stop (self):
-        print(self.message)
-        print_PMC(True)
-        NextIBP.enable()#print next I
-        return BP_CONTINUE
 
-class NBlimbs(BignumBP):
+class DynamicExtractBP(BinIndpBP):
+    def __init__(self,file):
+        self.file=file
+        self._pos="_Z19PpTask_probe_victimP8PpTask_SP10PpVictim_S"
+        super(DynamicExtractBP,self).__init__(
+            self._pos,ATTACK_BIN,pc_offset=4)
+    def generate_out_str(self):
+        gdb.selected_frame().older().select()
+        ty=gdb.lookup_type ("PpSynResult_S").pointer()
+        array=gdb.parse_and_eval("array._M_elems");
+        i=int(gdb.parse_and_eval("$x27")-30)
+        out=""
+        if i>=0:
+            v=array[i]["set_alloc"].address.reinterpret_cast(ty).dereference()
+            v.fetch_lazy()
+            if v["victim_addr"]==0:
+                print("error")
+            out=f'[{i}]{int(v["victim_addr"]):x}:[{str(v["start"])},{str(v["end"])}]>m={str(v["max"])},av={str(v["average"])},sec={str(v["sec_max"])};'
+        gdb.selected_frame().newer().select()
+        return out;
     def stop(self):
-        print("nblimbs update =>",end='')
-        self.print_sym("nblimbs")
-        print_PMC(True)
+        self.changeBin()
+        out=self.generate_out_str()
+        print(out,end='\n')
+        with open(self.file,"a") as f:
+            f.write(out+"\n")
         return BP_CONTINUE
-
-
-class firstBreakpoint (gdb.Breakpoint):
+        return BP_STOP
+class FirstBreakpoint (BinIndpBP):
       def __init__(self,csv_file,output_file,*args,**kwargs):
           self.point_list=gen_label_list(csv_file)
           self.output_file=output_file
+          self.attack_point=[]
+          self.info_point=[]
           for p in self.point_list:
              if p.isGlobalStart():
-                super(firstBreakpoint,self).__init__(p.pos,*args,**kwargs)
+                super(FirstBreakpoint,self).__init__(
+                    p.pos,VICTIM_BIN,*args,**kwargs)
                 break
           else:
               exit(1)
       def main(self):
         global ATTACK_THREAD
-        monitor("slow")
+        goSlow()
+        with open(self.output_file, "w+") as f:
+            f.write(f"{str(datetime.datetime.now())}\n")
         print("auto attack process")
-        NextIBP.init(NEXTI_ADDRESS)
-        self.attack_point=[]
-        self.info_point=[]
+        #NextIBP.init(NEXTI_ADDRESS)
         for l in self.point_list:
             if l.isLabel() or l.isSpecial():
                 self.attack_point.append(LabelBp.init_from_label(l,self.output_file,ATTACK_THREAD))
             if l.isInfo():
                 self.info_point.append(InfoBp.init_from_label(l))
                 
-        print("main addr:",MAIN_ADDRESS)
-       
+        print("main addr:",self._addr)
+        #self.dynamic_extract=DynamicExtractBP("dynamic.log")
         self.enabled=False
         return BP_CONTINUE
       def stop (self):
+        self.changeBin()
         return self.main()
+      def disable_all(self):
+          self.enabled=False
+          for b in self.attack_point:
+              b.enabled=False
+          for b in self.info_point:
+              b.enabled=False
+        
 
 def print_pp_Result(value,j,file):
     file.write(f'[{j}]{int(value["victim_addr"]):x}:[{str(value["start"])},{str(value["end"])}]>m={str(value["max"])},av={str(value["average"])},sec={str(value["sec_max"])};\n')
@@ -185,7 +209,7 @@ def output_pp():
     gdb.execute("delete breakpoints")
     gdb.execute("set logging off")
     gdb.execute("symbol-file")
-    gdb.execute("symbol-file ../../bin/attack")
+    gdb.execute("symbol-file "+ATTACK_BIN)
     last_i=gdb.parse_and_eval("last_i")
     last_i=int(str(last_i))
     print("extracting cache sample:",last_i)
@@ -193,58 +217,62 @@ def output_pp():
     with open("cache_timing","w") as file:
         for i in range(0,last_i):
             print(i,"/",last_i,end='\033[K\r')
-            #v=gdb.parse_and_eval("*reinterpret_cast<PpSynResult_S*>(&array._M_elems["+str(i)+"].set_alloc[0])")
-            v=tab[i]["set_var"]
+            v=gdb.parse_and_eval("*reinterpret_cast<PpSynResult_S*>(&array._M_elems["+str(i)+"].set_alloc[0])")
+            #v=tab[i]["set_alloc"][0].address.reinterpret_cast()
             if v["victim_addr"]=="0":
                 print("error @",i)
             file.write(f'[{i}]{int(v["victim_addr"]):x}:[{str(v["start"])},{str(v["end"])}]>m={str(v["max"])},av={str(v["average"])},sec={str(v["sec_max"])};\n')
     print("\n",end='')
     gdb.execute("monitor exit:0;")
-class EndBreakpoint (gdb.Breakpoint):
-    def __init__(self,*args,**kwargs):
-          super(EndBreakpoint,self).__init__(*args,**kwargs)
+class EndBreakpoint (BinIndpBP):
+    def __init__(self,spec,firstBP:FirstBreakpoint,*args,**kwargs):
+        self.firstBP=firstBP
+        super(EndBreakpoint,self).__init__(spec,ATTACK_BIN,*args,**kwargs)
     def stop (self):
-        #monitor("fast")
-        output_pp()
-        return BP_STOP
+        self.changeBin()
+        self.firstBP.disable_all()
+        self.enabled=False
+        goFast()
+        #output_pp()
+        return BP_CONTINUE
 
+
+class SetupBreakpoint (BinIndpBP):  
+    def __init__(self,spec):
+        super(SetupBreakpoint,self).__init__(spec,"")
+        
+    def stop(self):
+        self.changeBin()
+        if gdb.selected_thread().num==1:
+            self.enabled=False
+
+            self.first=FirstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
+
+            self.attack_bp=FirsAttackBreakpoint("main_attack")
+            self.end=EndBreakpoint("output_function(unsigned long)",self.first) 
+            monitor("flush")
+            goFast()
+        return BP_CONTINUE
 
         
-
-
-    
-
 
 
 #gdb.events.stop.connect(event_handler)
 
 gdb.execute("set pagination off")
 gdb.execute("set max-value-size unlimited")
-gdb.execute("symbol-file ../../bin/attack")
-symbol=gdb.lookup_symbol("_Z19PpTask_probe_victimP8PpTask_SP10PpVictim_S")
-end_symbol=gdb.lookup_symbol("output_function(unsigned long)")
-NEXTI_ADDRESS=str(symbol[0].value().address.cast(gdb.lookup_type ("size_t")))
-END_ADDRESS=str(end_symbol[0].value().address.cast(gdb.lookup_type ("size_t")))
-MAIN_ADDRESS=str(gdb.lookup_symbol("main_attack")[0].value().address.cast(gdb.lookup_type ("size_t")))
-print("probe address:",hex(int(NEXTI_ADDRESS)))
-print("end address:",hex(int(END_ADDRESS)))
+
+
 gdb.execute("symbol-file")
-gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
+gdb.execute("symbol-file "+VICTIM_BIN)
 
-attack_bp=FirsAttackBreakpoint("*"+MAIN_ADDRESS)
-first=firstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
-end=EndBreakpoint("*"+END_ADDRESS) 
-
-
-
+setupBp=SetupBreakpoint("*0xffff800010001c04")
 
 M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)
 print("gem5:",M5OUT_DIR)
 print("attack.py:",os.getcwd())
 
-monitor("flush")
-monitor("fast")
 
 #first.main()
 #disabling attack

@@ -53,6 +53,7 @@ size_t attack_core_loop(PpTask_t* ta){
     i=0;
     while(i<array.size()){
             auto& a=array[i];
+            asm volatile("core_attack_loop_switch:");
             switch (i%VICTIM_COUNT)
             {
                 """+attack_body+"""
@@ -72,8 +73,8 @@ def gen_file(filename:str,victims:list,header=None):
         os.rename(filename,filename+".old")
     with open(filename,"w") as f:
         f.write(generate(victims,header))
-def nullified_gen_file(filename:str,victims:list):
-    v=[VictimAddr(0x0)]*len(victims)
+def nullified_gen_file(filename:str,count,null_addr=0x0):
+    v=[VictimAddr(null_addr)]*count
     with open(filename,"w") as f:
-        f.write(generate(v,"nullified file"))
+        f.write(generate(v,"nullified attack"))
         

@@ -64,7 +64,7 @@ class DynamicVScan:
         self.index_size=0
         self.way_count=0
         self.score={}
-        self.best_addr={}
+        self.best_addr={"None":{}}
         self.point_list=[]
         self.attack_addr=[]
         self.hit_count={"None":{}}
@@ -87,7 +87,7 @@ class DynamicVScan:
             self.score[name][s]=0
     def update_hit_count(self,name,s):
         if name not in self.hit_count.keys():
-            self.hit_count[name]={}
+            self.hit_count[name]={}#adding the lacking set
         if s not in self.hit_count[name].keys():
             self.hit_count[name][s]=1
         else:
@@ -95,20 +95,21 @@ class DynamicVScan:
         for k in self.hit_count.keys():
             if not s in self.hit_count[k].keys():
                 self.hit_count[k][s]=0
-    def update_best_address(self,name,s,addr):
-        if name!="None":    
-            if not name in self.best_addr.keys():
-                self.register_name(name)
-                print("name was not registered")
-            if not s in self.best_addr[name].keys(): 
-                self.best_addr[name][s]={}
-            if not addr in self.best_addr[name][s].keys():
-                self.best_addr[name][s][addr]=1
-            else:
-                self.best_addr[name][s][addr]+=1
+    def update_best_address(self,name,s,addr): 
+        #counting address for the designated name (even None)
+        if not name in self.best_addr.keys():
+            self.register_name(name)
+            print("name was not registered")
+        if not s in self.best_addr[name].keys(): 
+            self.best_addr[name][s]={}#adding the lacking set
+        if not addr in self.best_addr[name][s].keys():
+            self.best_addr[name][s][addr]=1
+        else:
+            self.best_addr[name][s][addr]+=1
+        #adding the address to other names 
         for k in self.best_addr.keys():
             if not s in self.best_addr[k].keys(): 
-                self.best_addr[k][s]={}
+                self.best_addr[k][s]={}#adding the lacking set
             if not addr in self.best_addr[k][s].keys():
                 self.best_addr[k][s][addr]=0
     def add_cache_block_dump(self,name:str,block:list):
@@ -136,6 +137,7 @@ class DynamicVScan:
                 self.update_score(name,b[1])
                 self.update_hit_count(name,b[1])
                 hit_set.append(b[1])
+        
         #counting the fact that the prime set is complete as 
         #a hit for all name that are not None
         if name != "None":
@@ -167,7 +169,7 @@ class DynamicVScan:
             self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: (item[1]*10+(1 if item[0][0:3]=="0x6" else 0)),reverse=True)}
         else:
             print("no addr from", name,"for set",s)
-    def print_top_score(self,n=1):
+    def print_top_score(self,n=1,m=3):
         for k in self.score.keys():
             self.sort_by_score(k)
         print("Top Score:")
@@ -183,6 +185,16 @@ class DynamicVScan:
                 list(self.hit_count[k].items())[0],
                 self.addr_print(list(self.best_addr[k][l[i][0]].keys())[0])
                 ) for i in range(n)])
+        
+        print("Noise (None):")
+        self.sort_hit_count("None")
+        for s in l[0:m]:
+            self.sort_addr_for_set("None",s[0])
+        noisy_set=list(self.hit_count["None"].items())[0:m]
+        least_noisy_set=list(self.hit_count["None"].items())[-m:]
+        print("noisy sets:",noisy_set)
+        print("\t",[list(self.best_addr["None"][s[0]].items())[0] for s in noisy_set])
+        print("lest noisy:",least_noisy_set)
     def export_info(self,n,addr_n):
         header=""
         for k in self.score.keys():
@@ -205,6 +217,18 @@ class DynamicVScan:
                     hit=addr_list[j][1]
                     header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
         header+="\n"
+        #Noisy set info:
+        set_per_line=10
+        header+="Noisy sets:"
+        self.sort_hit_count("None")
+        noisy_set=list(self.hit_count["None"].items())
+        for i in range(len(noisy_set)):
+            s=noisy_set[i]
+            self.sort_addr_for_set("None",s[0])
+            if(i%10==0):
+                header+="\n"
+            best_a=list(self.best_addr["None"][s[0]].items())[0][0]
+            header+=f"{s}:{best_a}, "
         return header
                 
                 

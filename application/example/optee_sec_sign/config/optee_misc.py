@@ -61,7 +61,7 @@ class L2(L2Cache):
     size = '1MB'
     assoc = 16
     write_buffers = 8
-    clusivity='mostly_incl'
+    #clusivity='mostly_incl'
 
 class HPI_ICache(Cache):
     data_latency = 1
@@ -71,7 +71,7 @@ class HPI_ICache(Cache):
     tgts_per_mshr = 8
     size = "32kB"
     assoc = 2
-    clusivity='mostly_incl'
+    #clusivity='mostly_incl'
     # No prefetcher, this is handled by the core
 
 
@@ -89,15 +89,15 @@ class HPI_DCache(Cache):
 
 
 class HPI_L2(Cache):
-    data_latency = 13
-    tag_latency = 13
+    data_latency = 40
+    tag_latency = 40
     response_latency = 5
     mshrs = 4
     tgts_per_mshr = 8
     size = "1024kB"
     assoc = 16
     write_buffers = 16
-    clusivity='mostly_excl'
+    #clusivity='mostly_excl'
     # prefetcher FIXME
 
 

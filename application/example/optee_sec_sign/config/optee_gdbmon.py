@@ -54,6 +54,10 @@ GDB_MONITOR_FUNC=[
     ("^PMCCNTR:(\d+),(\d+)",0,pmccntr),
     ("^tick",0,tick),
     ("^m5out",0,m5out),
+    ("^translate:(\d+),(\d+)",0,translate),
+    ("^phyWp:(.+)",0,setPhysicalWp),
+    ("^setenv:(.+),(.+)",0,setenv),
+    
 ]
 
 def handle_GBD_MONITOR(message,root,args):

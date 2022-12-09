@@ -2,17 +2,16 @@
 
 
 #include <array>
+#include <array>
 template<typename T,size_t set_size=1024,size_t offset=0>
 struct QuietCacheAccess{
-    char set_alloc_before[offset];
-    T set_var;
-    char set_alloc_after[set_size-offset-sizeof(T)];
+    char set_alloc[set_size];
     T& operator() (){
-        return *(&set_var);
+        return *reinterpret_cast<T*>(&set_alloc[offset]);
     }
-} __attribute__((packed));
+};
 
-static const int ARRAY_SIZE=800000;
+static const int ARRAY_SIZE=800000;//800000;
 extern std::array<QuietCacheAccess<PpSynResult_t>,ARRAY_SIZE> array;//700000
 
 //notifies the victim has entered the critical part

@@ -47,15 +47,16 @@ class TelnetHandler:
         except EOFError:
             print("telnet error")
         except:
-            return
+            print("telnet except")
+        self.tel.close()
+        self.tel=None
+        print(f"telnet[{self.port}] closed")
+        return
     def kill(self):
         if self.tel!=None:
             self.stop=True
             print(f"closing telnet[{self.port}]")
             self.p.join()
-            self.tel.close()
-            self.tel=None
-            print(f"telnet[{self.port}] closed")
     def __del__(self):
         self.kill()
 

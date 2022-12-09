@@ -81,7 +81,8 @@ void output_function(size_t last_i);
 
 void main_attack() {
     size_t last_i=0;
-    std::cout<<"start tick:"<<m5_rpns()<<std::endl;
+    arm_v8_timing_init();
+    std::cout<<"start tick:"<<m5_rpns()<<";"<<arm_v8_get_timing()<<std::endl;
     arm_v8_timing_init();
    while(1){
 

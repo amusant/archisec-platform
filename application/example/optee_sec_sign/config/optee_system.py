@@ -121,7 +121,6 @@ class OpteeSystem(ArmSystem):
             super(OpteeSystem, self).__init__(**kwargs,readfile=args.readfile,mem_mode=mem_mode)
             
 
-            
 
             platform = ObjectList.platform_list.get(args.machine_type)
 

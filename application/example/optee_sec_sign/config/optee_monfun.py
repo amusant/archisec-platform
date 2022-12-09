@@ -154,7 +154,7 @@ def stdout(root,code,m,c):
 def pmccntr(root,code,m,c):
     i=int(m.group(1))
     j=int(m.group(2))
-    print("PMCCNTR:",i,",",j,":",root.system._clusters[i].cpus[j].isa[0].pmu.get_PMCCNTR())
+    print("PMCCNTR:",i,",",j,":",root.system._clusters[i].active_cpus()[j].isa[0].pmu.get_PMCCNTR())
     root.system.workload.sendToGdb(str(root.system._clusters[i].cpus[j].isa[0].pmu.get_PMCCNTR()))
 
 def tick(root,code,m,c):
@@ -162,4 +162,17 @@ def tick(root,code,m,c):
     
 def m5out(root,code,m,c):
     root.system.workload.sendToGdb(os.path.abspath(m5.options.outdir))
+    
+def translate(root,code,m,c):
+    addr=int(m.group(2))
+    thread_id=int(m.group(1))
+    r=root.system.workload.translateAddr(thread_id,addr)
+    root.system.workload.sendToGdb(hex(r))
+def setenv(root,code,m,c):
+    key=m.group(1)
+    value=m.group(2)
+    root.system.setM5env(key,value)
+    root.system.workload.sendToGdb(f"m5env[{key}]={value}\n")
 
+def setPhysicalWp(root,code,m,c):
+    r=root.system.workload.setPhysicalWatch(bool(m.group(1)))

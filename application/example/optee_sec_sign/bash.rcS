@@ -7,6 +7,7 @@ if [ "$SCRIPT_CALLED" != "1" ]; then
     m5 readfile | sh;
 else
 echo "second script call";
+
 #*********************************************
 echo "mounting /dev/vdb on /mnt"
 mount /dev/vdb /mnt -o sync
@@ -15,8 +16,8 @@ mount /dev/vdb /mnt -o sync
 xtest --install-ta /mnt/ta
 cd /mnt/
 
-victim_th=0x1
-attack_th=0x4 #0x2/0x4/0x8
+victim_th=$(m5 env victim_th) #0x4
+attack_th=$(m5 env attack_th) #0x2 #0x2/0x4/0x8
 
 echo victim on thread $victim_th > /dev/ttyAMA3
 echo attack on thread $attack_th > /dev/ttyAMA3

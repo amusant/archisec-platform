@@ -2,8 +2,9 @@
 import gdb
 sys.path.append("../../gdb")
 sys.path.append("../../scripts/leak/")
-from generate_core import generate,VictimAddr,gen_file
+from generate_core import generate,VictimAddr,gen_file,nullified_gen_file
 import my_commands
+from tools import*
 import sys
 import random
 import datetime
@@ -11,6 +12,10 @@ import os
 import re
 from vscan import DynamicVScan
 from label import Label,gen_label_list,get_GlobalStart
+
+ATTACK_BIN="../../bin/attack"
+VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
+OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
 
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 class Executor:
@@ -22,6 +27,12 @@ class Executor:
 def my_addr_printer(addr):
     return addr + ":" + gdb.execute("info symbol "+addr,to_string=True).strip("\n")
 
+def goSlow():
+    monitor("slow")
+    
+def goFast():
+    monitor("fast")
+    pass
 first=None
 scan=DynamicVScan()
 scan.set_addr_printer(my_addr_printer)
@@ -37,11 +48,6 @@ def monitor(fun,protect=False):
     gdb.execute("monitor "+fun)
     if protect:
         gdb.execute("monitor none")
-def tick():
-    return int(gdb.execute("monitor tick",to_string=True))
-
-def m5out():
-    return gdb.execute("monitor m5out",to_string=True)
    
 def dump_cache(entry):
     """dump cache
@@ -63,13 +69,6 @@ def dump_cache(entry):
     scan.add_cache_block_dump(entry,blocks)
     scan.print_top_score(1)
 
-def gdb_si(f,*args, **kwargs):
-    global after_si_f,after_si_args,after_si_kwargs
-    after_si_f=f
-    after_si_args=args
-    after_si_kwargs=kwargs
-    return gdb.execute("si")
-    
 class DisableAttack (gdb.Command):
     """ disable Attack """
     def __init__ (self):
@@ -80,8 +79,8 @@ class DisableAttack (gdb.Command):
 
 DisableAttack()
 
-
-class VsLabelBp(gdb.Breakpoint):
+        
+class VsLabelBp(BinIndpBP):
     def __init__ (self,label, spec,*args,time_length=0,**kwargs):
         """Breakpoint to acquire a cache dump around a specific line
 
@@ -93,12 +92,13 @@ class VsLabelBp(gdb.Breakpoint):
         self._label=label
         self.time_length=time_length
         scan.register_name(label)
-        super (VsLabelBp, self).__init__(spec,*args,**kwargs)
+        super (VsLabelBp, self).__init__(spec,VICTIM_BIN,*args,**kwargs)
         self.enabled=True
     @staticmethod
     def init_from_label(l:Label):
         return VsLabelBp(l.name,l.pos,time_length=l.length)
     def stop(self):
+        self.changeBin()
         currtick=tick()
         if self.time_length>0:
             if hasattr(self,'last_tick'):
@@ -144,16 +144,17 @@ class NoneBPStep:
 
 
 
-class firstBreakpoint (gdb.Breakpoint):
+class firstBreakpoint (BinIndpBP):
       def __init__(self,point_list,*args,**kwargs):
           self.point_list=point_list
           for p in point_list:
               if p.isGlobalStart():
-                super(firstBreakpoint,self).__init__(spec=p.pos,*args,**kwargs)
+                super(firstBreakpoint,self).__init__(p.pos,VICTIM_BIN,*args,**kwargs)
                 break
           else:
               exit(1)
       def main(self):
+        self.changeBin()
         gdb.execute("monitor slow")
         #v=gdb.execute("continue",to_string=True)
         #print(type(v),v)
@@ -203,19 +204,19 @@ def generateAttack():
     header=header+"\n"+about_txt+"\n"+terminal_txt
     gen_file(ATTACK_GENERATED_SRC,victims,header)
 
-class EndBreakpoint (gdb.Breakpoint):
+class EndBreakpoint (BinIndpBP):
     def __init__(self,point_list,*args,**kwargs):
           self.point_list = point_list
           for p in point_list:
               if p.isGlobalEnd():
-                super(EndBreakpoint,self).__init__(spec=p.pos,*args,**kwargs)
+                super(EndBreakpoint,self).__init__(p.pos,VICTIM_BIN,*args,**kwargs)
                 break
           else:
               exit(1)
     def stop (self):
         print("******FINISHED******")
         header=scan.print_top_score()
-        
+        print("python generateAttack() to generate the attack")
         #t=""
         #while t not in ["y","n"]:
         #    input("generate attack?[y/n]?")
@@ -224,39 +225,88 @@ class EndBreakpoint (gdb.Breakpoint):
         ##monitor("exit:0")
         return True #stopping
     
-
+class SetupBreakpoint (gdb.Breakpoint):  
+    def __init__(self,spec,attack_th=1,victim_th=2):
+        self._addr=str(gdb.decode_line(spec)[1][0].pc)
+        self.attack_th=attack_th
+        self.victim_th=victim_th
+        super(SetupBreakpoint,self).__init__("*"+self._addr)
+        
+    def stop(self):
+        print("setting attack_th,",1<<self.attack_th)
+        m5setenv("attack_th",1<<self.attack_th)
+        print("setting victim_th",1<<self.victim_th)
+        m5setenv("victim_th",1<<self.victim_th)
+        self.point_list=gen_label_list("../../gdb/label.csv")
+        self.first=firstBreakpoint(self.point_list)
+        self.end=EndBreakpoint(self.point_list)
+        self.enabled=False
+        monitor("flush")
+        #goFast()
+        return False #continue
 
 
 
     
-
-def after_si_test():
-    print('after_si test')
-    return True
-global after_si_f
-after_si_f=after_si_test
 #gdb.events.stop.connect(stop_handler)
 
-gdb.execute("symbol-file")
-gdb.execute("symbol-file /home/users/forcioli/HomeUsers/dev_gem5/gem5_lirmm_dev/archisec-platform/application/lib/optee_tf-a/optee_os/out/arm/core/tee.elf")
 
-point_list=gen_label_list("../../gdb/label.csv")
-first=firstBreakpoint(point_list)
+
 #none_bp=NoneBPStep(10,20)
 #none_bp.schedule_next()
 #first.main()
-end=EndBreakpoint(point_list)
+gdb.execute("set pagination off")
+gdb.execute("set max-value-size unlimited")
+
+gdb.execute("symbol-file")
+gdb.execute("symbol-file "+OS_BIN)
+
 m5out_dir=m5out()
 os.chdir(m5out_dir)
 print("victim_scan.py:",os.getcwd())
 print("gem5:",m5out_dir)
 
+t=""
+with open(ATTACK_GENERATED_SRC,"r") as f:
+    if "nullified attack" in f.read():
+        print("The attack is nullified")
+        t="n" #skipping if attack is already nullified
+while t not in ["y","n"]:
+    t=input("regenerate nulified attack?[y/n]:")
+if t=="y":
+    point_list=gen_label_list("../../gdb/label.csv")
+    count=sum([1 for p in point_list if p.isLabel()])
+    null_set=int(input("enter the null set[%x:default=0x0]:"),16)
+    nullified_gen_file(ATTACK_GENERATED_SRC,count)
+    monitor("exit:42")
+    exit(42)
+    
 
 t=""
 while t not in ["y","n"]:
     t=input("disabling attack?[y/n]:")
 if t=="y":
     monitor("disableAttack")
+attack_th=1
+victim_th=2
+t=""
+while t=="" or attack_th==victim_th:
+    if t!="":
+        print("attack_th can't not be the same as victim_th")
+    t=""
+    while not t.isnumeric():
+        t=input("attack thread?")
+        if t=="":
+            t=str(attack_th)
+    attack_th=int(t)
+    t=""
+    while not t.isnumeric():
+        t=input("victim thread?")
+        if t=="":
+            t=str(victim_th)
+    victim_th=int(t)
+
+setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th)
 
 """
 t=""
@@ -268,7 +318,6 @@ if t=="y":
     #this result can be automatically add to an attack (no modification in the usable code)
 """
 
-monitor("flush")
-monitor("fast")
+
 
 #disabling attack

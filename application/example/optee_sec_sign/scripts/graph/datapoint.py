@@ -1,7 +1,7 @@
 import numpy as np
 import math
 import re
-
+import json
 
 
 class Point:
@@ -26,12 +26,18 @@ class Point:
             return False
     def isLabel(self):
             return False
+    def toJSON(self):
+         return (type(self),json.dumps(self, default=lambda o: o.__dict__, 
+            sort_keys=True, indent=4))
+    def fromJSON(self,json):
+                pass
         
 class LabelPoint(Point):
     def __init__(self,name,t):
         self._name=name
-        self.t=t
+        self.t=int(t)
         self.special=False
+        self.prop_dict={}
         #Special is used to ignore label that only contains info about progress of the algorithm
     def setSpecial(self,val=True):
         self.special=val
@@ -39,6 +45,21 @@ class LabelPoint(Point):
         return self.special
     def isLabel(self):
             return True
+    @staticmethod
+    def match(l):
+        m=re.search("(>|#)(.+)@(\d+)",l)
+        if m:
+            lab=LabelPoint(m.group(2),m.group(3))
+            if m.group(1)=="#":
+                lab.setSpecial(True)
+            return lab
+        else:
+            return None      
+    def matchInfo(self,l):
+        m=re.search("\t-(.+)=(.+)",l)
+        if m:
+                self.prop_dict[m.group(1)]=m.group(2)
+            
 class DataPoint(Point):
     """
     addr=""
@@ -96,7 +117,8 @@ class DataPoint(Point):
             return p
     def name(self):
         return self.addr
-    
+    def isTiming(self):
+            return True
     def isAddr(self):
             return True
     def isData(self):
