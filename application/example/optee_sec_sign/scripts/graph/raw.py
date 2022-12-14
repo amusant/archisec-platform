@@ -25,7 +25,7 @@ def draw():
     for k in datarec.labels_keys(True):
         print("key:",k)
         l=datarec[k]
-        ax.plot([p.x for p in l],[300+offset]*len(l),'|',label=k)
+        ax.plot([p.x for p in l],[100+offset]*len(l),'|',label=k)
         offset+=10
    
     #mm=datarec["montmul"]
@@ -41,15 +41,15 @@ def draw():
     
     for k in datarec.data_keys():
         print("key:",k)
-        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.av for r_k in datarec(k)],[1],label=k)
+        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.av for r_k in datarec(k)],label=k,s=(72./200)**2)
         ax.margins(0)
     ax.legend(loc='upper left')
-    size_inch=60
+    size_inch=200
     ax.set_xticks(np.linspace(min_t, max_t+1, size_inch))
     #ax.set_ylim(0,600)
     #ax.set_yticks(np.linspace(0, 200, 4))
     print("saving figure")
-    fig1.set_size_inches(size_inch, 4, forward=False)
+    fig1.set_size_inches(size_inch, 8, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig("res/raw.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
+    fig1.savefig("res/raw.png",dpi=200,bbox_inches='tight',pad_inches=0,format='png')

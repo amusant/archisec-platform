@@ -2,13 +2,14 @@
 import os
 import sys
 import gdb
+import re
 sys.path.append("../../gdb")
 from my_commands import *
 from label import Label,gen_label_list
 import random
 import datetime
 from tools import *
-
+import shutil
 
 
 first=None
@@ -18,6 +19,8 @@ ATTACK_THREAD=0
 
 ATTACK_BIN="../../bin/attack"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
+ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
+OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
 
 gdb.execute("set pagination off")
 
@@ -230,6 +233,7 @@ class EndBreakpoint (BinIndpBP):
         super(EndBreakpoint,self).__init__(spec,ATTACK_BIN,*args,**kwargs)
     def stop (self):
         self.changeBin()
+        shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.firstBP.disable_all()
         self.enabled=False
         goFast()
@@ -239,19 +243,28 @@ class EndBreakpoint (BinIndpBP):
 
 class SetupBreakpoint (BinIndpBP):  
     def __init__(self,spec):
+        with open(ATTACK_GENERATED_SRC,"r") as f:
+            for l in f.readlines():
+                m=re.search("victim on thread (.+)",l)
+                if m:
+                    self.victim_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
+                m=re.search("attack on thread (.+)",l)
+                if m:
+                    self.attack_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
         super(SetupBreakpoint,self).__init__(spec,"")
         
     def stop(self):
         self.changeBin()
-        if gdb.selected_thread().num==1:
-            self.enabled=False
-
-            self.first=FirstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
-
-            self.attack_bp=FirsAttackBreakpoint("main_attack")
-            self.end=EndBreakpoint("output_function(unsigned long)",self.first) 
-            monitor("flush")
-            goFast()
+        
+        self.enabled=False
+        m5setenv("attack_th",self.attack_th)
+        m5setenv("victim_th",self.victim_th)
+        m5setenv("attack_args","")
+        self.first=FirstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
+        self.attack_bp=FirsAttackBreakpoint("main_attack")
+        self.end=EndBreakpoint("output_function(unsigned long)",self.first) 
+        monitor("flush")
+        #goFast()
         return BP_CONTINUE
 
         
@@ -264,9 +277,9 @@ gdb.execute("set max-value-size unlimited")
 
 
 gdb.execute("symbol-file")
-gdb.execute("symbol-file "+VICTIM_BIN)
+gdb.execute("symbol-file "+OS_BIN)
 
-setupBp=SetupBreakpoint("*0xffff800010001c04")
+setupBp=SetupBreakpoint("*0xffff80001000782c")
 
 M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)

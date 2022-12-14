@@ -1,8 +1,9 @@
 import extract
-from datapoint import DataPoint
+from datapoint import DataPoint,LabelPoint
 import numpy as np
 import matplotlib.pyplot as plt
 import sampling
+import random
 
 def correlate():
     global label_cor
@@ -47,11 +48,82 @@ def control_group(labels,points,horizon):
         new_l.addr="None"
         out_labels.append(new_l)
     return out_labels
+def none_labels_gen(point,count):
+    point_t=[p.t for p in point]
+    min_t=min(point_t)
+    max_t=max(point_t)
+    out=[]
+    for i in range(int(count)):
+        new_l=LabelPoint("None",random.randint(min_t,max_t))
+        out.append(new_l)
+    return out
+    
+def window_draw(all_p):
+    average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
+    p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
+    p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]
+    temp_p=[p for p in all_p if p.t>p_start.t and p.t<p_end.t]
+    print("average_period:",average_period)
+    HORIZON=average_period*5
+    labels=[p for p in temp_p if p.isLabel()]
+    points=[p for p in temp_p if p.isAddr()]
+    labels=[l for l in labels if not l.isSpecial()]
+    control=none_labels_gen(points,len(labels)/3)
+    labels+=control
+    window={}
+    print("generating datasets")
+    for i in range(len(labels)):
+        l=labels[i]
+        if l.name() not in window.keys():
+            window[l.name()]={}
+        print("label:",i,"/",len(labels),"keys:",window.keys(),end='\r')
+        for p in points:
+            if abs(p.x-l.x)<HORIZON:
+                if p.name() not in window[l.name()].keys():
+                    window[l.name()][p.name()]=[]
+                new_p=p.copy()
+                new_p.t-=l.t
+                window[l.name()][p.name()].append(new_p)
+    fig_count=len(window.keys())
+    
+    fig1,axes=plt.subplots(fig_count,1)
+    
+    #sorting point by address
+
+    i=0
+    size_inch=20
+    for l in window.keys():
+        print("label:",l)
+        ax=axes[i]
+        
+        for k in sorted(window[l].keys()):
+            print("keys:",k)
+            x_vec=[p.x for p in window[l][k]]
+            y_vec=[p.y for p in window[l][k]]
+            ax.plot(x_vec,y_vec,".",label=k)
+        ax.margins(0)
+        ax.legend(loc='upper left')
+        min_t=min(x_vec)
+        max_t=max(x_vec)
+        print(min_t,max_t)
+        ax.set_xticks(np.linspace(min_t, max_t, size_inch))
+        ax.set_title(l)
+        i+=1
+
+    print("saving figure : res/cor_wnd.jpg")
+    fig1.set_size_inches(size_inch, 20, forward=False)
+
+    #fig1.set_tight_layout(True)
+    fig1.savefig("res/cor_wnd.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
+    return
+    
+    
+                
 
 def sort(all_p : list[DataPoint]):
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
-    p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.about=="start_loop"][0]
-    p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.about=="end_loop"][0]
+    p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
+    p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]
     temp_p=[p for p in all_p if p.t>p_start.t and p.t<p_end.t]
     print("average_period:",average_period)
     HORIZON=average_period*5
@@ -59,7 +131,7 @@ def sort(all_p : list[DataPoint]):
     points=[p for p in temp_p if p.isAddr()]
     point_x,point_ys=sampling.sample(points,average_period/10,average_period)
     labels=[l for l in labels if not l.isSpecial()]
-    control=control_group(labels,points,HORIZON)
+    control=none_labels_gen(points,len(labels)/3)
     labels+=control
     label_cor={}
         

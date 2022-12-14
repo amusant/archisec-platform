@@ -26,7 +26,7 @@ PpCacheInfo_t ci;
 PpTask_t* ta;
 
 //in generated/core.cpp
-void victim_init(PpTask_t* ta);
+void victim_init(PpTask_t* ta,bool nullify);
 size_t attack_core_loop(PpTask_t* ta);
 
 
@@ -55,10 +55,15 @@ int main(int argc, char* argv[]) {
    printf("hello i'm an attack @ %lx\n",ppVirt_to_Phys((void*)0x0000000000400000));
    ci=PpCacheInfo_ARMinit(PP_1MB,16);
    ta=PpTask_init(&ci);
-   ta->aberrant_ct=3000;
-   
+   ta->aberrant_ct=6000;
+   bool nullify=false;
+   for(int i=1;i<argc;i++){
+    if(strcmp(argv[i],"-null")==0){
+        nullify=true;
+    }
+   }
    //
-    victim_init(ta);
+    victim_init(ta,nullify);
    //
 
     //preloading TLB

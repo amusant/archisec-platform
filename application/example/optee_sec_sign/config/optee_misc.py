@@ -89,15 +89,15 @@ class HPI_DCache(Cache):
 
 
 class HPI_L2(Cache):
-    data_latency = 40
-    tag_latency = 40
-    response_latency = 5
+    data_latency = 6
+    tag_latency = 6
+    response_latency = 50
     mshrs = 4
     tgts_per_mshr = 8
     size = "1024kB"
     assoc = 16
     write_buffers = 16
-    #clusivity='mostly_excl'
+    clusivity='mostly_excl'
     # prefetcher FIXME
 
 

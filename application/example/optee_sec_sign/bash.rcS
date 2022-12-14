@@ -18,6 +18,7 @@ cd /mnt/
 
 victim_th=$(m5 env victim_th) #0x4
 attack_th=$(m5 env attack_th) #0x2 #0x2/0x4/0x8
+attack_args=$(m5 env attack_args) #-null
 
 echo victim on thread $victim_th > /dev/ttyAMA3
 echo attack on thread $attack_th > /dev/ttyAMA3
@@ -25,10 +26,10 @@ echo attack on thread $attack_th > /dev/ttyAMA3
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 #ensure consitent result for the attack
 echo "lauching attack on /dev/ttyAMA2"
-/mnt/attack > /dev/ttyAMA2 &
+/mnt/attack $attack_args > /dev/ttyAMA2 &
 sleep 0
 pidof attack | xargs taskset -p $attack_th 
-#sleep 0.1
+sleep 0.5 #needed for loading the output in the TLB
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 #lauching victim victim

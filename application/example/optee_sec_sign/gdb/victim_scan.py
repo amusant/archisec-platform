@@ -81,7 +81,7 @@ DisableAttack()
 
         
 class VsLabelBp(BinIndpBP):
-    def __init__ (self,label, spec,*args,time_length=0,**kwargs):
+    def __init__ (self,label:Label,*args,time_length=0,**kwargs):
         """Breakpoint to acquire a cache dump around a specific line
 
         Args:
@@ -90,26 +90,34 @@ class VsLabelBp(BinIndpBP):
             of the breakpoint with a time frame specified by time_length. Defaults to 0.
         """
         self._label=label
-        self.time_length=time_length
-        scan.register_name(label)
-        super (VsLabelBp, self).__init__(spec,VICTIM_BIN,*args,**kwargs)
+        self.time_length=label.length
+        scan.register_name(label.getName())
+        super (VsLabelBp, self).__init__(self._spec,VICTIM_BIN,*args,**kwargs)
         self.enabled=True
     @staticmethod
     def init_from_label(l:Label):
-        return VsLabelBp(l.name,l.pos,time_length=l.length)
+        return VsLabelBp(l)
+    def label_stop(self,tic):
+        if self.time_length>0:
+            if hasattr(self,'last_tick'):
+                if (tic-self.last_tick) <self.time_length:
+                    return False
+        print(">>>point",self._label.getName(), "@",tic)  
+        dump_cache(self._label.getName())
+        monitor("flush")
+        if self.time_length>0:
+            self.last_tick=tic
+        return False 
+    def taint_stop(self,tic):
+        self._label.taintingTrigger()
+        return False
     def stop(self):
         self.changeBin()
         currtick=tick()
-        if self.time_length>0:
-            if hasattr(self,'last_tick'):
-                if (currtick-self.last_tick) <self.time_length:
-                    return False
-        print(">>>point",self._label, "@",currtick)  
-        dump_cache(self._label)
-        monitor("flush")
-        if self.time_length>0:
-            self.last_tick=currtick
-        return False
+        if self._label.isTainting():
+            return self.taint_stop(currtick) 
+        return self.label_stop(currtick)
+        
 
    
 class NoneBPStep:
@@ -214,8 +222,13 @@ class EndBreakpoint (BinIndpBP):
           else:
               exit(1)
     def stop (self):
-        print("******FINISHED******")
+        print("***********************************************************************")
+        print("********************************FINISHED*******************************")
+        print("***********************************************************************")
         header=scan.print_top_score()
+        with  open("system.realview.uart3.device","r") as uart3:
+            print(uart3.read())
+        
         print("python generateAttack() to generate the attack")
         #t=""
         #while t not in ["y","n"]:
@@ -226,17 +239,23 @@ class EndBreakpoint (BinIndpBP):
         return True #stopping
     
 class SetupBreakpoint (gdb.Breakpoint):  
-    def __init__(self,spec,attack_th=1,victim_th=2):
+    def __init__(self,spec,attack_th=1,victim_th=2,nullify_attack=False):
         self._addr=str(gdb.decode_line(spec)[1][0].pc)
         self.attack_th=attack_th
         self.victim_th=victim_th
+        self.nullify_attack=nullify_attack
+        self._m5env={"attack_args":""}
         super(SetupBreakpoint,self).__init__("*"+self._addr)
-        
+    def apply_env(self):
+        for k in self._m5env.keys():
+          m5setenv(k,str(self._m5env[k]))
     def stop(self):
-        print("setting attack_th,",1<<self.attack_th)
-        m5setenv("attack_th",1<<self.attack_th)
-        print("setting victim_th",1<<self.victim_th)
-        m5setenv("victim_th",1<<self.victim_th)
+        self._m5env["attack_th"]=1<<self.attack_th
+        self._m5env["victim_th"]=1<<self.victim_th
+        if self.nullify_attack:
+            self._m5env["attack_args"]="-null"
+            
+        self.apply_env()
         self.point_list=gen_label_list("../../gdb/label.csv")
         self.first=firstBreakpoint(self.point_list)
         self.end=EndBreakpoint(self.point_list)
@@ -266,20 +285,17 @@ os.chdir(m5out_dir)
 print("victim_scan.py:",os.getcwd())
 print("gem5:",m5out_dir)
 
+nullified_attack=False
 t=""
 with open(ATTACK_GENERATED_SRC,"r") as f:
     if "nullified attack" in f.read():
         print("The attack is nullified")
         t="n" #skipping if attack is already nullified
+
 while t not in ["y","n"]:
-    t=input("regenerate nulified attack?[y/n]:")
+    t=input("nullify attack?[y/n]:")
 if t=="y":
-    point_list=gen_label_list("../../gdb/label.csv")
-    count=sum([1 for p in point_list if p.isLabel()])
-    null_set=int(input("enter the null set[%x:default=0x0]:"),16)
-    nullified_gen_file(ATTACK_GENERATED_SRC,count)
-    monitor("exit:42")
-    exit(42)
+    nullified_attack=True
     
 
 t=""
@@ -306,7 +322,7 @@ while t=="" or attack_th==victim_th:
             t=str(victim_th)
     victim_th=int(t)
 
-setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th)
+setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th,nullified_attack)
 
 """
 t=""

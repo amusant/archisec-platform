@@ -64,6 +64,7 @@ class DynamicVScan:
         self.index_size=0
         self.way_count=0
         self.score={}
+        self.score_value={"none":-50,"label":100,"conflict":-10}
         self.best_addr={"None":{}}
         self.point_list=[]
         self.attack_addr=[]
@@ -151,14 +152,14 @@ class DynamicVScan:
         if name=="None":
             for k in self.score.keys():
                 self.define_score_value(k,s)
-                self.score[k][s]-=50
+                self.score[k][s]+=self.score_value["none"]
         else:
             self.define_score_value(name,s)
-            self.score[name][s]+=100
+            self.score[name][s]+=self.score_value["label"]
             for k in self.score.keys():
                 if k!=name:
                     self.define_score_value(k,s)
-                    self.score[k][s]-=1
+                    self.score[k][s]+=self.score_value["conflict"]
     def sort_by_score(self,name):
         self.score[name]={k: v for k, v in sorted(self.score[name].items(), key=lambda item: item[1],reverse=True)}
     def sort_hit_count(self,name):
@@ -200,6 +201,7 @@ class DynamicVScan:
         for k in self.score.keys():
             self.sort_by_score(k)
         header+="victim scan info\n"
+        header+=f"score value:{self.sort_hit_count}\n"
         for k in self.score.keys():
             header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
             l=list(self.score[k].items())
