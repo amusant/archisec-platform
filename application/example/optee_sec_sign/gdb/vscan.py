@@ -2,6 +2,7 @@
 import json
 import numpy as np
 from itertools import chain, combinations
+from label import Label
 import re
 class CacheBloc:
     def __init__(self,addr,_set):
@@ -64,7 +65,7 @@ class DynamicVScan:
         self.index_size=0
         self.way_count=0
         self.score={}
-        self.score_value={"none":-50,"label":100,"conflict":-10}
+        self.score_value={"none":-50,"label":100,"conflict":-100}
         self.best_addr={"None":{}}
         self.point_list=[]
         self.attack_addr=[]
@@ -113,7 +114,7 @@ class DynamicVScan:
                 self.best_addr[k][s]={}#adding the lacking set
             if not addr in self.best_addr[k][s].keys():
                 self.best_addr[k][s][addr]=0
-    def add_cache_block_dump(self,name:str,block:list):
+    def add_cache_block_dump(self,name:str,block:list,ignore_conflict=False):
         """add a block dump to the dictionary
 
         Args:
@@ -135,7 +136,7 @@ class DynamicVScan:
             self.update_best_address(name,b[1],b[0])
             #counting each set only once even if in multiple way
             if b[1] not in hit_set:
-                self.update_score(name,b[1])
+                self.update_score(name,b[1],ignore_conflict)
                 self.update_hit_count(name,b[1])
                 hit_set.append(b[1])
         
@@ -145,10 +146,11 @@ class DynamicVScan:
             for s in primed_set.keys():
                 if primed_set[s]==self.way_count:
                     if s not in hit_set:
-                       self.update_score(name,s,True)
+                       self.update_score(name,s,ignore_conflict)
                        self.update_hit_count(name,s)
                        hit_set.append(b[1])
-    def update_score(self,name,s,attack=False):
+        
+    def update_score(self,name,s,ignore_conflict=False):
         if name=="None":
             for k in self.score.keys():
                 self.define_score_value(k,s)
@@ -156,10 +158,12 @@ class DynamicVScan:
         else:
             self.define_score_value(name,s)
             self.score[name][s]+=self.score_value["label"]
-            for k in self.score.keys():
-                if k!=name:
-                    self.define_score_value(k,s)
-                    self.score[k][s]+=self.score_value["conflict"]
+            #conflict
+            if not ignore_conflict:
+                for k in self.score.keys():
+                    if k!=name:
+                        self.define_score_value(k,s)
+                        self.score[k][s]+=self.score_value["conflict"]
     def sort_by_score(self,name):
         self.score[name]={k: v for k, v in sorted(self.score[name].items(), key=lambda item: item[1],reverse=True)}
     def sort_hit_count(self,name):
@@ -244,7 +248,11 @@ class DynamicVScan:
             self.sort_addr_for_set(k,top[0])
             out.append(list(self.best_addr[k][top[0]].keys())[0])
         return out
-
+    #def registerLabels(self,li:list[Label]):
+    #    tain_list = [l for l in li if l.isTainting()]
+    #    for l in li:
+    #        if l.isLabel():
+    #            self.register_name(self.)
 if __name__ == "__main__":
     #test class
     FOLDER_SOURCE="m5out/victim-scan-a2"

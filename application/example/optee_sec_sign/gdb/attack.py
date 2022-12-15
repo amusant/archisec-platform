@@ -42,29 +42,41 @@ def goFast():
 
 
 class LabelBp(BinIndpBP):
-    def __init__(self, label,pos,length,output_file,pmccntr_thread):
+    def __init__(self,label:Label,output_file,pmccntr_thread):
         self._label=label
-        self._time_length=length
+        self._time_length=label.length
         self._output_file=output_file
         self._pmccntr_thread=pmccntr_thread
         self._additional_ctx=[]
         
-        super(LabelBp, self).__init__(pos,VICTIM_BIN)
+        super(LabelBp, self).__init__(label.pos,VICTIM_BIN)
         self.enabled =True
-        self.special=False
     @staticmethod
     def init_from_label(l:Label,output_file,pmccntr_thread):
-        point=LabelBp(l.name,l.pos,l.length,output_file,pmccntr_thread)
-        point.special=l.isSpecial()
+        point=LabelBp(l,output_file,pmccntr_thread)
         for i in l.info:
             point.register_additional_ctx(i)
-            
         return point
+    def getName(self):
+        if self._label.isZone():
+            return self._label.getName()
+        else:
+            return Label.taintName(self._label.getName())
     def register_additional_ctx(self,var):
         self._additional_ctx.append(var)
-    def trigger_label(self):
+    def id_str(self):
         pmc=monitor("PMCCNTR:0,"+str(self._pmccntr_thread),to_string=True)
-        id_str=f"#{self._label}@{pmc}" if self.special else f">{self._label}@{pmc}"
+        id_str=""
+        if self._label.isSpecial():
+            id_str+="#"
+        elif self._label.isZone():
+            id_str+="§"
+        else:
+            id_str+=">"
+        id_str+=f"{self.getName()}@{pmc}"
+        return id_str
+    def trigger_label(self):
+        id_str=self.id_str()
         print(id_str)
         with open(self._output_file,'a') as f:
             f.write(id_str+"\n")
@@ -81,6 +93,8 @@ class LabelBp(BinIndpBP):
             if(t-self.last_tick<self._time_length):
                 return BP_CONTINUE
         self.trigger_label()
+        if self._label.isZone():
+            self._label.triggerZone()
         self.last_tick=t
         return BP_CONTINUE
     
@@ -98,27 +112,7 @@ class InfoBp( BinIndpBP):
         point=InfoBp(l.pos,l.name)
         return point
 
-class NextIBP(gdb.Breakpoint):
-    UNIQUE_ENTRY=None
-    @classmethod
-    def register(cls,this):
-        NextIBP.UNIQUE_ENTRY=this
-    @classmethod
-    def enable(cls):
-        NextIBP.UNIQUE_ENTRY.enabled=True
-    @classmethod
-    def init(cls,addr):
-        NextIBP(addr)
-    def __init__(self,addr):
-        NextIBP.register(self)
-        super(NextIBP,self).__init__("*"+self._addr)
-        self.enabled=False
-    def stop(self):
-        frame= gdb.selected_frame()
-        i=str(frame.read_register("x27"))
-        print("i=>",i)
-        self.enabled=False
-        return BP_CONTINUE
+
 
 class FirsAttackBreakpoint(BinIndpBP):
     def __init__(self,spec):
@@ -186,7 +180,7 @@ class FirstBreakpoint (BinIndpBP):
         print("auto attack process")
         #NextIBP.init(NEXTI_ADDRESS)
         for l in self.point_list:
-            if l.isLabel() or l.isSpecial():
+            if l.isLabel() or l.isSpecial() or l.isZone():
                 self.attack_point.append(LabelBp.init_from_label(l,self.output_file,ATTACK_THREAD))
             if l.isInfo():
                 self.info_point.append(InfoBp.init_from_label(l))
@@ -233,7 +227,6 @@ class EndBreakpoint (BinIndpBP):
         super(EndBreakpoint,self).__init__(spec,ATTACK_BIN,*args,**kwargs)
     def stop (self):
         self.changeBin()
-        shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.firstBP.disable_all()
         self.enabled=False
         goFast()
@@ -260,6 +253,7 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("attack_th",self.attack_th)
         m5setenv("victim_th",self.victim_th)
         m5setenv("attack_args","")
+        shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.first=FirstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
         self.attack_bp=FirsAttackBreakpoint("main_attack")
         self.end=EndBreakpoint("output_function(unsigned long)",self.first) 

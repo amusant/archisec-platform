@@ -68,7 +68,6 @@ class TelnetConnect(gdb.Command):
         
 TelnetConnect()        
         
-        
 class TelnetDisconnect(gdb.Command):
     def __init__ (self):
         super (TelnetDisconnect, self).__init__ ("telDisconnect",gdb.COMMAND_USER)
@@ -76,6 +75,15 @@ class TelnetDisconnect(gdb.Command):
         TelnetHandler.close(arg)
 
 TelnetDisconnect()
+
+class SimpleCommand(gdb.Command):
+    def __init__ (self,command:str,func):
+        self._command = command
+        self._func = func
+        super (SimpleCommand, self).__init__ (command,gdb.COMMAND_USER)
+
+    def invoke (self, arg, from_tty):
+        self._func(arg)
 class DisableAttack (gdb.Command):
     """ disable Attack """
     def __init__ (self):

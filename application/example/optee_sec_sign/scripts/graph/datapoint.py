@@ -37,21 +37,27 @@ class LabelPoint(Point):
         self._name=name
         self.t=int(t)
         self.special=False
+        self.zone_bound=False
         self.prop_dict={}
         #Special is used to ignore label that only contains info about progress of the algorithm
     def setSpecial(self,val=True):
         self.special=val
     def isSpecial(self):
         return self.special
+    def isZoneBound(self):
+            return self.zone_bound
     def isLabel(self):
             return True
     @staticmethod
     def match(l):
-        m=re.search("(>|#)(.+)@(\d+)",l)
+        m=re.search("(>|#|§)(.+)@(\d+)",l)
         if m:
             lab=LabelPoint(m.group(2),m.group(3))
             if m.group(1)=="#":
                 lab.setSpecial(True)
+            elif m.group(1)=="§":#ZoneBound
+                lab.setSpecial(True)  
+                lab.zone_bound=True
             return lab
         else:
             return None      

@@ -56,7 +56,7 @@ GDB_MONITOR_FUNC=[
     ("^m5out",0,m5out),
     ("^translate:(\d+),(\d+)",0,translate),
     ("^phyWp:(.+)",0,setPhysicalWp),
-    ("^setenv:(.+),(.+)",0,setenv),
+    ("^setenv:(.+),(.*)",0,setenv),
     
 ]
 

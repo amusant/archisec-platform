@@ -10,10 +10,22 @@ class Label:
         1-> information label (label is the var you want to display)
         2-> global starting point
         3-> Special Label (will be saved on traces)
-        4-> tainting label entry (add its name to other label)
-        4-> tainting label exit ()
+        4-> Zone label entry (add its name to other label)
+        4-> Zone label exit ()
     """
-    activeTaint=set()
+    _activeZone=set()
+    @staticmethod
+    def zoneReset():
+        Label._activeZone.clear()
+    @staticmethod
+    def zoneList():
+        return Label._activeZone
+    @staticmethod
+    def taintName(name):
+        out=str(name)
+        for z in Label._activeZone:
+            out+=f"<{z}>"
+        return out
     @staticmethod
     def match(l):
         g=l.split(";")
@@ -39,17 +51,24 @@ class Label:
         return self.type==2 and self.name=="end"
     def isSpecial(self):
         return self.type==3
-    def isTainting(self):
-        return self.type==4 or self.type==5
-    def taintingTrigger(self):
-        if self.type==4:
-            Label.activeTaint.append(self.name)
-        if self.type==5:
-            Label.activeTaint.remove(self.name)
+    def isZone(self):
+        return self.isZoneEntry() or self.isZoneExit()
+    def isZoneEntry(self):
+        return self.type==4
+    def isZoneExit(self):
+        return self.type==5
+    def triggerZone(self):
+        if self.isZoneEntry():
+            Label._activeZone.add(self.name)
+        if self.isZoneExit():
+            Label._activeZone.remove(self.name)
     def getName(self):
-        out=self.name
-        for t in Label.activeTaints:
-            out+=f"({t})"
+        if self.isZoneEntry():
+            return f"entry[{self.name}]"
+        elif self.isZoneExit():
+            return f"exit[{self.name}]"
+        else:
+            return self.name
     def __str__(self):
         return self.name
     def __repr__(self):

@@ -68,7 +68,7 @@ def window_draw(all_p):
     labels=[p for p in temp_p if p.isLabel()]
     points=[p for p in temp_p if p.isAddr()]
     labels=[l for l in labels if not l.isSpecial()]
-    control=none_labels_gen(points,len(labels)/3)
+    control=control_group(labels,points,HORIZON)
     labels+=control
     window={}
     print("generating datasets")
@@ -94,7 +94,7 @@ def window_draw(all_p):
     size_inch=20
     for l in window.keys():
         print("label:",l)
-        ax=axes[i]
+        ax=axes[i] if fig_count>1 else axes
         
         for k in sorted(window[l].keys()):
             print("keys:",k)
@@ -117,8 +117,68 @@ def window_draw(all_p):
     fig1.savefig("res/cor_wnd.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
     return
     
+def render_window(window,name,size_inch):
+    fig_count=len(window.keys())
     
-                
+    fig1,axes=plt.subplots(fig_count,1)
+    
+    #sorting point by address
+
+    i=0
+    for l in window.keys():
+        print("label:",l)
+        ax=axes[i] if fig_count>1 else axes
+        for k in sorted(window[l].keys()):
+            print("keys:",k)
+            x_vec=[p.x for p in window[l][k]]
+            y_vec=[p.y for p in window[l][k]]
+            ax.plot(x_vec,y_vec,"o",label=k)
+            ax.plot(x_vec,y_vec,"-",label=k)
+        #ax.margins(0)
+        ax.legend(loc='upper left')
+        min_t=min(x_vec)
+        max_t=max(x_vec)
+        print(min_t,max_t)
+        ax.set_xticks(np.linspace(min_t, max_t, size_inch))
+        ax.set_title(l)
+        i+=1
+    fig1.set_size_inches(size_inch, 20, forward=False)
+    return fig1
+def render_all_windows(all_p):      
+    average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
+    p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
+    p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]
+    temp_p=[p for p in all_p if p.t>p_start.t and p.t<p_end.t]
+    print("average_period:",average_period)
+    HORIZON=average_period*5
+    labels=[p for p in temp_p if p.isLabel()]
+    points=[p for p in temp_p if p.isAddr()]
+    labels=[l for l in labels if not l.isSpecial()]
+    control=control_group(labels,points,HORIZON)
+    labels+=control
+    window={}
+    size_inch=20
+    print("generating datasets")
+    for i in range(len(labels)):
+        window={}
+        l=labels[i]
+        if l.name() not in window.keys():
+            window[l.name()]={}
+        print("label:",i,"/",len(labels),"keys:",window.keys(),end='\r')
+        for p in points:
+            if abs(p.x-l.x)<HORIZON:
+                if p.name() not in window[l.name()].keys():
+                    window[l.name()][p.name()]=[]
+                new_p=p.copy()
+                new_p.t-=l.t
+                window[l.name()][p.name()].append(new_p)
+        
+        fig1=render_window(window,f"{l.name()}@{l.t}",size_inch)
+        name=l.name().replace('<','(').replace('>',')')
+        filename=f"res/wnd/{l.t}_{name}.jpg"
+        print("saving figure :",filename)
+        #fig1.set_tight_layout(True)
+        fig1.savefig(filename,dpi=800,bbox_inches='tight',pad_inches=0)
 
 def sort(all_p : list[DataPoint]):
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)

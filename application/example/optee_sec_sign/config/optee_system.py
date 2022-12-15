@@ -78,8 +78,8 @@ class OpteeSystem(ArmSystem):
 
             cluster_mem_bus = self.membus
             assert last_cache_level >= 1 and last_cache_level <= 3
-            #for cluster in self._clusters:
-            #    cluster.addL1()
+            for cluster in self._clusters:
+                cluster.addL1()
             if last_cache_level > 1:
                 for cluster in self._clusters:
                     cluster.addL2(cluster.clk_domain)

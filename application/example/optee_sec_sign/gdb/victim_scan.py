@@ -49,25 +49,6 @@ def monitor(fun,protect=False):
     if protect:
         gdb.execute("monitor none")
    
-def dump_cache(entry):
-    """dump cache
-
-    Args:
-        filename (_type_): _description_
-        entry (_type_): _description_
-        entry example:
-            Addr: 0x80f80080, Block: state: 6 (E) writable: 1 readable: 1 dirty: 0 prefetched: 0 | tag: 0x80f8 secure: 0 valid: 1 | set: 0x2 way: 0x1
-    """
-    out=gdb.execute("monitor dumpCacheRaw:0,l2",to_string=True)
-    time=gdb.execute("monitor tick",to_string=True)
-    print("duming cache :",entry)
-    blocks=[]
-    for l in out.split("\n"):
-            m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*) way: (0x[a-f|\d]*)",l)
-            if m:
-                blocks.append((m.group(1),m.group(2),m.group(3)))
-    scan.add_cache_block_dump(entry,blocks)
-    scan.print_top_score(1)
 
 class DisableAttack (gdb.Command):
     """ disable Attack """
@@ -78,6 +59,25 @@ class DisableAttack (gdb.Command):
         monitor("disableAttack")
 
 DisableAttack()
+
+
+def dump_cache():
+    """dump cache
+
+    Args:
+        cache entry example:
+            Addr: 0x80f80080, Block: state: 6 (E) writable: 1 readable: 1 dirty: 0 prefetched: 0 | tag: 0x80f8 secure: 0 valid: 1 | set: 0x2 way: 0x1
+    """
+    out=gdb.execute("monitor dumpCacheRaw:0,l2",to_string=True)
+    time=gdb.execute("monitor tick",to_string=True)
+    
+    blocks=[]
+    for l in out.split("\n"):
+            m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*) way: (0x[a-f|\d]*)",l)
+            if m:
+                blocks.append((m.group(1),m.group(2),m.group(3)))
+    return blocks
+    
 
         
 class VsLabelBp(BinIndpBP):
@@ -90,34 +90,47 @@ class VsLabelBp(BinIndpBP):
             of the breakpoint with a time frame specified by time_length. Defaults to 0.
         """
         self._label=label
+        self._pos=label.pos
         self.time_length=label.length
-        scan.register_name(label.getName())
-        super (VsLabelBp, self).__init__(self._spec,VICTIM_BIN,*args,**kwargs)
+        if self._label.isLabel():
+            scan.register_name(label.getName())
+        super (VsLabelBp, self).__init__(self._pos,VICTIM_BIN,*args,**kwargs)
         self.enabled=True
     @staticmethod
     def init_from_label(l:Label):
         return VsLabelBp(l)
+    def name(self):
+        return self._label.getName()
+    def dump(self):
+        print("duming cache :",self.name())
+        blocks=dump_cache()
+        scan.add_cache_block_dump(self.name(),blocks)
+        for z in Label.zoneList():
+            #zone don't conflict with other label
+            scan.add_cache_block_dump(z,blocks,ignore_conflict=True)
+        
     def label_stop(self,tic):
         if self.time_length>0:
             if hasattr(self,'last_tick'):
                 if (tic-self.last_tick) <self.time_length:
                     return False
         print(">>>point",self._label.getName(), "@",tic)  
-        dump_cache(self._label.getName())
+        self.dump()
         monitor("flush")
+        scan.print_top_score(1)
         if self.time_length>0:
             self.last_tick=tic
         return False 
-    def taint_stop(self,tic):
-        self._label.taintingTrigger()
+    def zone_stop(self):
+        self._label.triggerZone()
         return False
     def stop(self):
         self.changeBin()
         currtick=tick()
-        if self._label.isTainting():
-            return self.taint_stop(currtick) 
+        if self._label.isZone():
+            return self.zone_stop()
         return self.label_stop(currtick)
-        
+     
 
    
 class NoneBPStep:
@@ -132,7 +145,9 @@ class NoneBPStep:
         th=gdb.selected_thread().num-1
         monitor(f"step:{th},{i}")
     def hup_handler(self):
-        dump_cache(self._label)
+        blocks=dump_cache()
+        scan.add_cache_block_dump(self._label,blocks)
+        scan.print_top_score()
         #monitor("flush")
         self.schedule_next()
     def register_handler(self):
@@ -168,7 +183,7 @@ class firstBreakpoint (BinIndpBP):
         #print(type(v),v)
         self.breakpoints=[]
         for p in self.point_list:
-            if p.isLabel():
+            if p.isLabel() or p.isZone():
                 self.breakpoints.append(VsLabelBp.init_from_label(p))
         #None Breakpoint
         self.none_bp=NoneBPStep(80000,800000)
@@ -298,7 +313,7 @@ if t=="y":
     nullified_attack=True
     
 
-t=""
+t="n" if t=='y' else ""
 while t not in ["y","n"]:
     t=input("disabling attack?[y/n]:")
 if t=="y":
