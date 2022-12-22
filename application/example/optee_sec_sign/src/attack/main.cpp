@@ -26,7 +26,7 @@ PpCacheInfo_t ci;
 PpTask_t* ta;
 
 //in generated/core.cpp
-void victim_init(PpTask_t* ta,bool nullify);
+void victim_init(PpTask_t* ta,size_t* manual_vic=NULL);
 size_t attack_core_loop(PpTask_t* ta);
 
 
@@ -42,8 +42,9 @@ static void user_signal2(int no){
     printf("signal received:USR2\n");
     USR_FINISH=true;
 }
-
+#define VICTIM_COUNT 16
 int main(int argc, char* argv[]) {
+    
     if(signal(SIGUSR1, user_signal1) == SIG_ERR){
         printf("signal error\n");
     }
@@ -57,13 +58,28 @@ int main(int argc, char* argv[]) {
    ta=PpTask_init(&ci);
    ta->aberrant_ct=6000;
    bool nullify=false;
+   size_t tmp=0;
+   int k=0;
+   size_t* manual_vic=new size_t[argc];
    for(int i=1;i<argc;i++){
     if(strcmp(argv[i],"-null")==0){
         nullify=true;
+        tmp=(i+1<argc)?atol(argv[i+1]):0;
+        for(int j=0;j<VICTIM_COUNT;j++)  
+            manual_vic[j]=tmp;
+        break;
+    }else if((tmp=atol(argv[i]))!=0){
+        if (k<VICTIM_COUNT){
+            manual_vic[k]=tmp;
+            k++;
+        }
     }
    }
    //
-    victim_init(ta,nullify);
+   if(nullify)
+        victim_init(ta,manual_vic);
+    else
+        victim_init(ta,NULL);
    //
 
     //preloading TLB

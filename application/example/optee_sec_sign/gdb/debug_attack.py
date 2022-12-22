@@ -1,0 +1,116 @@
+#This file have to be imported inside gdb 
+import os
+import sys
+import gdb
+import re
+sys.path.append("../../gdb")
+from my_commands import *
+from label import Label,gen_label_list
+import random
+import datetime
+from tools import *
+import shutil
+
+
+first=None
+NEXTI_ADDRESS=0
+ATTACK_THREAD=0
+
+
+ATTACK_BIN="../../bin/attack"
+VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
+ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
+OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
+
+gdb.execute("set pagination off")
+
+def gdb_continue():
+    gdb.execute("continue")
+
+def monitor(fun,to_string=False):
+    return gdb.execute("monitor "+fun,to_string=to_string)
+
+
+def goSlow():
+    monitor("slow")
+    
+def goFast():
+    monitor("fast")
+    pass
+    
+
+
+
+class FirsAttackBreakpoint(BinIndpBP):
+    def __init__(self,spec):
+          super(FirsAttackBreakpoint,self).__init__(spec,ATTACK_BIN)
+          
+          self.enabled = True
+    def stop(self):
+        self.changeBin()
+        global ATTACK_THREAD
+        self.enabled=False
+        ATTACK_THREAD=gdb.selected_thread().num-1
+        frame= gdb.selected_frame()
+        print("attack thread:",ATTACK_THREAD)
+        #self.dynamic_extract=DynamicExtractBP("dynamic.log")
+        goSlow()
+        return BP_STOP
+
+        
+class EndBreakpoint (BinIndpBP):
+    def __init__(self,spec,*args,**kwargs):
+        super(EndBreakpoint,self).__init__(spec,ATTACK_BIN,*args,**kwargs)
+    def stop (self):
+        self.changeBin()
+        self.enabled=False
+        goFast()
+        #output_pp()
+        return BP_CONTINUE
+
+
+class SetupBreakpoint (BinIndpBP):  
+    def __init__(self,spec):
+        with open(ATTACK_GENERATED_SRC,"r") as f:
+            for l in f.readlines():
+                m=re.search("victim on thread (.+)",l)
+                if m:
+                    self.victim_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
+                m=re.search("attack on thread (.+)",l)
+                if m:
+                    self.attack_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
+        super(SetupBreakpoint,self).__init__(spec,"")
+        
+    def stop(self):
+        self.changeBin()
+        
+        self.enabled=False
+        m5setenv("attack_th",self.attack_th)
+        m5setenv("victim_th",self.victim_th)
+        m5setenv("attack_args","")
+        shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
+        self.attack_bp=FirsAttackBreakpoint("main")
+        self.end=EndBreakpoint("output_function(unsigned long)") 
+        monitor("flush")
+        #goFast()
+        return BP_CONTINUE
+
+        
+
+
+#gdb.events.stop.connect(event_handler)
+
+gdb.execute("set pagination off")
+gdb.execute("set max-value-size unlimited")
+
+
+gdb.execute("symbol-file")
+gdb.execute("symbol-file "+OS_BIN)
+
+setupBp=SetupBreakpoint("*0xffff80001000782c")
+
+M5OUT_DIR=m5out()
+os.chdir(M5OUT_DIR)
+print("gem5:",M5OUT_DIR)
+print("attack.py:",os.getcwd())
+

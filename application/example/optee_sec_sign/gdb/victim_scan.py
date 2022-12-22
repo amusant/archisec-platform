@@ -254,11 +254,11 @@ class EndBreakpoint (BinIndpBP):
         return True #stopping
     
 class SetupBreakpoint (gdb.Breakpoint):  
-    def __init__(self,spec,attack_th=1,victim_th=2,nullify_attack=False):
+    def __init__(self,spec,attack_th=1,victim_th=2,victims=[]):
         self._addr=str(gdb.decode_line(spec)[1][0].pc)
         self.attack_th=attack_th
         self.victim_th=victim_th
-        self.nullify_attack=nullify_attack
+        self.victims=victims
         self._m5env={"attack_args":""}
         super(SetupBreakpoint,self).__init__("*"+self._addr)
     def apply_env(self):
@@ -267,8 +267,10 @@ class SetupBreakpoint (gdb.Breakpoint):
     def stop(self):
         self._m5env["attack_th"]=1<<self.attack_th
         self._m5env["victim_th"]=1<<self.victim_th
-        if self.nullify_attack:
-            self._m5env["attack_args"]="-null"
+        if type(self.victims)==str:
+            self._m5env["attack_args"]="-null "+self.victims
+        elif len(self.victims)>0:
+            self._m5env["attack_args"]=" ".join(self.victims)
             
         self.apply_env()
         self.point_list=gen_label_list("../../gdb/label.csv")
@@ -300,7 +302,7 @@ os.chdir(m5out_dir)
 print("victim_scan.py:",os.getcwd())
 print("gem5:",m5out_dir)
 
-nullified_attack=False
+victims=[]
 t=""
 with open(ATTACK_GENERATED_SRC,"r") as f:
     if "nullified attack" in f.read():
@@ -308,12 +310,21 @@ with open(ATTACK_GENERATED_SRC,"r") as f:
         t="n" #skipping if attack is already nullified
 
 while t not in ["y","n"]:
-    t=input("nullify attack?[y/n]:")
+    t=input("modify attack?[y/n]:")
 if t=="y":
-    nullified_attack=True
-    
+    t=""
+    t=input("victims:0x1,0x2,...(nullify if 0)")
+    if(t=="0"):#nullify attack
+        t=input("null set?:")
+        victims=t
+    else:
+        t=t.split(",")
+        victims=t
+    t="n"
+else:
+    t="" 
 
-t="n" if t=='y' else ""
+
 while t not in ["y","n"]:
     t=input("disabling attack?[y/n]:")
 if t=="y":
@@ -337,7 +348,7 @@ while t=="" or attack_th==victim_th:
             t=str(victim_th)
     victim_th=int(t)
 
-setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th,nullified_attack)
+setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th,victims)
 
 """
 t=""

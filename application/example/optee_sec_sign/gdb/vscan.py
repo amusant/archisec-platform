@@ -65,10 +65,11 @@ class DynamicVScan:
         self.index_size=0
         self.way_count=0
         self.score={}
-        self.score_value={"none":-50,"label":100,"conflict":-100}
+        self.score_value={"none":-50,"label":100,"conflict":-30}
         self.best_addr={"None":{}}
         self.point_list=[]
         self.attack_addr=[]
+        self.attack_full_hit={}
         self.hit_count={"None":{}}
     def register_attack_addr(self, addr_list:list):
         for a in addr_list:
@@ -149,6 +150,9 @@ class DynamicVScan:
                        self.update_score(name,s,ignore_conflict)
                        self.update_hit_count(name,s)
                        hit_set.append(b[1])
+                       if s not in self.attack_full_hit.keys():
+                           self.attack_full_hit[s]=0
+                       self.attack_full_hit[s]+=1
         
     def update_score(self,name,s,ignore_conflict=False):
         if name=="None":
@@ -200,6 +204,7 @@ class DynamicVScan:
         print("noisy sets:",noisy_set)
         print("\t",[list(self.best_addr["None"][s[0]].items())[0] for s in noisy_set])
         print("lest noisy:",least_noisy_set)
+        print("attack full hit :",self.attack_full_hit)
     def export_info(self,n,addr_n):
         header=""
         for k in self.score.keys():

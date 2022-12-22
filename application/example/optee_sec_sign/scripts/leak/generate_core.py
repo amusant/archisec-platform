@@ -9,7 +9,7 @@ def attack_body_gen(vic:VictimAddr,i:int):
             case {(i-1)}:
                 PpTask_probe_victim(ta,vic{i});
                 PpTask_victim_result_quiet_dbg(ta,vic{i},&a());
-                //PpVictim_invert_dir(vic{i});
+                PpVictim_invert_dir(vic{i});
                 break;
     """
 
@@ -22,7 +22,7 @@ def generate(victims: list,special_header=None,null_addr=0x0):
     i=1
     for v in victims:
         declare_line+=f"*vic{i}"+(','if i<vic_count else ';')
-        init_body+=f"    vic{i}=PpVictim_init((nullify)?{null_addr:x}:{v.addr},PP_VICTIM_PHYS);\n"
+        init_body+=f"    vic{i}=PpVictim_init((manual_vic!=NULL)?manual_vic[{i-1}]:{v.addr},PP_VICTIM_PHYS);\n"
         prime_body+=f"    PpTask_prime_victim(ta,vic{i},PP_TRUE);\n"
         attack_body+=attack_body_gen(v,i)
         i+=1
@@ -39,7 +39,7 @@ def generate(victims: list,special_header=None,null_addr=0x0):
 
 //victim initialization
 
-void victim_init(PpTask_t* ta,bool nullify){
+void victim_init(PpTask_t* ta,size_t* manual_vic){
 """+init_body+"""
 
    PpTask_dbg(ta);

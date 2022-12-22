@@ -81,7 +81,6 @@ class SimpleCommand(gdb.Command):
         self._command = command
         self._func = func
         super (SimpleCommand, self).__init__ (command,gdb.COMMAND_USER)
-
     def invoke (self, arg, from_tty):
         self._func(arg)
 class DisableAttack (gdb.Command):
