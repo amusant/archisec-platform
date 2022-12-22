@@ -1,6 +1,11 @@
 #include <stdint.h>
 #include <stddef.h>
+#define  asm __asm
 #include "timing.h"
+#include <stdio.h>
+#include <unistd.h> /* pread, sysconf */
+#include <fcntl.h> 
+#pragma once
 typedef uint32_t bsize_t;//-> sign error if casted to size_t
 typedef uint64_t PpTime_t ;
 typedef size_t PpAddr_t;

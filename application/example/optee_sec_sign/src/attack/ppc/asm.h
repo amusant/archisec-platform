@@ -1,6 +1,6 @@
 
-
-inline reset_timer(){
+#define  asm __asm
+inline void reset_timer(){
       uint32_t value = 0;
   /* Enable Performance Counter */
   asm volatile("MRS %0, PMCR_EL0" : "=r" (value));
@@ -15,7 +15,7 @@ inline reset_timer(){
   asm volatile("MSR PMCNTENSET_EL0, %0" : : "r" (value));
 }
 
-inline time_access(
+inline void time_access(
     register void* addr,
     register size_t* start, 
     register size_t* end){

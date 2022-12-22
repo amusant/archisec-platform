@@ -1,11 +1,13 @@
 #include "cache.h"
+#include <stdlib.h>
+#include <math.h>
 
 PpCacheDescr_t* PpCacheDescr_new(){
     PpCacheDescr_t* temp=(PpCacheDescr_t*)malloc(sizeof(PpCacheDescr_t));
     temp->next=NULL;
     return temp;
 }
-PpCacheDescr_t* PpCacheDescr_free(PpCacheDescr_t* desc){
+void PpCacheDescr_free(PpCacheDescr_t* desc){
     if(desc==NULL) return;
     if(desc->next!=NULL)PpCacheDescr_free(desc->next);
     free(desc);
@@ -24,17 +26,17 @@ PpCacheDescr_t* PpCacheDescr_getLast(PpCacheDescr_t* desc){
 }
 
 
-CACHE_ALIGNED size_t PpBsize_to_size(int b){
+PP_CACHE_ALIGNED size_t PpBsize_to_size(bsize_t b){
     return 1ul<<b;
 };
 
-CACHE_ALIGNED bsize_t PpSize_to_bsize(size_t s){
+PP_CACHE_ALIGNED bsize_t PpSize_to_bsize(size_t s){
     return log2l(s);
 }
 
 
 PpCacheDescr_t* PpCacheDescr_ARMinit(PpCacheLevel_t level,size_t size,uint32_t assoc,PpCacheDescr_t* pushed_on){
-    PpCacheDescr_t* new_desc=PpCacheDescr_new()
+    PpCacheDescr_t* new_desc=PpCacheDescr_new();
     new_desc->level=level;
     new_desc->size=size;
     new_desc->assoc=assoc;
@@ -42,12 +44,13 @@ PpCacheDescr_t* PpCacheDescr_ARMinit(PpCacheLevel_t level,size_t size,uint32_t a
     //computing
     new_desc->line_bits=PpSize_to_bsize(new_desc->line_size);
     new_desc->set_size=(size/assoc);
-    new_desc->index_bits=PpSize_to_bsize(new_desc->set_size/new_desc->line_size)
+    new_desc->index_bits=PpSize_to_bsize(new_desc->set_size/new_desc->line_size);
     new_desc->set_count=new_desc->set_size/new_desc->line_size;
     //pushed on?
-    if(pushed_on!=NULL)
-        PpCacheDescr_t* last=PpCacheDescr_getLast(pushed_on)
+    if(pushed_on!=NULL){
+        PpCacheDescr_t* last=PpCacheDescr_getLast(pushed_on);
         last->next=new_desc;
+    }
     return new_desc;
 }
 
@@ -59,20 +62,20 @@ char* PpCacheLevel_string(PpCacheLevel_t lev){
         case PP_L1I: return "L1I";
         case PP_L2: return "L2";
     }
-    return "unknown"
+    return "unknown";
 }
 
 void PpCacheDescr_dbg(PpCacheDescr_t* desc){
     PPCACHEDESCR_FOR(desc,it){
-        printf("cacheDesc@%lx:\n",it);
+        printf("cacheDesc@%lx:\n",(size_t)it);
         printf("\t-level=%s\n",PpCacheLevel_string(it->level));
         printf("\t-size=%lx\n",it->size);
         printf("\t-assoc=%u\n",it->assoc);
-        printf("\t-line_size=%lx\n",it->line_size);
+        printf("\t-line_size=%x\n",it->line_size);
         printf("\t-index_bits=%u\n",it->index_bits);
         printf("\t-line_bits=%u\n",it->line_bits);
         printf("\t-set_size=%lx\n",it->set_size);
         printf("\t-set_count=%u\n",it->set_count);
-        printf("\t-next=%lx\n",it->next);
+        printf("\t-next=%lx\n",(size_t)it->next);
     }
 }

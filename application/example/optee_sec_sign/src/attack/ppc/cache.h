@@ -19,12 +19,12 @@ struct PpCacheDescr_S {
     bsize_t line_bits;//number of bit in the line
     size_t set_size;//size of one set (-1 give you the index mask)
     uint32_t set_count;//number of set per way
-    PpCacheDescr_t next;
+    PpCacheDescr_t* next;
 };
 
 
 PpCacheDescr_t* PpCacheDescr_new();
-PpCacheDescr_t* PpCacheDescr_free(PpCacheDescr_t* desc);
+void PpCacheDescr_free(PpCacheDescr_t* desc);
 PpCacheDescr_t* PpCacheDescr_add(PpCacheDescr_t* desc);
 PpCacheDescr_t* PpCacheDescr_getLast(PpCacheDescr_t* desc);
 

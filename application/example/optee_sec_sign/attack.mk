@@ -40,6 +40,7 @@ $(TFA_DIR)/out-br/target/usr/lib $(TFA_DIR)/out-br/target/usr/lib64
 A_LIB_LIST=$(ATTACK_LIBS) $(A_ARCHI_LIBS) $(OP)
 A_INCLUDE_DIR+=inc include/ include/attack $(addsuffix /include,$(A_LIB_DIR)) $(addsuffix /inc,$(A_LIB_DIR)) 
 A_SRC_DIR=src/attack/
+A_OBJ_DIR=obj/attack/
 A_SRC_LIST_C=$(wildcard $(A_SRC_DIR)/*.c) $(wildcard $(A_SRC_DIR)/*/*.c) $(wildcard $(A_SRC_DIR)*/*/*.c) $(wildcard $(A_SRC_DIR)/*/*/*/*.c)
 A_SRC_LIST_CXX=$(wildcard $(A_SRC_DIR)/*.cpp) $(wildcard $(A_SRC_DIR)/*/*.cpp) $(wildcard $(A_SRC_DIR)*/*/*.cpp) $(wildcard $(A_SRC_DIR)/*/*/*/*.cpp)
 A_OBJ_LIST=$(patsubst %.c,%.o,$(patsubst src/%,obj/%,$(A_SRC_LIST_C))) $(patsubst %.cpp,%.o,$(patsubst src/%,obj/%,$(A_SRC_LIST_CXX)))
@@ -80,8 +81,14 @@ lib/%.a: phony_rule
 	
 obj/%.o: src/%.c $(A_COMMON_DEP) $(A_DEP)
 	$(MKDIR) -p $(dir $@)
-	$(CC) $(CFLAGS) $(DEFINE) -o $@ -c $< 
+	$(CC) $(CFLAGS) -l$(dir src/%.c) $(DEFINE) -o $@ -c $< 
 
 obj/%.o: src/%.cpp $(A_COMMON_DEP) $(A_DEP)
 	$(MKDIR) -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(DEFINE) -o $@ -c $< 
+
+#**********************************************
+#Clean
+#***********************************************
+clean:
+	rm -rf $(A_OBJ_DIR)

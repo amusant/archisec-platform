@@ -52,11 +52,14 @@ int main(int argc, char* argv[]) {
         printf("signal error\n");
     }
    arm_v8_timing_init();
-   // printf() displays the string inside quotation
    printf("hello i'm an attack @ %lx\n",ppVirt_to_Phys((void*)0x0000000000400000));
+
+   //attack init zone
    ci=PpCacheInfo_ARMinit(PP_1MB,16);
    ta=PpTask_init(&ci);
    ta->aberrant_ct=6000;
+
+
    bool nullify=false;
    size_t tmp=0;
    int k=0;
