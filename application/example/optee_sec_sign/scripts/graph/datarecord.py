@@ -85,3 +85,5 @@ class DataRecord:
         """
         return [p for p in self.all_p if p.name()==a]
     
+    def path(self,path):
+        return self._path+path

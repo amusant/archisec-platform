@@ -1,4 +1,6 @@
 #!/bin/sh
+
+
 alias roi="m5 fail 3"
 if [ "$SCRIPT_CALLED" != "1" ]; then
     echo "first script call : loading m5 readfile";
@@ -13,9 +15,11 @@ echo "mounting /dev/vdb on /mnt"
 mount /dev/vdb /mnt -o sync
 #*********************************************
 #preparating victim
-xtest --install-ta /mnt/ta
-cd /mnt/
 
+
+cd /mnt/
+dont_install_ta=$(m5 env dont_install_ta) #true or false
+disable_attack=$(m5 env disable_attack) #true or false
 victim_th=$(m5 env victim_th) #0x4
 attack_th=$(m5 env attack_th) #0x2 #0x2/0x4/0x8
 attack_args=$(m5 env attack_args) #-null
@@ -24,15 +28,23 @@ echo victim on thread $victim_th > /dev/ttyAMA3
 echo attack on thread $attack_th > /dev/ttyAMA3
 #ATTACK ZONE
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-#ensure consitent result for the attack
-echo "lauching attack on /dev/ttyAMA2"
-/mnt/attack $attack_args > /dev/ttyAMA2 &
-sleep 0
-pidof attack | xargs taskset -p $attack_th 
-sleep 0.5 #needed for loading the output in the TLB
+if [ "$disable_attack" != true ] ; then
+    #ensure consitent result for the attack
+    echo "launching attack on /dev/ttyAMA2"
+    /mnt/attack $attack_args > /dev/ttyAMA2 &
+    sleep 0
+    pidof attack | xargs taskset -p $attack_th
+    #sleep 0.5 #needed for loading the output in the TLB
+fi
+
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
-#lauching victim victim
+if [ "$dont_install_ta" != true ] ; then
+    echo 'installing TA'
+    xtest --install-ta /mnt/ta
+fi
+
+#launching victim
 /mnt/main 1024 "test message" &
 sleep 0
 pidof main | xargs taskset -p $victim_th 

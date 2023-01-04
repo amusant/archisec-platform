@@ -20,6 +20,7 @@ ATTACK_THREAD=0
 ATTACK_BIN="../../bin/attack"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
+REPORT_TXT="report.txt"
 OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
 
 gdb.execute("set pagination off")
@@ -236,7 +237,7 @@ class EndBreakpoint (BinIndpBP):
 
 class SetupBreakpoint (BinIndpBP):  
     def __init__(self,spec):
-        with open(ATTACK_GENERATED_SRC,"r") as f:
+        with open(REPORT_TXT,"r") as f:
             for l in f.readlines():
                 m=re.search("victim on thread (.+)",l)
                 if m:
@@ -244,6 +245,10 @@ class SetupBreakpoint (BinIndpBP):
                 m=re.search("attack on thread (.+)",l)
                 if m:
                     self.attack_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
+                m=re.search("top_victims=(.+)",l)
+                if m:
+                    self.attack_arg=" ".join(re.sub("\'|\[|\]| ","",str(m.group(1))).split(','))
+                    
         super(SetupBreakpoint,self).__init__(spec,"")
         
     def stop(self):
@@ -252,11 +257,11 @@ class SetupBreakpoint (BinIndpBP):
         self.enabled=False
         m5setenv("attack_th",self.attack_th)
         m5setenv("victim_th",self.victim_th)
-        m5setenv("attack_args","")
-        shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
+        m5setenv("attack_args",self.attack_arg)
+        #shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.first=FirstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
-        self.attack_bp=FirsAttackBreakpoint("main_attack")
-        self.end=EndBreakpoint("output_function(unsigned long)",self.first) 
+        self.attack_bp=FirsAttackBreakpoint("attack_loop")
+        self.end=EndBreakpoint("output_function",self.first) 
         monitor("flush")
         #goFast()
         return BP_CONTINUE
@@ -273,13 +278,13 @@ gdb.execute("set max-value-size unlimited")
 gdb.execute("symbol-file")
 gdb.execute("symbol-file "+OS_BIN)
 
-setupBp=SetupBreakpoint("*0xffff80001000782c")
+
 
 M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)
 print("gem5:",M5OUT_DIR)
 print("attack.py:",os.getcwd())
 
-
+setupBp=SetupBreakpoint("*0xffff80001000782c")
 #first.main()
 #disabling attack

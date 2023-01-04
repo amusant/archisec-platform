@@ -27,5 +27,5 @@ inline void time_access(
         "MRS x16, PMCCNTR_EL0\n"
         "STR x15,[%[start]]\n"
         "STR x16,[%[end]]\n"
-        ::[addr]"r"(addr),[start]"r"(start),[end]"r"(end): "x16","x16");
+        ::[addr]"r"(addr),[start]"r"(start),[end]"r"(end): "x15","x16");
 }

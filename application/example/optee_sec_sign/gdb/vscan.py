@@ -210,7 +210,7 @@ class DynamicVScan:
         for k in self.score.keys():
             self.sort_by_score(k)
         header+="victim scan info\n"
-        header+=f"score value:{self.sort_hit_count}\n"
+        header+=f"score value:{self.score_value}\n"
         for k in self.score.keys():
             header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
             l=list(self.score[k].items())
@@ -242,7 +242,6 @@ class DynamicVScan:
             header+=f"{s}:{best_a}, "
         return header
                 
-                
             
                 
     def export_top_victims(self):
@@ -253,6 +252,15 @@ class DynamicVScan:
             self.sort_addr_for_set(k,top[0])
             out.append(list(self.best_addr[k][top[0]].keys())[0])
         return out
+    
+    def save_report(self,filename,addons_text):
+        with open(filename, "w") as f:
+            info=self.export_info(5,5)
+            f.write(info)
+            f.write("\n\n*******ADDONS INFO*****\n")
+            f.write(addons_text)
+            f.write("\n\n*******TOP VICTIMS*****\n")
+            f.write(f"top_victims={self.export_top_victims()}")
     #def registerLabels(self,li:list[Label]):
     #    tain_list = [l for l in li if l.isTainting()]
     #    for l in li:

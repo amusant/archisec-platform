@@ -46,16 +46,26 @@ class FirsAttackBreakpoint(BinIndpBP):
           super(FirsAttackBreakpoint,self).__init__(spec,ATTACK_BIN)
           
           self.enabled = True
-    def stop(self):
-        self.changeBin()
+    def main(self):
         global ATTACK_THREAD
-        self.enabled=False
         ATTACK_THREAD=gdb.selected_thread().num-1
         frame= gdb.selected_frame()
         print("attack thread:",ATTACK_THREAD)
-        #self.dynamic_extract=DynamicExtractBP("dynamic.log")
         goSlow()
-        return BP_STOP
+    def stop(self):
+        self.changeBin()
+        self.enabled=False
+        v=gdb.parse_and_eval("argv[0]")
+        try:
+            print("exec:",str(v))
+            self.main()
+            return BP_STOP
+        except:
+           pass
+        self.enabled=True
+        return BP_CONTINUE
+        #self.dynamic_extract=DynamicExtractBP("dynamic.log")
+        
 
         
 class EndBreakpoint (BinIndpBP):
@@ -71,26 +81,29 @@ class EndBreakpoint (BinIndpBP):
 
 class SetupBreakpoint (BinIndpBP):  
     def __init__(self,spec):
-        with open(ATTACK_GENERATED_SRC,"r") as f:
-            for l in f.readlines():
-                m=re.search("victim on thread (.+)",l)
-                if m:
-                    self.victim_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
-                m=re.search("attack on thread (.+)",l)
-                if m:
-                    self.attack_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
+        self.attack_th=2
+        self.victim_th=1
+        #with open(ATTACK_GENERATED_SRC,"r") as f:
+        #    for l in f.readlines():
+        #        m=re.search("victim on thread (.+)",l)
+        #        if m:
+        #            self.victim_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
+        #        m=re.search("attack on thread (.+)",l)
+        #        if m:
+        #            self.attack_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
         super(SetupBreakpoint,self).__init__(spec,"")
         
     def stop(self):
         self.changeBin()
         
         self.enabled=False
-        m5setenv("attack_th",self.attack_th)
-        m5setenv("victim_th",self.victim_th)
-        m5setenv("attack_args","")
-        shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
+        m5setenv("attack_th",1<<self.attack_th)
+        m5setenv("victim_th",1<<self.victim_th)
+        m5setenv("attack_args","0x60631c0 0x60c3c40")
+        #m5setenv("dont_install_ta","true")
+        #shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.attack_bp=FirsAttackBreakpoint("main")
-        self.end=EndBreakpoint("output_function(unsigned long)") 
+        #self.end=EndBreakpoint("output_function(unsigned long)") 
         monitor("flush")
         #goFast()
         return BP_CONTINUE

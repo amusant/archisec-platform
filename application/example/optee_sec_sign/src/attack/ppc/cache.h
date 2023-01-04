@@ -1,5 +1,6 @@
 
 #include "define.h"
+#pragma once
 #define PP_1MB (1024*1024)
 #define PP_1KB (1024)
 
@@ -30,7 +31,7 @@ PpCacheDescr_t* PpCacheDescr_getLast(PpCacheDescr_t* desc);
 
 void PpCacheDescr_dbg(PpCacheDescr_t* desc);
 
-#define PPCACHEDESCR_FOR(head,it) for(PpCacheDescr_t* it=head;it->next!=NULL;it=it->next)
+#define PPCACHEDESCR_FOR(head,it) for(PpCacheDescr_t* it=head;it!=NULL;it=it->next)
 
 size_t PpBsize_to_size(bsize_t b);
 bsize_t PpSize_to_bsize(size_t s);
@@ -40,6 +41,12 @@ PpCacheDescr_t* PpCacheDescr_ARMinit(PpCacheLevel_t level,size_t size,uint32_t a
 inline size_t PpCacheDescr_index(PpCacheDescr_t* desc,PpAddr_t phys){
     return (phys&(desc->set_size-1))>>desc->line_bits;
 }
+inline size_t PpCacheDescr_index_va(PpCacheDescr_t* desc,char *va){
+    return (ppVirt_to_Phys(va)&(desc->set_size-1))>>desc->line_bits;
+}
 inline size_t PpCacheDescr_getSetMask(PpCacheDescr_t* desc){
     return ((desc->set_size-1)>>desc->line_bits)<<desc->line_bits;
+}
+inline size_t PpCacheDescr_getIndexPeriod(PpCacheDescr_t* desc){
+    return desc->set_size;
 }

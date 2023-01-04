@@ -95,6 +95,7 @@ class DataPoint(Point):
             self.av=av
             self.sec=sec
     regex=re.compile("^\[(\d+)\]([\da-f]+):\[(\d+),(\d+)\]>m=(\d+),av=(\d+),sec=(\d+);")
+    regex_v2=re.compile("^\[(\d+)\]([\da-f]+):\[(\d+),(\d+)\]>m=(\d+),av=(\d+);")
     @staticmethod
     def match(line):
         
@@ -106,9 +107,20 @@ class DataPoint(Point):
             ma=int(match.group(5))
             av=int(match.group(6))
             sec=int(match.group(7))
+            if av>500:
+                return False
             return DataPoint(None,addr,i,t,ma,av,sec)
-        else:
-            return False
+        match=DataPoint.regex_v2.match(line)
+        if match:
+            addr=match.group(2)
+            i=int(match.group(1))
+            t=int(match.group(3))
+            ma=int(match.group(5))
+            av=int(match.group(6))
+            if av>500:
+                    return False
+            return DataPoint(None,addr,i,t,ma,av,0)
+        return False
     def copy(self):
             p=DataPoint(
                     addr=self.addr,

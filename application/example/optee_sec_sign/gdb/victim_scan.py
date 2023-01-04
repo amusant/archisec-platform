@@ -226,7 +226,13 @@ def generateAttack():
     terminal_txt=uart3.read()
     header=header+"\n"+about_txt+"\n"+terminal_txt
     gen_file(ATTACK_GENERATED_SRC,victims,header)
-
+def generateReport():
+    about=open("about","r")
+    uart3=open("system.realview.uart3.device","r")
+    about_txt=about.read()
+    terminal_txt=uart3.read()
+    addons="\n"+about_txt+"\n"+terminal_txt
+    scan.save_report("report.txt",addons)
 class EndBreakpoint (BinIndpBP):
     def __init__(self,point_list,*args,**kwargs):
           self.point_list = point_list
@@ -243,7 +249,7 @@ class EndBreakpoint (BinIndpBP):
         header=scan.print_top_score()
         with  open("system.realview.uart3.device","r") as uart3:
             print(uart3.read())
-        
+        generateReport()
         print("python generateAttack() to generate the attack")
         #t=""
         #while t not in ["y","n"]:
@@ -304,10 +310,10 @@ print("gem5:",m5out_dir)
 
 victims=[]
 t=""
-with open(ATTACK_GENERATED_SRC,"r") as f:
-    if "nullified attack" in f.read():
-        print("The attack is nullified")
-        t="n" #skipping if attack is already nullified
+#with open(ATTACK_GENERATED_SRC,"r") as f:
+#    if "nullified attack" in f.read():
+#        print("The attack is nullified")
+#        t="n" #skipping if attack is already nullified
 
 while t not in ["y","n"]:
     t=input("modify attack?[y/n]:")
@@ -324,11 +330,12 @@ if t=="y":
 else:
     t="" 
 
+disable_attack=False
 
 while t not in ["y","n"]:
     t=input("disabling attack?[y/n]:")
 if t=="y":
-    monitor("disableAttack")
+    disable_attack=True
 attack_th=1
 victim_th=2
 t=""
@@ -349,7 +356,8 @@ while t=="" or attack_th==victim_th:
     victim_th=int(t)
 
 setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th,victims)
-
+if disable_attack:
+    setupBp._m5env["disable_attack"]="true"
 """
 t=""
 while t not in ["y","n"]:

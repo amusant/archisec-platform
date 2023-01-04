@@ -112,3 +112,24 @@ class DebugFlagOff (gdb.Command):
     def invoke (self, arg, from_tty):
         monitor("debug_flag:"+arg+":off")
 DebugFlagOff()
+
+class DumpCacheToFile(gdb.Command):
+    def __init__ (self):
+        super (DumpCacheToFile, self).__init__ ("dumpL2ToFile",gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        with open(arg,"w") as f:
+            out=gdb.execute("monitor dumpCacheRaw:0,l2",to_string=True)
+            f.write(out)
+
+DumpCacheToFile()
+
+class DumpL1CacheToFile(gdb.Command):
+    def __init__ (self):
+        super (DumpL1CacheToFile, self).__init__ ("dumpL1ToFile",gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        with open(arg,"w") as f:
+            thread=gdb.selected_thread().num-1
+            out=gdb.execute(f"monitor dumpCacheRaw:0,{thread},dcache",to_string=True)
+            f.write(out)
+
+DumpL1CacheToFile()

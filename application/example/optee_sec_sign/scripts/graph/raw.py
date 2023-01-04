@@ -19,14 +19,15 @@ def draw():
     datarec=extract.datarec
     max_t=max(datarec.all_t())
     min_t=min(datarec.all_t())
+    max_y=max([r_k.y for r_k in datarec.data_p()])
     fig1,axes=plt.subplots(1,1)
     ax=axes
     offset=0
     for k in datarec.labels_keys(True):
         print("key:",k)
         l=datarec[k]
-        ax.plot([p.x for p in l],[100+offset]*len(l),'|',label=k)
-        offset+=10
+        ax.plot([p.x for p in l],[max_y/2+offset]*len(l),'|',label=k)
+        offset+=0.1*max_y
    
     #mm=datarec["montmul"]
     #sw=datarec["start_window"]
@@ -37,11 +38,11 @@ def draw():
     #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
     
     spe=datarec.special_p()
-    ax.plot([p.x for p in spe],[300]*len(spe),'o',label='special')
+    ax.plot([p.x for p in spe],[max_y/2+offset]*len(spe),'o',label='special')
     
     for k in datarec.data_keys():
         print("key:",k)
-        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.av for r_k in datarec(k)],label=k,s=(72./200)**2)
+        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.y for r_k in datarec(k)],label=k,s=(72./200)**2)
         ax.margins(0)
     ax.legend(loc='upper left')
     size_inch=200
