@@ -100,6 +100,7 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("attack_th",1<<self.attack_th)
         m5setenv("victim_th",1<<self.victim_th)
         m5setenv("attack_args","0x60631c0 0x60c3c40")
+        m5setenv("victim_args",'1024 "test-message"')
         #m5setenv("dont_install_ta","true")
         #shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.attack_bp=FirsAttackBreakpoint("main")

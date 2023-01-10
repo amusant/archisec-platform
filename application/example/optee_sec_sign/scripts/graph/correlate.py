@@ -9,7 +9,9 @@ def correlate():
     global label_cor
     label_cor=sort(extract.datarec.all_p)
     print("computing finished now rendering image")
-    draw_lab(label_cor)
+    draw_lab(label_cor,extract.datarec.path())
+    
+    
 def ressample_sum(min_t,max_t,y_vec_dict):
     x_vec=np.arange(min_t,max_t+1)
     y_vec_dict_out={}
@@ -58,7 +60,7 @@ def none_labels_gen(point,count):
         out.append(new_l)
     return out
     
-def window_draw(all_p):
+def window_draw(all_p,no_control_group=False,path="res/"):
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
     p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
     p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]
@@ -68,8 +70,9 @@ def window_draw(all_p):
     labels=[p for p in temp_p if p.isLabel()]
     points=[p for p in temp_p if p.isAddr()]
     labels=[l for l in labels if not l.isSpecial()]
-    control=control_group(labels,points,HORIZON)
-    labels+=control
+    if(not no_control_group):
+        control=control_group(labels,points,HORIZON)
+        labels+=control
     window={}
     print("generating datasets")
     for i in range(len(labels)):
@@ -110,11 +113,11 @@ def window_draw(all_p):
         ax.set_title(l)
         i+=1
 
-    print("saving figure : res/cor_wnd.jpg")
+    print("saving figure :"+path +"/cor_wnd.jpg")
     fig1.set_size_inches(size_inch, 20, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig("res/cor_wnd.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(path+"/cor_wnd.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
     return
     
 def render_window(window,name,size_inch):
@@ -144,7 +147,7 @@ def render_window(window,name,size_inch):
         i+=1
     fig1.set_size_inches(size_inch, 20, forward=False)
     return fig1
-def render_all_windows(all_p):      
+def render_all_windows(all_p,path="res"):      
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
     p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
     p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]
@@ -175,7 +178,7 @@ def render_all_windows(all_p):
         
         fig1=render_window(window,f"{l.name()}@{l.t}",size_inch)
         name=l.name().replace('<','(').replace('>',')')
-        filename=f"res/wnd/{l.t}_{name}.jpg"
+        filename=path+f"/wnd/{l.t}_{name}.jpg"
         print("saving figure :",filename)
         #fig1.set_tight_layout(True)
         fig1.savefig(filename,dpi=800,bbox_inches='tight',pad_inches=0)
@@ -216,7 +219,7 @@ def sort(all_p : list[DataPoint]):
     print("")
     return label_cor
 
-def draw_lab(label_cor):
+def draw_lab(label_cor,path):
     fig_count=len(label_cor.keys())
     
     fig1,axes=plt.subplots(fig_count,1)
@@ -243,10 +246,10 @@ def draw_lab(label_cor):
         ax.set_title(l)
         i+=1
 
-    print("saving figure : res/correl.jpg")
+    print("saving figure : "+path+"/correl.jpg")
     fig1.set_size_inches(size_inch, 20, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig("res/correl.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(path+"/correl.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
     return
 

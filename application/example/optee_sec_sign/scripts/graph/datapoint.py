@@ -75,6 +75,7 @@ class DataPoint(Point):
     av=0
     sec=0
     """
+    Y_MODE="av"
     def __init__(self,average=None,addr=None,i=None,t=None,ma=None,av=None,sec=None):
         self.special=False
         if average is not None:
@@ -145,7 +146,7 @@ class DataPoint(Point):
             if name=='x':
                 return self.t
             elif name=='y':
-                return self.av;
+                return  getattr(self,DataPoint.Y_MODE)
             else:
                 raise AttributeError("DataPoint don't have " + name + " attribute")
     

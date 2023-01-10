@@ -15,12 +15,15 @@ def m5out():
 
 def m5setenv(key,value):
     gdb.execute(f"monitor setenv:{key},{value}")
+    
+
 class BinIndpBP(gdb.Breakpoint):
     #Binary independent Breakpoint: the breakpoint contains the binary 
     #and is created with the address and not the sources lines
-    def __init__ (self,spec,bin,*args,pc_offset=0,**kwargs):
+    def __init__ (self,spec,bin,*args,pc_offset=0,symbol_offset=0,**kwargs):
         self._spec=spec
         self._bin=bin
+        self._symbol_offset=symbol_offset
         self.changeBin()
         self._addr=str(gdb.decode_line(spec)[1][0].pc+pc_offset)
         super (BinIndpBP, self).__init__(f"*{self._addr}",*args,**kwargs)
@@ -31,7 +34,10 @@ class BinIndpBP(gdb.Breakpoint):
         """
         if self._bin!="":
             gdb.execute("symbol-file")
-            gdb.execute("symbol-file "+self._bin)
+            if self._symbol_offset!=0:
+                gdb.execute("symbol-file -o "+str(self._symbol_offset)+" "+self._bin)
+            else:
+                gdb.execute("symbol-file "+self._bin)
     def stop(self):
         self.changeBin()
         return BP_STOP

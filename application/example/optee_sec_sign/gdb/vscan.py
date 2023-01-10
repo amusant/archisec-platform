@@ -253,7 +253,7 @@ class DynamicVScan:
             out.append(list(self.best_addr[k][top[0]].keys())[0])
         return out
     
-    def save_report(self,filename,addons_text):
+    def save_report(self,filename,addons_text,label_csv):
         with open(filename, "w") as f:
             info=self.export_info(5,5)
             f.write(info)
@@ -261,6 +261,9 @@ class DynamicVScan:
             f.write(addons_text)
             f.write("\n\n*******TOP VICTIMS*****\n")
             f.write(f"top_victims={self.export_top_victims()}")
+            f.write("\n\n*********LABEL CSV********\n")
+            with open(label_csv) as f_lab:
+              f.write(f_lab.read())
     #def registerLabels(self,li:list[Label]):
     #    tain_list = [l for l in li if l.isTainting()]
     #    for l in li:

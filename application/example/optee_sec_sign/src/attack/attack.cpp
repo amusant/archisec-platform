@@ -6,7 +6,7 @@ extern "C"{
 #include <array>
 #include "stdio.h"
 #include "m5_tools.h"
-#define RES_SIZE 8000 //800000
+#define RES_SIZE 2000000 //800000
 #define ABNORMAL 30000
 
 
@@ -23,8 +23,9 @@ std::vector<uint32_t> silent_set;
 PpResult_t* res;
 std::array<PpResult_t,RES_SIZE> res_array;
 
+//PpPrime_set_prop(P(i),PPPRIME_REVERSE_DIR)
 #define P(i) p##i
-#define PRIME_INIT(i) case i:P(i)=PpTask_new_prime(ta,victim_list[i],0);break;
+#define PRIME_INIT(i) case i:P(i)=PpTask_new_prime(ta,victim_list[i],16);;break;
 #define PRIME_PRIME(i)  if(P(i)!=NULL)P(i)=PpPrime_prime(P(i));
 #define PRIME_PROBE(i,res_it)  P(i)=PpResult_probe_and_extract(res_it,P(i),ABNORMAL);
 #define PRIME_PROBE_case(i,res_it) case i:PRIME_PROBE(i,res_it);break;

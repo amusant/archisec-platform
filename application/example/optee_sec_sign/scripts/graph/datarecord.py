@@ -15,7 +15,8 @@ class DataRecord:
         label_p:list[DataPoint]
         sources_files=[]
     """
-    def __init__(self):
+    def __init__(self,path):
+        self._path=path
         self.all_p : list[Point]=[] #all poinr should be added to all_p
         self.data_list: list[DataPoint]=[]
         self.data_dic: dict[DataPoint]={}
@@ -85,5 +86,5 @@ class DataRecord:
         """
         return [p for p in self.all_p if p.name()==a]
     
-    def path(self,path):
-        return self._path+path
+    def path(self,path=""):
+        return self._path+"/"+path

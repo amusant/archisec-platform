@@ -17,6 +17,7 @@ NEXTI_ADDRESS=0
 ATTACK_THREAD=0
 
 
+LABEL_CSV="../../gdb/label.csv"
 ATTACK_BIN="../../bin/attack"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
@@ -258,8 +259,9 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("attack_th",self.attack_th)
         m5setenv("victim_th",self.victim_th)
         m5setenv("attack_args",self.attack_arg)
+        m5setenv("victim_args",'1024 "test-message"')
         #shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
-        self.first=FirstBreakpoint("../../gdb/label.csv","attack_gdb.log") 
+        self.first=FirstBreakpoint(LABEL_CSV,"attack_gdb.log") 
         self.attack_bp=FirsAttackBreakpoint("attack_loop")
         self.end=EndBreakpoint("output_function",self.first) 
         monitor("flush")
@@ -284,6 +286,16 @@ M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)
 print("gem5:",M5OUT_DIR)
 print("attack.py:",os.getcwd())
+t=""
+while( not os.path.exists("../"+t+"/report.txt")):
+    t=input("import victim_scan result:")
+vscan_path="../"+t+"/"
+shutil.copy(vscan_path+"report.txt","report.txt")
+shutil.copy(vscan_path+"label.csv","label.csv")
+
+
+if os.path.exists("label.csv"):
+    LABEL_CSV="label.csv"
 
 setupBp=SetupBreakpoint("*0xffff80001000782c")
 #first.main()

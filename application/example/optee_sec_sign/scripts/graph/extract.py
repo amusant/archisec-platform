@@ -35,11 +35,11 @@ def extract():
 def do_from(folder):
     outfile=folder+"/output.log"
     gdbfile=folder+"/attack_gdb.log"
-    return do(outfile,gdbfile)
+    return do(outfile,gdbfile,folder)
 
-def do(outfile,gdbfile):
+def do(outfile,gdbfile,res_folder):
     global datarec
-    datarec=DataRecord()
+    datarec=DataRecord(res_folder)
     datarec.sources_files.append(outfile)
     datarec.sources_files.append(gdbfile)
     #datapoint

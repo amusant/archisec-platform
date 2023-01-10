@@ -136,14 +136,15 @@ PpPrime_t* PpTask_new_prime(PpTask_t* task,PpAddr_t paddr,uint32_t assoc){
     }
     if(assoc==0)assoc=task->cumulated_assoc;
     size_t index=PpCacheDescr_index(task->llc,paddr);
+    uint32_t i=0;
     PpPrime_t* start=PpTask_victimC_in_table(task,0,index);
     PpPrime_t* last=start;
     PpPrime_init_one(start,NULL,start,paddr);
-    printf("prime@%lx index=%lx\n",(size_t)start,PpTask_index_comp(task,start));
-    for(uint32_t i=1;i<assoc;i++){
+    printf("prime[%u]@%lx index=%lx\n",i,(size_t)start,PpTask_index_comp(task,start));
+    for(i=1;i<assoc;i++){
         PpPrime_t* curr=PpTask_victimC_in_table(task,i,index);
         PpPrime_init_one(curr,last,start,paddr);
-        printf("prime@%lx index=%lx\n",(size_t)curr,PpTask_index_comp(task,curr));
+        printf("prime[%u]@%lx index=%lx\n",i,(size_t)curr,PpTask_index_comp(task,curr));
         last=curr;
     }
     start->prev=last;
