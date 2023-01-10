@@ -1,0 +1,12 @@
+type;name;pos;length;info;
+2;start;rsa_exptmod.c:101;0;();
+2;end;rsa_exptmod.c:131;0;();
+0;montmul;bignum.c:2067;0;();
+n4;wnd;bignum.c:2262;5000000;nblimbs;
+n5;wnd;bignum.c:2273;0;nblimbs,wbits;
+0;out_wnd;bignum.c:2233;10000000;nblimbs,wbits;
+1;nblimbs;bignum.c:2226;0;()
+3;start loop;bignum.c:2213;0;()
+3;end loop;bignum.c:2224;0;()
+3;end exp_mod;bignum.c:2224;0;()
+3;start mbedtls_mpi_exp_mod;bignum.c:2093;0;()

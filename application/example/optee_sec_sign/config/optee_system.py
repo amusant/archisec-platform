@@ -96,8 +96,15 @@ class OpteeSystem(ArmSystem):
             for cluster in self._clusters:
                 cluster.connectMemSide(cluster_mem_bus)
             
-        def swicth_cpu(self,fast=False):
-            m5.swicth_cpus(self._clusters[0]._cpus_set)
+        def switch_cpu(self):
+            for c in self._clusters:
+                c.switch_cpus()
+        def slow(self):
+            for c in self._clusters:
+                c.slow()
+        def fast(self):
+            for c in self._clusters:
+                c.fast()
         ###*****************************************************
         ##INIT HERE
         ###*****************************************************
@@ -114,7 +121,6 @@ class OpteeSystem(ArmSystem):
             super(OpteeSystem, self).__init__(**kwargs,readfile=args.readfile,mem_mode=mem_mode)
             
 
-            
 
             platform = ObjectList.platform_list.get(args.machine_type)
 

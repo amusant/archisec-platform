@@ -256,10 +256,10 @@ static TEE_Result cmd_enc(struct acipher *state, uint32_t pt,
 		goto out;
 	}
 	if(outbuf_len>0){
-	m5_roi();//ROI IN
+	//m5_roi();//ROI IN
 	res = TEE_AsymmetricSignDigest(op, NULL, 0, hash, hash_len, outbuf,
 				    &outbuf_len);
-	m5_roi();//ROI OUT
+	//m5_roi();//ROI OUT
 	}else{
 		res = TEE_AsymmetricSignDigest(op, NULL, 0, hash, hash_len, outbuf,
 				    &outbuf_len);
@@ -316,6 +316,8 @@ void TA_CloseSessionEntryPoint(void *session)
 	TEE_Free(state);
 }
 
+TEE_Result cmd_demo_func(void *state, uint32_t pt,
+			  TEE_Param params[TEE_NUM_PARAMS]);
 TEE_Result TA_InvokeCommandEntryPoint(void *session, uint32_t cmd,
 				      uint32_t param_types,
 				      TEE_Param params[TEE_NUM_PARAMS])
@@ -327,6 +329,8 @@ TEE_Result TA_InvokeCommandEntryPoint(void *session, uint32_t cmd,
 		return cmd_enc(session, param_types, params);
 	case TA_ACIPHER_CMD_LOAD_KEY:
 	return cmd_load_key(session, param_types, params);
+	case TA_ACIPHER_CMD_DEMO_FUNC:
+	return cmd_demo_func(session, param_types, params);
 	default:
 		EMSG("Command ID %#" PRIx32 " is not supported", cmd);
 		return TEE_ERROR_NOT_SUPPORTED;

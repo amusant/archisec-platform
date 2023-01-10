@@ -9,11 +9,11 @@ def attack_body_gen(vic:VictimAddr,i:int):
             case {(i-1)}:
                 PpTask_probe_victim(ta,vic{i});
                 PpTask_victim_result_quiet_dbg(ta,vic{i},&a());
-                //PpVictim_invert_dir(vic{i});
+                PpVictim_invert_dir(vic{i});
                 break;
     """
 
-def generate(victims: list[VictimAddr],special_header=None):
+def generate(victims: list,special_header=None,null_addr=0x0):
     init_body=""
     prime_body=""
     declare_line="PpVictim_t "
@@ -22,7 +22,7 @@ def generate(victims: list[VictimAddr],special_header=None):
     i=1
     for v in victims:
         declare_line+=f"*vic{i}"+(','if i<vic_count else ';')
-        init_body+=f"    vic{i}=PpVictim_init({v.addr},PP_VICTIM_PHYS);\n"
+        init_body+=f"    vic{i}=PpVictim_init((manual_vic!=NULL)?manual_vic[{i-1}]:{v.addr},PP_VICTIM_PHYS);\n"
         prime_body+=f"    PpTask_prime_victim(ta,vic{i},PP_TRUE);\n"
         attack_body+=attack_body_gen(v,i)
         i+=1
@@ -39,7 +39,7 @@ def generate(victims: list[VictimAddr],special_header=None):
 
 //victim initialization
 
-void victim_init(PpTask_t* ta){
+void victim_init(PpTask_t* ta,size_t* manual_vic){
 """+init_body+"""
 
    PpTask_dbg(ta);
@@ -53,6 +53,7 @@ size_t attack_core_loop(PpTask_t* ta){
     i=0;
     while(i<array.size()){
             auto& a=array[i];
+            asm volatile("core_attack_loop_switch:");
             switch (i%VICTIM_COUNT)
             {
                 """+attack_body+"""
@@ -67,13 +68,13 @@ size_t attack_core_loop(PpTask_t* ta){
 """
     return output
 
-def gen_file(filename:str,victims:list[VictimAddr],header=None):
+def gen_file(filename:str,victims:list,header=None):
     if os.path.exists(filename):
         os.rename(filename,filename+".old")
     with open(filename,"w") as f:
         f.write(generate(victims,header))
-def nullified_gen_file(filename:str,victims:list[VictimAddr]):
-    v=[VictimAddr(0x0)]*len(victims)
+def nullified_gen_file(filename:str,count,null_addr=0x0):
+    v=[VictimAddr(null_addr)]*count
     with open(filename,"w") as f:
-        f.write(generate(v,"nullified file"))
+        f.write(generate(v,"nullified attack"))
         

@@ -32,9 +32,14 @@ def extract():
     global OUTPUT_FILE,GDB_FILE
     do(OUTPUT_FILE,GDB_FILE)
 
-def do(outfile,gdbfile):
+def do_from(folder):
+    outfile=folder+"/output.log"
+    gdbfile=folder+"/attack_gdb.log"
+    return do(outfile,gdbfile,folder)
+
+def do(outfile,gdbfile,res_folder):
     global datarec
-    datarec=DataRecord()
+    datarec=DataRecord(res_folder)
     datarec.sources_files.append(outfile)
     datarec.sources_files.append(gdbfile)
     #datapoint
@@ -43,27 +48,10 @@ def do(outfile,gdbfile):
             p=DataPoint.match(l)
             if p:
                 datarec.add_datapoint(p)
-          
-    #All label should work like that
-    r_explicit_label= re.compile("(\w[\w\d]+)@(\d+)")
-    
-    #for the moment we are using this
-    r_montmul= re.compile("montmul => (\d+)")
-   
-    r_PMC= re.compile("PMC:(\d+)")
-    r_wbits= re.compile("wbits =>  (\w+)")
-    r_ew= re.compile("end window=> nblimbs =>  (\d+)")
-    r_sw= re.compile("start window=> nblimbs =>  (\d+)")
-    r_special=[
-        (re.compile("start mbedtls_mpi_exp_mod :"),"start_fun"),
-        (re.compile("end loop"),"end_loop"),
-        (re.compile("end exp_mod :"),"end_fun"),
-        (re.compile("start loop"),"start loop")
-    ]
     #label points
     
     #waiting point logic (waiting for points that have information on multiple lines)
-    w_p=None
+    wp=None
     def add_wp(w_p):#check everything before adding a point
         if type(w_p)==type(None):
             return
@@ -73,38 +61,15 @@ def do(outfile,gdbfile):
         
     with open(gdbfile,"r") as f:
         for l in f.readlines():
-            m=r_montmul.match(l)
-            if m:
-                p=LabelPoint("montmul",int(m.group(1)))
-                datarec.add_labelpoint(p)
-            m=r_sw.match(l)
-            
-            #w_p
-            if m:
-                add_wp(w_p)
-                w_p=LabelPoint("start_window",None)
-                w_p.nblimbs=int(m.group(1))
-            m=r_ew.match(l)
-            if m:
-                add_wp(w_p)
-                w_p=LabelPoint("end_window",None)
-                w_p.nblimbs=int(m.group(1))
-            for r in r_special:
-                m=r[0].match(l)
-                if m:
-                    add_wp(w_p)
-                    w_p=LabelPoint("special",None)
-                    w_p.setSpecial(True)
-                    w_p.about=r[1]
-            m=r_PMC.match(l)
-            if m:
-                if w_p!=None:
-                    w_p.t=int(m.group(1))
-            m=r_wbits.match(l)
-            if m:
-                if w_p!=None:
-                    w_p.wbits=int(m.group(1))
+            tmp_wp=LabelPoint.match(l)
+            if tmp_wp!=None:
+                add_wp(wp)
+                wp=tmp_wp
+                
+            if wp!=None:
+                wp.matchInfo(l)  
             
         #adding last w_p
-        add_wp(w_p)
+        add_wp(wp)
         
+    return datarec

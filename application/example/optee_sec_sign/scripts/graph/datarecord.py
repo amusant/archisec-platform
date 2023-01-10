@@ -1,6 +1,13 @@
 from datapoint import *
-
+import json
 class DataRecord:
+    class JSONEncoder(json.JSONEncoder):
+        def default(self, o):
+            if hasattr(o,"toJSON"):
+                print(type(o))
+                return o.toJSON()
+            else:
+                return json.JSONEncoder.default(self, o)
     """
         all_p:list[Point]
         data_p:list[DataPoint]
@@ -8,13 +15,23 @@ class DataRecord:
         label_p:list[DataPoint]
         sources_files=[]
     """
-    def __init__(self):
-        self.all_p : list[Point]=[]
+    def __init__(self,path):
+        self._path=path
+        self.all_p : list[Point]=[] #all poinr should be added to all_p
         self.data_list: list[DataPoint]=[]
         self.data_dic: dict[DataPoint]={}
         self.label_list:list[LabelPoint]=[]
         self.sources_files=[]
-    
+        self.about=[]
+    def addAbout(self,txt):
+        self.about.append(txt)
+    def addAboutFile(self,file):
+        with open(file, 'r') as f:
+            self.about.append(f.read())
+    def save(self,filename):
+        with open(filename, 'w') as f:
+            json_dump=json.dumps([self.all_p,self.about],cls=DataRecord.JSONEncoder)
+            f.write(json_dump)
     def add_datapoint(self,p:DataPoint):
         self.all_p.append(p)
         self.data_list.append(p)
@@ -44,8 +61,8 @@ class DataRecord:
         return [p for p in self.all_p if p.isData()]
     def data_keys(self):
         return self.data_dic.keys()
-    def labels_keys(self):
-        return list(set([p for p in self.all_p if p.isLabel()]))
+    def labels_keys(self,no_special=True):
+        return list(set([p.name() for p in self.all_p if p.isLabel() and not (no_special and p.isSpecial())]))
     def special_p(self):
         return [p for p in self.label_list if p.isSpecial()]
     def __call__(self,a:str):
@@ -68,3 +85,6 @@ class DataRecord:
             _type_: list of Point
         """
         return [p for p in self.all_p if p.name()==a]
+    
+    def path(self,path=""):
+        return self._path+"/"+path

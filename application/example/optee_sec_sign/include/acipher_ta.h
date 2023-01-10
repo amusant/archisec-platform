@@ -45,4 +45,6 @@
  */
 #define TA_ACIPHER_CMD_LOAD_PRIV_KEY		4
 
+#define TA_ACIPHER_CMD_DEMO_FUNC 5
+
 #endif /* __ACIPHER_TA_H */

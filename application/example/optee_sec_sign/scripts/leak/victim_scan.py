@@ -75,9 +75,8 @@ class VictimScan:
          entry=0
          entry_counted=False
          for l in file.readlines():
-             m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*)",l)
+             m=re.search("^(0x[a-f|\d]*);(0x[a-f|\d]*)",l)
              if m:
-                 
                  entry_counted=False
                  i=m.group(1)#addr
                  s=m.group(2)#set

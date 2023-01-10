@@ -22,6 +22,8 @@
 /* For the UUID (found in the TA's h-file(s)) */
 #include <acipher_ta.h>
 
+
+int DEMO_MODE=0;
 static void usage(int argc, char *argv[])
 {
 	const char *pname = "acipher";
@@ -43,17 +45,20 @@ static void get_args(int argc, char *argv[], size_t *key_size, void **inbuf,
 		      argc - 1);
 		usage(argc, argv);
 	}
-
-	ks = strtol(argv[1], &ep, 0);
-	if (*ep) {
-		warnx("cannot parse key_size \"%s\"", argv[1]);
-		usage(argc, argv);
+	if(argv[1][1]="-"){//special mode
+		DEMO_MODE=1;
+	}else{
+		ks = strtol(argv[1], &ep, 0);
+		if (*ep) {
+			warnx("cannot parse key_size \"%s\"", argv[1]);
+			usage(argc, argv);
+		}
+		if (ks < 0 || ks == LONG_MAX) {
+			warnx("bad key_size \"%s\" (%ld)", argv[1], ks);
+			usage(argc, argv);
+		}
+		*key_size = ks;
 	}
-	if (ks < 0 || ks == LONG_MAX) {
-		warnx("bad key_size \"%s\" (%ld)", argv[1], ks);
-		usage(argc, argv);
-	}
-	*key_size = ks;
 
 	*inbuf = argv[2];
 	*inbuf_len = strlen(argv[2]);
@@ -157,34 +162,41 @@ int main(int argc, char *argv[])
 			       NULL, &eo);
 	if (res)
 		teec_err(res, eo, "TEEC_OpenSession(TEEC_LOGIN_PUBLIC)");
+	//Session intialized
 
-	open_keys(&sess);
-	
-	memset(&op, 0, sizeof(op));
-	op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT,
-					 TEEC_MEMREF_TEMP_OUTPUT,
-					 TEEC_NONE, TEEC_NONE);
-	op.params[0].tmpref.buffer = inbuf;
-	op.params[0].tmpref.size = inbuf_len;
-	op.params[1].tmpref.size=0;
-	printf("Calling to Prepare out buffer\n");
-	res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_ENCRYPT, &op, &eo);
-	if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_ERROR_SHORT_BUFFER)
-		teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_ENCRYPT)");
+	if(DEMO_MODE){//DEMO function
+			res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_DEMO_FUNC, &op, &eo);
+			if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_ERROR_SHORT_BUFFER)
+				teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_DEMO_FUNC)");
+	}else{
+		open_keys(&sess);
 
-	op.params[1].tmpref.buffer = malloc(op.params[1].tmpref.size);
-	if (!op.params[1].tmpref.buffer)
-		err(1, "Cannot allocate out buffer of size %zu",
-		    op.params[1].tmpref.size);
-	printf("Launching hash and sign process\n");
-	signal_attack1();
-	res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_ENCRYPT, &op, &eo);
-	if (res)
-		teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_ENCRYPT)");
-	printf("Encrypted buffer: ");
-	for (n = 0; n < op.params[1].tmpref.size; n++)
-		printf("%02x ", ((uint8_t *)op.params[1].tmpref.buffer)[n]);
-	printf("\n");
-	signal_attack2();
+		memset(&op, 0, sizeof(op));
+		op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT,
+						 TEEC_MEMREF_TEMP_OUTPUT,
+						 TEEC_NONE, TEEC_NONE);
+		op.params[0].tmpref.buffer = inbuf;
+		op.params[0].tmpref.size = inbuf_len;
+		op.params[1].tmpref.size=0;
+		printf("Calling to Prepare out buffer\n");
+		res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_ENCRYPT, &op, &eo);
+		if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_ERROR_SHORT_BUFFER)
+			teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_ENCRYPT)");
+
+		op.params[1].tmpref.buffer = malloc(op.params[1].tmpref.size);
+		if (!op.params[1].tmpref.buffer)
+			err(1, "Cannot allocate out buffer of size %zu",
+			    op.params[1].tmpref.size);
+		printf("Launching hash and sign process\n");
+		signal_attack1();
+		res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_ENCRYPT, &op, &eo);
+		if (res)
+			teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_ENCRYPT)");
+		printf("Encrypted buffer: ");
+		for (n = 0; n < op.params[1].tmpref.size; n++)
+			printf("%02x ", ((uint8_t *)op.params[1].tmpref.buffer)[n]);
+		printf("\n");
+		signal_attack2();
+	}
 	return 0;
 }

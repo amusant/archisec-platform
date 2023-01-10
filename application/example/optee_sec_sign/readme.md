@@ -92,31 +92,23 @@ I use these line to dissassemble the victim and search for good victim lines:
     aarch64-none-elf-objdump -S ../../lib/optee_tf-a//optee_os/out/arm/core/tee.elf --disassemble=mbedtls_mpi_exp_mod
     aarch64-none-elf-objdump -S ../../lib/optee_tf-a//optee_os/out/arm/core/tee.elf --disassemble=mbedtls_mpi_montmul
 
-Current victim candidate :
-* 0x6062780 (0x6062740)
-* 0x6063180
-* 0x6063080
-## victim-scan
-thread : 4
-    score : (12, 0, 7, 2062.5092013515155)
-    mont_mul: 0x1b7 [0x6066dc0:1210, 0x802b6dc0:412, 0x802a6dc0:168, 0x80676dc0:168]
-    wnd_exit: 0xc6 [0x6063180:293, 0x802f3180:147, 0x8ff793180:18, 0x80643180:1]
-    wnd_start: 0xc2 [0x6063080:883, 0x8ff793080:38, 0x80643080:18, 0x6093080:4]
-thread : 3
-    score : (9, 0, 7, 2050.6818219256293)
-    mont_mul: 0x9c [0x6062700:1210, 0x802e2700:180, 0x6092700:6]
-    wnd_exit: 0xc6 [0x6063180:294, 0x802f3180:147]
-    wnd_start: 0xc1 [0x6063040:883, 0x8ff793040:21, 0x6093040:4]
-thread : 2
-    score : (9, 0, 7, 2044.5250769821141)
-    mont_mul: 0x9c [0x6062700:1210, 0x802e2700:182, 0x6092700:6, 0x81f12700:1, 0x80292700:1]
-    wnd_exit: 0xc6 [0x6063180:294, 0x802f3180:147, 0x8ff793180:14]
-    wnd_start: 0xc2 [0x6063080:883, 0x8ff793080:28, 0x80643080:15, 0x6093080:4]
-thread : 1
-    score : (8, 0, 0, 1851.7735537190083)
-    mont_mul: 0x9d [0x6062740:1210, 0x802e2740:182, 0x6092740:6, 0x8f99e2740:2]
-    wnd_exit: 0xc6 [0x6063180:294, 0x802f3180:147]
-    wnd_start: 0xc3 [0x60630c0:965, 0x806430c0:16, 0x60930c0:4]
+
+## Dynamic victim scan
+launching gem5 require
+
+    gcc-10;override_python3
+
+launching gdb requires a gdb that supports python3  
+
+    arm-11
+
+Launch gem5 and gdb in M5OUT_DIR=m5out_test (GDB m5out dir is automatically override by gem5 one when connected). The GDB_PORT for gem5 can be ignored, so you have to report the one that it effectively indicates.
+
+    make gem5_qg CPU_TYPE=hpi M5OUT_DIR=m5out/victim-scan-v2/ GDB_PORT=7000
+    make target_gdb GDB_PORT=7000 M5OUT_DIR=m5out/victim-scan-v2/ SOURCE=victim_scan.py
+
+
+
 ### avec None
 thread 2:
 score : (10, 1, 7, 2716.4760835993)

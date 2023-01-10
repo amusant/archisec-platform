@@ -1,7 +1,7 @@
 import numpy as np
 import math
 import re
-
+import json
 
 
 class Point:
@@ -26,19 +26,46 @@ class Point:
             return False
     def isLabel(self):
             return False
+    def toJSON(self):
+         return (type(self),json.dumps(self, default=lambda o: o.__dict__, 
+            sort_keys=True, indent=4))
+    def fromJSON(self,json):
+                pass
         
 class LabelPoint(Point):
     def __init__(self,name,t):
         self._name=name
-        self.t=t
+        self.t=int(t)
         self.special=False
+        self.zone_bound=False
+        self.prop_dict={}
         #Special is used to ignore label that only contains info about progress of the algorithm
     def setSpecial(self,val=True):
         self.special=val
     def isSpecial(self):
         return self.special
+    def isZoneBound(self):
+            return self.zone_bound
     def isLabel(self):
             return True
+    @staticmethod
+    def match(l):
+        m=re.search("(>|#|§)(.+)@(\d+)",l)
+        if m:
+            lab=LabelPoint(m.group(2),m.group(3))
+            if m.group(1)=="#":
+                lab.setSpecial(True)
+            elif m.group(1)=="§":#ZoneBound
+                lab.setSpecial(True)  
+                lab.zone_bound=True
+            return lab
+        else:
+            return None      
+    def matchInfo(self,l):
+        m=re.search("\t-(.+)=(.+)",l)
+        if m:
+                self.prop_dict[m.group(1)]=m.group(2)
+            
 class DataPoint(Point):
     """
     addr=""
@@ -48,6 +75,7 @@ class DataPoint(Point):
     av=0
     sec=0
     """
+    Y_MODE="av"
     def __init__(self,average=None,addr=None,i=None,t=None,ma=None,av=None,sec=None):
         self.special=False
         if average is not None:
@@ -68,6 +96,7 @@ class DataPoint(Point):
             self.av=av
             self.sec=sec
     regex=re.compile("^\[(\d+)\]([\da-f]+):\[(\d+),(\d+)\]>m=(\d+),av=(\d+),sec=(\d+);")
+    regex_v2=re.compile("^\[(\d+)\]([\da-f]+):\[(\d+),(\d+)\]>m=(\d+),av=(\d+);")
     @staticmethod
     def match(line):
         
@@ -79,9 +108,20 @@ class DataPoint(Point):
             ma=int(match.group(5))
             av=int(match.group(6))
             sec=int(match.group(7))
+            if av>500:
+                return False
             return DataPoint(None,addr,i,t,ma,av,sec)
-        else:
-            return False
+        match=DataPoint.regex_v2.match(line)
+        if match:
+            addr=match.group(2)
+            i=int(match.group(1))
+            t=int(match.group(3))
+            ma=int(match.group(5))
+            av=int(match.group(6))
+            if av>500:
+                    return False
+            return DataPoint(None,addr,i,t,ma,av,0)
+        return False
     def copy(self):
             p=DataPoint(
                     addr=self.addr,
@@ -96,7 +136,8 @@ class DataPoint(Point):
             return p
     def name(self):
         return self.addr
-    
+    def isTiming(self):
+            return True
     def isAddr(self):
             return True
     def isData(self):
@@ -104,6 +145,8 @@ class DataPoint(Point):
     def __getattr__(self,name):
             if name=='x':
                 return self.t
+            elif name=='y':
+                return  getattr(self,DataPoint.Y_MODE)
             else:
                 raise AttributeError("DataPoint don't have " + name + " attribute")
     

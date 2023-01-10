@@ -61,7 +61,7 @@ class L2(L2Cache):
     size = '1MB'
     assoc = 16
     write_buffers = 8
-    clusivity='mostly_incl'
+    #clusivity='mostly_incl'
 
 class HPI_ICache(Cache):
     data_latency = 1
@@ -89,9 +89,9 @@ class HPI_DCache(Cache):
 
 
 class HPI_L2(Cache):
-    data_latency = 13
-    tag_latency = 13
-    response_latency = 5
+    data_latency = 6
+    tag_latency = 6
+    response_latency = 50
     mshrs = 4
     tgts_per_mshr = 8
     size = "1024kB"

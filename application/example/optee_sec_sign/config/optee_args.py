@@ -110,5 +110,7 @@ def main_args():
              "sets max_insts_all_threads for cpus 0, 1, 3, 5 and 7 "
              "Direct parameters of the root object are not accessible, "
              "only parameters of its children.")
+    
+    parser.add_argument("--fast_mode", action="store_true")
 
     return parser.parse_args()
