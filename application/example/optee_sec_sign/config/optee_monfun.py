@@ -45,7 +45,7 @@ def debug_flag(root,code,m,line):
     else:
         print("debug flag",f,"don't exist")
 
-def interact(root,code,m,line):
+def interact(root,c,m,line):
     try:
             code.interact(local=locals())
     except SystemExit:
@@ -176,3 +176,9 @@ def setenv(root,code,m,c):
 
 def setPhysicalWp(root,code,m,c):
     r=root.system.workload.setPhysicalWatch(bool(m.group(1)))
+    
+def mon_exec(root,code,m,c):
+    try:
+        exec(m.group(1),{"root":root,"system":root.system,"print":root.system.workload.sendToGdb})
+    except BaseException as e:
+        root.system.workload.sendToGdb(str(e))

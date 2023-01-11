@@ -355,6 +355,7 @@ M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)
 print("victim_scan.py:",os.getcwd())
 print("gem5:",M5OUT_DIR)
+my_commands.TelnetHandler.open("system.terminal")
 
 victims=[]
 t=""

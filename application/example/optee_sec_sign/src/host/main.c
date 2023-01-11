@@ -45,7 +45,7 @@ static void get_args(int argc, char *argv[], size_t *key_size, void **inbuf,
 		      argc - 1);
 		usage(argc, argv);
 	}
-	if(argv[1][1]="-"){//special mode
+	if(argv[1][1]=="-"){//special mode
 		DEMO_MODE=1;
 	}else{
 		ks = strtol(argv[1], &ep, 0);
@@ -165,6 +165,7 @@ int main(int argc, char *argv[])
 	//Session intialized
 
 	if(DEMO_MODE){//DEMO function
+			printf("demo mode\n");
 			res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_DEMO_FUNC, &op, &eo);
 			if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_ERROR_SHORT_BUFFER)
 				teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_DEMO_FUNC)");

@@ -12,53 +12,104 @@ def monitor(fun):
     gdb.execute("monitor "+fun)
 def tick():
     return int(gdb.execute("monitor tick",to_string=True))
+
 class TelnetHandler:
-    open_telnet={}
-    def __init__ (self,port:int):
-        self.port=port
-        self.tel=Telnet('localhost', port)
-        self.p=Thread(target=self)
-        self.p.start()
-        self.stop=False
-        if not port in TelnetHandler.open_telnet.keys():
-            TelnetHandler.open_telnet[port]=self
+    class TelnetConnection:
+        def __init__ (self,port:int):
+            self.port=port
+            self.tel=Telnet('localhost', port)
+            self.p=Thread(target=self)
+            self.stop=False
+            self.timeout_sec=5
+            self.p.start()
+        def     __call__ (self):
+            self.main()
+        def main(self):
+            out=""
+            while not self.stop:
+                try:
+                        out+=self.tel.read_until(b"\n",self.timeout_sec).decode("utf-8")
+                        if len(out)>0 and out[-1]=="\n":
+                            print(f"telnet[{self.port}]:",out.strip("\n"))
+                            out=""
+                        #smart trick to find that GDB is closing
+                        for i in gdb.inferiors():
+                               if len(i.threads())==0:
+                                   raise Exception()
+                except KeyboardInterrupt:
+                    pass
+                except gdb.error:
+                    pass
+                except:
+                    break#GDB is closing
+            self.tel.close()
+            self.tel=None
+            print(f"telnet[{self.port}] closed")
+            return
+        def kill(self):
+            if self.tel!=None:
+                self.stop=True
+                print(f"closing telnet[{self.port}]")
+                self.p.join()
+            else:
+                print(f"telnet[{self.port}] is broken")
+        def __del__(self):
+            if not self.stop:
+                self.kill()
+    
+    unique_instance=None
+    def __init__(self):
+        self.open_telnet={}
+        if TelnetHandler.unique_instance==None:
+            TelnetHandler.unique_instance=self
+    
+    @staticmethod
+    def resolve_str(str_a):
+        """This function allow to translate a SimObject name to its port
+
+        Args:
+            str_a (str):SimObject name
+        Returns:
+            int: port (or None if failed)
+        """
+        port=gdb.execute(f"monitor exec:print(str({str_a}._ccParams.port))",to_string=True)
+        try:
+            return int(port)
+        except:
+            return None
     @staticmethod
     def open(port):
-        port=int(port)
-        if not port in TelnetHandler.open_telnet.keys():
-            TelnetHandler(port)
-    @staticmethod       
+        try:
+            port=int(port)
+        except:
+            port=TelnetHandler.resolve_str(port)
+        if type(port)!=int:
+            return None
+            
+        if not port in TelnetHandler.unique_instance.open_telnet.keys():
+            tel=TelnetHandler.TelnetConnection(port)
+            TelnetHandler.unique_instance.open_telnet[port]=tel
+            return tel
+        else:
+            return None
+    @staticmethod
     def close(port):
         port=int(port)
-        if port in TelnetHandler.open_telnet.keys():
-            TelnetHandler.open_telnet[port].kill()
-            del TelnetHandler.open_telnet[port]
+        if port in TelnetHandler.unique_instance.open_telnet.keys():
+            TelnetHandler.unique_instance.open_telnet[port].kill()
+            del TelnetHandler.unique_instance.open_telnet[port]
         else:
             print(port,"is not open")
-            print(TelnetHandler.open_telnet.keys())
-    def __call__ (self):
-        self.main()
-    def main(self):
-        try:
-            while not self.stop:
-                    out=self.tel.read_until(b"\n",200)
-                    if len(out)>0:
-                        print(f"telnet[{self.port}]:",out.decode("utf-8").strip("\n"))
-        except EOFError:
-            print("telnet error")
-        except:
-            print("telnet except")
-        self.tel.close()
-        self.tel=None
-        print(f"telnet[{self.port}] closed")
-        return
-    def kill(self):
-        if self.tel!=None:
-            self.stop=True
-            print(f"closing telnet[{self.port}]")
-            self.p.join()
+            print(TelnetHandler.unique_instance.open_telnet.keys())
     def __del__(self):
-        self.kill()
+        for port in TelnetHandler.unique_instance.open_telnet.keys():
+            TelnetHandler.close(port)
+    def __call__(self,):
+        print("telHandler called")
+        for port in TelnetHandler.unique_instance.open_telnet.keys():
+            TelnetHandler.close(port)
+
+telnetHandler=TelnetHandler()
 
 class TelnetConnect(gdb.Command):
     def __init__ (self):

@@ -8,7 +8,7 @@
 TEE_Result cmd_demo_func(void *state, uint32_t pt,
 			  TEE_Param params[TEE_NUM_PARAMS])
 {
-	TEE_Result res;
+	TEE_Result res=TEE_SUCCESS;
     DMSG("demo func");
 
 

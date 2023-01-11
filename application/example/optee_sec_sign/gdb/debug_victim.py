@@ -137,4 +137,4 @@ M5OUT_DIR=m5out()
 os.chdir(M5OUT_DIR)
 print("gem5:",M5OUT_DIR)
 print("debug_victim.py:",os.getcwd())
-
+TelnetHandler.open("system.terminal")
