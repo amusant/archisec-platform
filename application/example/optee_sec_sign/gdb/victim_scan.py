@@ -201,17 +201,6 @@ class FirstBreakpoint (BinIndpBP):
       def stop (self):
         return self.main()
 
-def generateAttack():
-    about=open("about","r")
-    uart3=open("system.realview.uart3.device","r")
-    victims=scan.export_top_victims()
-    header=scan.export_info(3,3)
-    victims=[VictimAddr(v) for v in victims]
-    
-    about_txt=about.read()
-    terminal_txt=uart3.read()
-    header=header+"\n"+about_txt+"\n"+terminal_txt
-    gen_file(ATTACK_GENERATED_SRC,victims,header)
 def generateReport():
     report_file="report.txt"
     about=open("about","r")
