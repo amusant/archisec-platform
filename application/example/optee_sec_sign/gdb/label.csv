@@ -4,7 +4,7 @@ type;name;pos;length;info;
 0;montmul;bignum.c:2067;0;();
 n4;wnd;bignum.c:2262;5000000;nblimbs;
 n5;wnd;bignum.c:2273;0;nblimbs,wbits;
-0;out_wnd;bignum.c:2233;10000000;nblimbs,wbits;
+0;in_wnd;bignum.c:2260;10000000;nblimbs,wbits;
 1;nblimbs;bignum.c:2226;0;()
 3;start loop;bignum.c:2213;0;()
 3;end loop;bignum.c:2224;0;()

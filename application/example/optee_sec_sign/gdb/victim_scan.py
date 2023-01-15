@@ -1,6 +1,8 @@
 #This file have to be imported inside gdb 
 import gdb
 sys.path.append("../../gdb")
+sys.path.append("../../gdb/tools/")
+sys.path.append("../../gdb/gdb_tools/")
 sys.path.append("../../scripts/leak/")
 from generate_core import generate,VictimAddr,gen_file,nullified_gen_file
 import my_commands
@@ -30,37 +32,17 @@ VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 LABEL_CSV="../../gdb/label.csv"
 
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
-class Executor:
-    def __init__(self, cmd):
-        self.__cmd = cmd
-
-    def __call__(self):
-        gdb.execute(self.__cmd)
 def my_addr_printer(addr):
     return addr + ":" + gdb.execute("info symbol "+addr,to_string=True).strip("\n")
 
-def goSlow():
-    monitor("slow")
-    
-def goFast():
-    monitor("fast")
-    pass
+
 first=None
 scan=DynamicVScan()
 scan.set_addr_printer(my_addr_printer)
 
 gdb.execute("set pagination off")
 
-def gdb_continue():
-    gdb.execute("continue")
 
-def monitor(fun,protect=False):
-    if protect:
-        gdb.execute("monitor none")
-    gdb.execute("monitor "+fun)
-    if protect:
-        gdb.execute("monitor none")
-   
 
 
 def dump_cache():
@@ -99,8 +81,8 @@ class VsLabelBp(BinIndpBP):
         super (VsLabelBp, self).__init__(self._pos,VICTIM_BIN,*args,**kwargs)
         self.enabled=True
     @staticmethod
-    def init_from_label(l:Label):
-        return VsLabelBp(l)
+    def init_from_label(l:Label,symbol_offset=0):
+        return VsLabelBp(l,symbol_offset=symbol_offset)
     def name(self):
         return self._label.getName()
     def dump(self):
@@ -123,6 +105,7 @@ class VsLabelBp(BinIndpBP):
         if self.time_length>0:
             self.last_tick=tic
         return False 
+    
     def zone_stop(self):
         self._label.triggerZone()
         return False
@@ -180,13 +163,16 @@ class FirstBreakpoint (BinIndpBP):
               exit(1)
       def main(self):
         self.changeBin()
+        print("***********************************************************************")
+        print("********************************STARTING*******************************")
+        print("***********************************************************************")
         gdb.execute("monitor slow")
         #v=gdb.execute("continue",to_string=True)
         #print(type(v),v)
         self.breakpoints=[]
         for p in self.point_list:
             if p.isLabel() or p.isZone():
-                self.breakpoints.append(VsLabelBp.init_from_label(p))
+                self.breakpoints.append(VsLabelBp.init_from_label(p,self._symbol_offset))
         #None Breakpoint
         self.none_bp=NoneBPStep(80000,800000)
         self.none_bp.schedule_next()
@@ -211,9 +197,7 @@ class FirstBreakpoint (BinIndpBP):
         scan.register_attack_addr(tab)
             
         monitor("flush")
-        
         return False
-    
       def stop (self):
         return self.main()
 
@@ -229,12 +213,18 @@ def generateAttack():
     header=header+"\n"+about_txt+"\n"+terminal_txt
     gen_file(ATTACK_GENERATED_SRC,victims,header)
 def generateReport():
+    report_file="report.txt"
     about=open("about","r")
     uart3=open("system.realview.uart3.device","r")
     about_txt=about.read()
     terminal_txt=uart3.read()
     addons="\n"+about_txt+"\n"+terminal_txt
-    scan.save_report("report.txt",addons,"label.csv")
+    i=1
+    while(os.path.exists(report_file)):
+        report_file=f"report{i}.txt"
+        i+=1
+    scan.save_report(report_file,addons,"label.csv")
+    print("save report:",report_file)
 class EndBreakpoint (BinIndpBP):
     def __init__(self,point_list,*args,**kwargs):
           self.point_list = point_list
@@ -283,6 +273,7 @@ class TAEntryBreakpoint(BinIndpBP):
             self.enabled=True
             return BP_CONTINUE
         self.compute_ta_offset()
+        #instancing firt and last break point
         self.firstBP=FirstBreakpoint(self._point_list,symbol_offset=self._ta_offset)
         self.endBP=EndBreakpoint(self._point_list,symbol_offset=self._ta_offset)
         return BP_CONTINUE
@@ -312,19 +303,19 @@ class SetupBreakpoint (gdb.Breakpoint):
         for k in self._m5env.keys():
           m5setenv(k,str(self._m5env[k]))
     def stop(self):
-        self._m5env["attack_th"]=1<<self.attack_th
-        self._m5env["victim_th"]=1<<self.victim_th
+        self._m5env["attack_th"]=self.attack_th
+        self._m5env["victim_th"]=self.victim_th
         if type(self.victims)==str:
             self._m5env["attack_args"]="-null "+self.victims
         elif len(self.victims)>0:
             self._m5env["attack_args"]=" ".join(self.victims)
             
         self.apply_env()
-        if LABEL_CSV!="label.csv":#if not a local file
-            shutil.copy(LABEL_CSV,"label.csv")
-        else:
-            print("using local label.csv")
-        self.point_list=gen_label_list("label.csv")
+        print(f"using local {LABEL_CSV}")
+        while(not os.path.exists(LABEL_CSV)):
+            input(f"{LABEL_CSV} missing. press enter")
+            
+        self.point_list=gen_label_list(LABEL_CSV)
         if self._victim_is_ta:
             self.bootstrapBP=TAEntryBreakpoint(self.point_list)
         else:
@@ -356,43 +347,69 @@ os.chdir(M5OUT_DIR)
 print("victim_scan.py:",os.getcwd())
 print("gem5:",M5OUT_DIR)
 my_commands.TelnetHandler.open("system.terminal")
-
+print("Auto configure")
+th_count=len(gdb.selected_inferior().threads())
 victims=[]
 t=""
-while t not in ["l","x"]:
-    t=input("label.csv local or extern?[l/x]")
-if t == "l":
-    LABEL_CSV="label.csv"
-
+attack_th=1
+victim_th=2
 disable_attack=False
+demo=False
+try:
+    while t not in ["l","x"]:
+        t=input("label.csv local or extern?[l/x]")
+    if t == "x":
+        print("copying label.csv locally...")
+        shutil.copy(LABEL_CSV,"label.csv")
+        LABEL_CSV="label.csv"   
+except KeyboardInterrupt:
+    print("entering demo mode")
+    demo=True
+    VICTIM_BIN=TA_BIN
+    LABEL_CSV="label.csv"#enforcing local
 
+#thread and disable attack
 while t not in ["y","n"]:
     t=input("disabling attack?[y/n]:")
 if t=="y":
     disable_attack=True
-attack_th=1
-victim_th=2
 t=""
 while t=="" or (attack_th==victim_th and not disable_attack):
     if t!="":
         print("attack_th can't not be the same as victim_th")
     t=""
     if not disable_attack:
+        t=""
         while not t.isnumeric():
-            t=input("attack thread?")
+            t=input(f"attack thread?[0-{th_count-1}]")
             if t=="":
                 t=str(attack_th)
+            if t.isnumeric(): 
+                if int(t)<0 or int(t)>=th_count:
+                    t=""
         attack_th=int(t)
+
     t=""
     while not t.isnumeric():
-        t=input("victim thread?")
+        t=input(f"victim thread?[0-{th_count-1}]")
         if t=="":
             t=str(victim_th)
+        if t.isnumeric(): 
+                if int(t)<0 or int(t)>=th_count:
+                    t=""
     victim_th=int(t)
 
-setupBp=SetupBreakpoint("*0xffff800010001c00",attack_th,victim_th,victims)
+while(attack_th==victim_th):
+    attack_th+=1
+    if(attack_th>=th_count):
+        attack_th=0
+setupBp=SetupBreakpoint("*0xffff800010001c04",attack_th,victim_th,victims)
 if disable_attack:
+    
     setupBp._m5env["disable_attack"]="true"
+if demo:
+    setupBp._m5env["victim_args"]="-demo message-test"
+    setupBp._victim_is_ta=True
 """
 t=""
 while t not in ["y","n"]:

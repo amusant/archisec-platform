@@ -15,7 +15,16 @@ def m5out():
 
 def m5setenv(key,value):
     gdb.execute(f"monitor setenv:{key},{value}")
+
+def monitor(fun,to_string=False):
+    return gdb.execute("monitor "+fun,to_string=to_string)
+
+def goSlow():
+    monitor("slow")
     
+def goFast():
+    monitor("fast")
+    pass
 
 class BinIndpBP(gdb.Breakpoint):
     #Binary independent Breakpoint: the breakpoint contains the binary 

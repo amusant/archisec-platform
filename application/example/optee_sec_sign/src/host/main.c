@@ -45,7 +45,7 @@ static void get_args(int argc, char *argv[], size_t *key_size, void **inbuf,
 		      argc - 1);
 		usage(argc, argv);
 	}
-	if(argv[1][1]=="-"){//special mode
+	if(argv[1][0]=='-'){//special mode
 		DEMO_MODE=1;
 	}else{
 		ks = strtol(argv[1], &ep, 0);

@@ -48,6 +48,8 @@ GDB_MONITOR_FUNC=[
     ("^restore:(\w+)",0,restore),
     ("^flush",0,flush),
     ("^step:(\w+),(\w+)",0,step),
+    ("^step:(\w+),(\w+),(.+)",1,step),#thread,inst_count,reason
+    ("^getGdbReason",1,gdbReason),
     ("^fast",0,fast),
     ("^slow",0,slow),
     ("^stdout:((?:\/?[\w\d_-]+)+)$",0,stdout),

@@ -33,9 +33,11 @@ set > /dev/ttyAMA3
 if [ "$disable_attack" != true ] ; then
     #ensure consitent result for the attack
     echo "launching attack on /dev/ttyAMA2"
+    echo /mnt/attack "$attack_arg"
     /mnt/attack $attack_args > /dev/ttyAMA2 &
     sleep 0
-    pidof attack | xargs taskset -p $attack_th
+    echo  pidof attack \| xargs taskset -p $((1<<$attack_th))
+    pidof attack | xargs taskset -p  $((1<<$attack_th))
     #sleep 0.5 #needed for loading the output in the TLB
 fi
 
@@ -47,15 +49,17 @@ if [ "$dont_install_ta" != true ] ; then
 fi
 
 #launching victim
+echo /mnt/main "$victim_args"
 /mnt/main $victim_args &
 sleep 0
-pidof main | xargs taskset -p $victim_th 
-#m5 exit
-
+echo pidof main \| xargs taskset -p $((1<<$victim_th))
+pidof main | xargs taskset -p $((1<<$victim_th))
 #roi
+
 while true
 do
 	echo "Press [CTRL+C] to stop.."
-	sleep 10000000000000000
+	sleep 1
 done
+m5 exit
 fi;

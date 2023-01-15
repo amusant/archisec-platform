@@ -4,6 +4,8 @@ import sys
 import gdb
 import re
 sys.path.append("../../gdb")
+sys.path.append("../../gdb/tools/")
+sys.path.append("../../gdb/gdb_tools/")
 from my_commands import *
 from label import Label,gen_label_list
 import random

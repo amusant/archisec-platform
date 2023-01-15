@@ -4,6 +4,8 @@ import sys
 import gdb
 import re
 sys.path.append("../../gdb")
+sys.path.append("../../gdb/tools/")
+sys.path.append("../../gdb/gdb_tools/")
 from my_commands import *
 from label import Label,gen_label_list
 import random
@@ -296,7 +298,7 @@ shutil.copy(vscan_path+"label.csv","label.csv")
 
 if os.path.exists("label.csv"):
     LABEL_CSV="label.csv"
-
-setupBp=SetupBreakpoint("*0xffff80001000782c")
+TelnetHandler.open("system.terminal")
+setupBp=SetupBreakpoint("*0xffff800010001c04")
 #first.main()
 #disabling attack

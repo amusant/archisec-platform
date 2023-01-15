@@ -4,9 +4,13 @@ import random
 import datetime
 import os
 from telnetlib import Telnet
+import asyncio
+import telnetlib3
 from multiprocessing import Process
 from threading import Thread
 from signal import pthread_kill, SIGTSTP
+from workload_sym import*
+from telnet_gdb import *
 import signal
 def monitor(fun):
     gdb.execute("monitor "+fun)
@@ -17,40 +21,82 @@ class TelnetHandler:
     class TelnetConnection:
         def __init__ (self,port:int):
             self.port=port
-            self.tel=Telnet('localhost', port)
-            self.p=Thread(target=self)
+            self.tel=Telnet('localhost',port)
+            #self.tel=telnetlib3.open_connection('localhost', port, shell=self)
+            #self.loop= asyncio.get_event_loop()
+            #daemon mode force the thread to close when killing the main thread
+            self.p=Process(target=self.main,daemon=True)
             self.stop=False
             self.timeout_sec=5
             self.p.start()
-        def     __call__ (self):
-            self.main()
-        def main(self):
+        #smart trick to find that GDB is closing
+        def check_closing(self):
+            try: 
+                for i in gdb.inferiors():
+                    if i.pid==0:
+                        self.stop=True
+            except gdb.error as e:
+                pass
+        def tel_main(self):
             out=""
             while not self.stop:
                 try:
-                        out+=self.tel.read_until(b"\n",self.timeout_sec).decode("utf-8")
-                        if len(out)>0 and out[-1]=="\n":
-                            print(f"telnet[{self.port}]:",out.strip("\n"))
-                            out=""
-                        #smart trick to find that GDB is closing
-                        for i in gdb.inferiors():
-                               if len(i.threads())==0:
-                                   raise Exception()
-                except KeyboardInterrupt:
+                    out +=self.tel.read_until(b'\n',self.timeout_sec).decode("ascii")
+                    if len(out)>0 and out[-1]=="\n":
+                        print(f"telnet[{self.port}]:",out.strip("\n"))
+                        out=""
+                except gdb.error as e:
                     pass
-                except gdb.error:
-                    pass
-                except:
+                except Exception as e:
+                    print("e:",type(e),e.args,self.stop)
                     break#GDB is closing
+            self.stop=True
             self.tel.close()
-            self.tel=None
             print(f"telnet[{self.port}] closed")
+        async def shell(self,reader, writer):
+            out=""
+            while not self.stop:
+                try:
+                    outp=await asyncio.wait_for(reader.readline(),self.timeout_sec)
+                    out +=outp
+                    if len(out)>0 and out[-1]=="\n":
+                        print(f"telnet[{self.port}]:",out.strip("\n"))
+                        out=""
+                except KeyboardInterrupt as e:
+                    print("KbI",str(e))
+                    pass
+                except asyncio.TimeoutError as e:
+                    pass
+                except gdb.error as e:
+                    pass
+                except Exception as e:
+                    print("e:",type(e),e.args,self.stop)
+                    break#GDB is closing
+            self.stop=True
+            print(f"telnet[{self.port}] closed")
+        
+        async def __call__ (self,reader, writer):
+            await self.shell(reader, writer)
+        def main(self):
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            self.tel_main()
+            print("end loop")
+            return
+            while not self.stop:
+                    try:
+                        self.loop.run_until_complete(self.tel)
+                    except KeyboardInterrupt as e:
+                        print("KbI",str(e))
+                    except:
+                        break
+            print("end loop")
             return
         def kill(self):
             if self.tel!=None:
                 self.stop=True
                 print(f"closing telnet[{self.port}]")
                 self.p.join()
+                #self.loop.close()
             else:
                 print(f"telnet[{self.port}] is broken")
         def __del__(self):
@@ -102,12 +148,15 @@ class TelnetHandler:
             print(port,"is not open")
             print(TelnetHandler.unique_instance.open_telnet.keys())
     def __del__(self):
-        for port in TelnetHandler.unique_instance.open_telnet.keys():
+        TelnetHandler.unique_instance._close_all()
+    def _close_all(self):
+        for port in self.open_telnet.keys():
             TelnetHandler.close(port)
     def __call__(self,):
-        print("telHandler called")
-        for port in TelnetHandler.unique_instance.open_telnet.keys():
-            TelnetHandler.close(port)
+        self._close_all()
+    @staticmethod
+    def close_all():
+        TelnetHandler.unique_instance._close_all()
 
 telnetHandler=TelnetHandler()
 

@@ -57,6 +57,8 @@ class Label:
         return self.type==4
     def isZoneExit(self):
         return self.type==5
+    def isFunctionLabel(self):
+        return self.type==6
     def triggerZone(self):
         if self.isZoneEntry():
             Label._activeZone.add(self.name)

@@ -137,8 +137,11 @@ def flush(root,code,m,c):
 def step(root,code,m,c):
     thread=int(m.group(1))
     inst=int(m.group(2))
+    reason=""
+    if code>0:
+        reason=str(m.group(3))
     print("schedule trap on ", thread, "in", inst)
-    root.system.workload.triggerGDB(1,thread,"",inst)
+    root.system.workload.triggerGDB(1,thread,reason,inst)
 
 def fast(root,code,m,c):
     root.system.fast()
@@ -182,3 +185,7 @@ def mon_exec(root,code,m,c):
         exec(m.group(1),{"root":root,"system":root.system,"print":root.system.workload.sendToGdb})
     except BaseException as e:
         root.system.workload.sendToGdb(str(e))
+        
+def gdbReason(root,code,m,c):
+    r=root.system.workload.getGDBStopReason()
+    root.system.workload.sendToGdb(r)
