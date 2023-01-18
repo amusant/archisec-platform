@@ -26,6 +26,13 @@ def goFast():
     monitor("fast")
     pass
 
+class LeaveGem5WhenExit():
+    def __init__(self):
+        print("Exiting will close gem5....")
+        pass
+    def __del__(self):
+        monitor("exit:0")
+
 class BinIndpBP(gdb.Breakpoint):
     #Binary independent Breakpoint: the breakpoint contains the binary 
     #and is created with the address and not the sources lines

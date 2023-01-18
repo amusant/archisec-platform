@@ -166,9 +166,12 @@ int main(int argc, char *argv[])
 
 	if(DEMO_MODE){//DEMO function
 			printf("demo mode\n");
+			signal_attack1();
 			res = TEEC_InvokeCommand(&sess, TA_ACIPHER_CMD_DEMO_FUNC, &op, &eo);
-			if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_ERROR_SHORT_BUFFER)
+			if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_SUCCESS)
 				teec_err(res, eo, "TEEC_InvokeCommand(TA_ACIPHER_CMD_DEMO_FUNC)");
+			signal_attack2();
+			return 0;
 	}else{
 		open_keys(&sess);
 

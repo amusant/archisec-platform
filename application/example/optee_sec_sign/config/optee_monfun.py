@@ -140,7 +140,7 @@ def step(root,code,m,c):
     reason=""
     if code>0:
         reason=str(m.group(3))
-    print("schedule trap on ", thread, "in", inst)
+    print("c:",code,", schedule trap on ", thread, "in", inst,"with",reason)
     root.system.workload.triggerGDB(1,thread,reason,inst)
 
 def fast(root,code,m,c):

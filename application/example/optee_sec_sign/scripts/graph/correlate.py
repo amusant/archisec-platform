@@ -24,7 +24,8 @@ def ressample_sum(min_t,max_t,y_vec_dict):
     return x_vec,y_vec_dict_out
 
 SIZE_INCH=80
-
+HORIZON_FACTOR=10
+REVERSE_CURV_ZORDER=True
 
 def control_group(labels,points,horizon):
     lab_id=1
@@ -62,11 +63,21 @@ def none_labels_gen(point,count):
     
 def window_draw(all_p,no_control_group=False,path="res/"):
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
-    p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
-    p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]
+    s_p=sorted([p for p in all_p if p.isLabel()])
+    p_start=s_p[0]
+    p_end=s_p[-1]
+    
+    start_loop=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"]
+    end_loop=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"]
+    if len(start_loop)>0:
+        p_start=start_loop[0]
+    
+    if len(end_loop)>0:
+        p_end=end_loop[0]
+    
     temp_p=[p for p in all_p if p.t>p_start.t and p.t<p_end.t]
     print("average_period:",average_period)
-    HORIZON=average_period*5
+    HORIZON=average_period*HORIZON_FACTOR
     labels=[p for p in temp_p if p.isLabel()]
     points=[p for p in temp_p if p.isAddr()]
     labels=[l for l in labels if not l.isSpecial()]
@@ -95,21 +106,30 @@ def window_draw(all_p,no_control_group=False,path="res/"):
 
     i=0
     size_inch=20
+    
     for l in window.keys():
         print("label:",l)
         ax=axes[i] if fig_count>1 else axes
-        
+        max_y=0
+        min_y=float('inf')
+        z=0
+        z_inc=(-1)**(i+int(REVERSE_CURV_ZORDER))
         for k in sorted(window[l].keys()):
             print("keys:",k)
             x_vec=[p.x for p in window[l][k]]
             y_vec=[p.y for p in window[l][k]]
-            ax.plot(x_vec,y_vec,".",label=k)
-        ax.margins(0)
+            max_y=max(max(y_vec),max_y)
+            min_y=min(y_vec)
+            ax.plot(x_vec,y_vec,".",label=k,zorder=z)
+            z+=z_inc
+        
         ax.legend(loc='upper left')
         min_t=min(x_vec)
         max_t=max(x_vec)
         print(min_t,max_t)
         ax.set_xticks(np.linspace(min_t, max_t, size_inch))
+        ax.set_xlim([min_t,max_t])
+        ax.set_ylim([min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05])
         ax.set_title(l)
         i+=1
 

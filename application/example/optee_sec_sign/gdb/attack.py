@@ -22,6 +22,9 @@ ATTACK_THREAD=0
 LABEL_CSV="../../gdb/label.csv"
 ATTACK_BIN="../../bin/attack"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
+TEE_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
+TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
+
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 REPORT_TXT="report.txt"
 OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
@@ -46,18 +49,18 @@ def goFast():
 
 
 class LabelBp(BinIndpBP):
-    def __init__(self,label:Label,output_file,pmccntr_thread):
+    def __init__(self,label:Label,output_file,pmccntr_thread,victim_bin=VICTIM_BIN,sym_offset=0):
         self._label=label
         self._time_length=label.length
         self._output_file=output_file
         self._pmccntr_thread=pmccntr_thread
         self._additional_ctx=[]
         
-        super(LabelBp, self).__init__(label.pos,VICTIM_BIN)
+        super(LabelBp, self).__init__(label.pos,victim_bin,symbol_offset=sym_offset)
         self.enabled =True
     @staticmethod
-    def init_from_label(l:Label,output_file,pmccntr_thread):
-        point=LabelBp(l,output_file,pmccntr_thread)
+    def init_from_label(l:Label,output_file,pmccntr_thread,sym_offset):
+        point=LabelBp(l,output_file,pmccntr_thread,sym_offset=sym_offset)
         for i in l.info:
             point.register_additional_ctx(i)
         return point
@@ -103,17 +106,17 @@ class LabelBp(BinIndpBP):
         return BP_CONTINUE
     
 class InfoBp( BinIndpBP):
-    def __init__(self,pos,info_var):
+    def __init__(self,pos,info_var,victim_bin=VICTIM_BIN,sym_offset=0):
         self._info=info_var
-        super(InfoBp,self).__init__(pos,VICTIM_BIN)
+        super(InfoBp,self).__init__(pos,victim_bin,symbol_offset=sym_offset)
         self.enable=True
     def stop(self):
         self.changeBin()
         value=str(gdb.parse_and_eval(self._info))
         print(f"?:{self._info}:{value}")
     @staticmethod
-    def init_from_label(l:Label):
-        point=InfoBp(l.pos,l.name)
+    def init_from_label(l:Label,sym_offset):
+        point=InfoBp(l.pos,l.name,sym_offset)
         return point
 
 
@@ -164,15 +167,17 @@ class DynamicExtractBP(BinIndpBP):
         return BP_CONTINUE
         return BP_STOP
 class FirstBreakpoint (BinIndpBP):
-      def __init__(self,csv_file,output_file,*args,**kwargs):
+      def __init__(self,csv_file,output_file,*args,victim_bin=VICTIM_BIN,sym_offset=0,**kwargs):
           self.point_list=gen_label_list(csv_file)
           self.output_file=output_file
           self.attack_point=[]
           self.info_point=[]
+          self.symbol_offset=sym_offset
+          self.victim_bin=victim_bin
           for p in self.point_list:
              if p.isGlobalStart():
                 super(FirstBreakpoint,self).__init__(
-                    p.pos,VICTIM_BIN,*args,**kwargs)
+                    p.pos,victim_bin,symbol_offset=sym_offset,*args,**kwargs)
                 break
           else:
               exit(1)
@@ -182,12 +187,11 @@ class FirstBreakpoint (BinIndpBP):
         with open(self.output_file, "w+") as f:
             f.write(f"{str(datetime.datetime.now())}\n")
         print("auto attack process")
-        #NextIBP.init(NEXTI_ADDRESS)
         for l in self.point_list:
             if l.isLabel() or l.isSpecial() or l.isZone():
-                self.attack_point.append(LabelBp.init_from_label(l,self.output_file,ATTACK_THREAD))
+                self.attack_point.append(LabelBp(l,self.output_file,ATTACK_THREAD,self.victim_bin,self.symbol_offset))
             if l.isInfo():
-                self.info_point.append(InfoBp.init_from_label(l))
+                self.info_point.append(InfoBp(l,self.victim_bin,self.symbol_offset))
                 
         print("main addr:",self._addr)
         #self.dynamic_extract=DynamicExtractBP("dynamic.log")
@@ -204,27 +208,43 @@ class FirstBreakpoint (BinIndpBP):
               b.enabled=False
         
 
-def print_pp_Result(value,j,file):
-    file.write(f'[{j}]{int(value["victim_addr"]):x}:[{str(value["start"])},{str(value["end"])}]>m={str(value["max"])},av={str(value["average"])},sec={str(value["sec_max"])};\n')
-def output_pp():
-    gdb.execute("delete breakpoints")
-    gdb.execute("set logging off")
-    gdb.execute("symbol-file")
-    gdb.execute("symbol-file "+ATTACK_BIN)
-    last_i=gdb.parse_and_eval("last_i")
-    last_i=int(str(last_i))
-    print("extracting cache sample:",last_i)
-    tab=gdb.parse_and_eval("array._M_elems")
-    with open("cache_timing","w") as file:
-        for i in range(0,last_i):
-            print(i,"/",last_i,end='\033[K\r')
-            v=gdb.parse_and_eval("*reinterpret_cast<PpSynResult_S*>(&array._M_elems["+str(i)+"].set_alloc[0])")
-            #v=tab[i]["set_alloc"][0].address.reinterpret_cast()
-            if v["victim_addr"]=="0":
-                print("error @",i)
-            file.write(f'[{i}]{int(v["victim_addr"]):x}:[{str(v["start"])},{str(v["end"])}]>m={str(v["max"])},av={str(v["average"])},sec={str(v["sec_max"])};\n')
-    print("\n",end='')
-    gdb.execute("monitor exit:0;")
+class TAEntryBreakpoint(BinIndpBP):
+    def __init__(self,args):
+          super(TAEntryBreakpoint,self).__init__("thread_enter_user_mode",TEE_BIN)
+          self.enabled = True
+          self.args=args
+    def compute_ta_offset(self):
+        entry_func=int(gdb.parse_and_eval("utc->uctx.entry_func"))
+        entry_ta=0
+        with open(TA_BIN.replace(".elf",".map")) as f:
+            for l in f.readlines():
+                m=re.match(".+ (0x[a-f\d]+) +__ta_entry",l)
+                if m:
+                    entry_ta=int(m.group(1),16)
+        self._ta_offset=entry_func-entry_ta         
+    def stop(self):
+        self.changeBin()
+        try:
+            thread=gdb.selected_thread().num-1
+            frame= gdb.selected_frame()
+            print("TA_init_fun:",frame.older().function().name,"th=",thread)
+            if(frame.older().function().name != "user_ta_enter"):
+                return BP_CONTINUE
+            frame.older().select()
+            print("entry_func:",gdb.parse_and_eval("utc->uctx.entry_func"))
+            self.enabled=False
+        except:
+            self.enabled=True
+            return BP_CONTINUE
+        self.compute_ta_offset()
+        return self.main(self.args)
+    #*************************************************
+    #MAIN
+    def main(self,args):
+            #instancing firt and last break point
+        setup_vicBP(self,self.args,self._ta_offset)
+        return BP_CONTINUE
+
 class EndBreakpoint (BinIndpBP):
     def __init__(self,spec,firstBP:FirstBreakpoint,*args,**kwargs):
         self.firstBP=firstBP
@@ -240,6 +260,7 @@ class EndBreakpoint (BinIndpBP):
 
 class SetupBreakpoint (BinIndpBP):  
     def __init__(self,spec):
+        self.victim_bin=VICTIM_BIN
         with open(REPORT_TXT,"r") as f:
             for l in f.readlines():
                 m=re.search("victim on thread (.+)",l)
@@ -251,7 +272,13 @@ class SetupBreakpoint (BinIndpBP):
                 m=re.search("top_victims=(.+)",l)
                 if m:
                     self.attack_arg=" ".join(re.sub("\'|\[|\]| ","",str(m.group(1))).split(','))
-                    
+                m=re.search("^victim_args='(.+)'$",l)
+                if m:
+                    self.victim_arg=m.group(1)
+                m=re.search("^VICTIM_BIN=(.+)$",l)
+                if m:
+                    self.victim_bin=m.group(1)
+                
         super(SetupBreakpoint,self).__init__(spec,"")
         
     def stop(self):
@@ -261,16 +288,21 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("attack_th",self.attack_th)
         m5setenv("victim_th",self.victim_th)
         m5setenv("attack_args",self.attack_arg)
-        m5setenv("victim_args",'1024 "test-message"')
+        m5setenv("victim_args",self.victim_arg)
         #shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
-        self.first=FirstBreakpoint(LABEL_CSV,"attack_gdb.log") 
         self.attack_bp=FirsAttackBreakpoint("attack_loop")
-        self.end=EndBreakpoint("output_function",self.first) 
+        if self.victim_bin==TA_BIN:
+            self.bootstrapBP=TAEntryBreakpoint(self.victim_bin)
+        else:
+            setup_vicBP(self,self.victim_bin,0)
         monitor("flush")
         #goFast()
         return BP_CONTINUE
 
-        
+def setup_vicBP(self,victim_bin,offset=0):
+    self.first=FirstBreakpoint(LABEL_CSV,"attack_gdb.log",victim_bin=victim_bin,sym_offset=offset) 
+    #EndBreakpoint is in attack
+    self.end=EndBreakpoint("output_function",self.first)
 
 
 #gdb.events.stop.connect(event_handler)

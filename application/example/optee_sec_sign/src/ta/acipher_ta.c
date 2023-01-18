@@ -330,7 +330,7 @@ TEE_Result TA_InvokeCommandEntryPoint(void *session, uint32_t cmd,
 	case TA_ACIPHER_CMD_LOAD_KEY:
 	return cmd_load_key(session, param_types, params);
 	case TA_ACIPHER_CMD_DEMO_FUNC:
-	return cmd_demo_func(session, param_types, params);
+		return cmd_demo_func(session, param_types, params);
 	default:
 		EMSG("Command ID %#" PRIx32 " is not supported", cmd);
 		return TEE_ERROR_NOT_SUPPORTED;

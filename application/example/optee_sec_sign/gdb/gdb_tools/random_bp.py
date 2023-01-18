@@ -1,13 +1,14 @@
+
 import gdb
 from tools import *
-
+import sys,traceback
 
 class StepBpHandler:
     def __init__(self):
         self.queue={}
         self.register_handler()
     def getReason(self):
-        monitor("getGdbReason",to_string=True)
+        return monitor("getGdbReason",to_string=True)
     def thread_count(self):
         return len(gdb.selected_inferior().threads())
     def step_message(self,thread,inst_count,reason):
@@ -20,26 +21,28 @@ class StepBpHandler:
         return True
     def hup_handler(self):
         id=self.getReason()
-        if not id in self.queue:
-            return True #continue
+        if not id in self.queue.keys():
+            print ("unkown StepBp id:",id)
+            return False #continue
         bp=self.queue[id]
+        bp.__scheduled=False
         del self.queue[id]
-        if not bp.isEnabled():
-            return True #continue
+        if not bp.__enabled:
+            return False#continue
         r=bp.stop()
-        if bp.isEnabled():
+        if bp.__enabled and not bp.__scheduled:
             self.schedule(bp)
         return r
     
     def updateTick(self):
         t=tick()
-        if self.curr_tick!=t:
+        if not hasattr(self,"curr_tick") or self.curr_tick!=t:
             self.curr_tick=t
             self.bp_on_curr_tick=0
     def genNewBpName(self):
         self.updateTick()
         self.bp_on_curr_tick+=1
-        return f"{self.curr_tick}:{self.bp_on_curr_tick}"
+        return f"step:{self.curr_tick}_{self.bp_on_curr_tick}"
     def schedule(self,bp):
         if(not self.BP_check(bp)):
             print("BP check failed",bp.__thread,bp.__step)
@@ -50,7 +53,8 @@ class StepBpHandler:
         self.schedule_next(id)
     def schedule_next(self,id):
         bp=self.queue[id]
-        self.step_message(bp.__thread,id.__step,id)
+        bp.__scheduled=True
+        self.step_message(bp.__thread,bp.__step,id)
     def deschedule(self,bp):
         if hasattr(bp,"__id"):
             id=bp.__id
@@ -63,27 +67,38 @@ class StepBpHandler:
                 if hasattr(event,"stop_signal"):
                     print(type(event),event,event.stop_signal)
                     if event.stop_signal == "SIGHUP": #HUP
-                        if self.hup_handler():
+                        if not self.hup_handler():
                             gdb.post_event(Executor("c"))
+                        else:
+                            print("SIGHUP:stopped")
                 else:
                     print(type(event),event)
             except Exception as e:
                 print(e)
+                traceback.print_exc(file=sys.stdout)
+        print("registering StepBpHandler")
         gdb.events.stop.connect(stop_handler)
 
 class StepBp:
-    MASTER_HANDLER=StepBpHandler()
-    def __init__(self,step,thread,enabled):
+    def _init_master_handler(self):
+        if not hasattr(StepBp,"MASTER_HANDLER"):
+            StepBp.MASTER_HANDLER=StepBpHandler()
+    def __init__(self,step=-1,thread=-1,enabled=False):
         self.__step = step
         self.__thread = thread
-        if enabled:
-            self.__enable()
-    def __enable(self):
-        StepBp.MASTER_HANDLER.schedule(self)
-        self.__enabled=True
-    def __disable(self):
-        StepBp.MASTER_HANDLER.deschedule(self)
         self.__enabled=False
+        self.__scheduled=False
+        if enabled:
+            self._enable()
+    def _enable(self):
+        self.__enabled=True
+        self._init_master_handler()
+        StepBp.MASTER_HANDLER.schedule(self)
+    def _disable(self):
+        self.__enabled=False
+        self._init_master_handler()
+        StepBp.MASTER_HANDLER.deschedule(self)
+        
     def isEnabled(self):
         return self.__enabled
     def sched_id(self):
@@ -91,37 +106,37 @@ class StepBp:
             return self.__id
         else:
             return None
-    def setattr(self,name,value):
+    def __setattr__(self,name,value):
         if name == "enabled":
             if value:
-                self.__enable()
+                self._enable()
             else:
-                self.__disable()
+                self._disable()
         elif name =="thread":
                 self.__thread=value
-                if self.isEnabled():
-                    self.__disable()
-                    self.__enable()
+                if self.__enabled:
+                    self._disable()
+                    self._enable()
         elif name =="step":
                 self.__step=value
-                if self.isEnabled():
-                    self.__disable()
-                    self.__enable()
+                if self.__enabled:
+                    self._disable()
+                    self._enable()
         else: 
-            setattr(self,name,value)
-    def getattr(self,name):
-        if name == "enabled":
+            super(StepBp, self).__setattr__(name,value)
+    def __getattr__(self,name):
+        if name == "enabled"or name=="_StepBpHandler__enabled":
               return self.__enabled
-        elif name =="thread":
+        elif name =="thread" or name=="_StepBpHandler__thread":
             return self.__thread
-        elif name =="step":
+        elif name =="step" or name=="_StepBpHandler__step":
             return self.__step
         else:
-            return getattr(self,name)
+            raise AttributeError("StepBp don't have " + name + " attribute")
     def stop(self):
-        return False #stop
+        return False #continue
     def __del__(self):
-        if self.isEnabled():
+        if self.__enabled:
             self.__disable()
 
 
@@ -134,4 +149,5 @@ class ExampleBp(StepBp):
     def stop(self):
         print("Example BP")
         self.enabled=False#disabling
-        return True#Continue
+        return False#Continue
+    

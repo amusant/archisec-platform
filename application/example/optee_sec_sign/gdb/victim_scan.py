@@ -7,6 +7,8 @@ sys.path.append("../../scripts/leak/")
 from generate_core import generate,VictimAddr,gen_file,nullified_gen_file
 import my_commands
 from tools import*
+from gdb_mem import *
+from random_bp import StepBp
 import sys
 import random
 import datetime
@@ -15,7 +17,9 @@ import shutil
 import re
 from vscan import DynamicVScan
 from label import Label,gen_label_list,get_GlobalStart
-
+NONE_RAND_MIN=80000
+NONE_RAND_MAX=800000
+DELAY_BP=256
 M5OUT_DIR=""
 
 TEE_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
@@ -32,8 +36,6 @@ VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 LABEL_CSV="../../gdb/label.csv"
 
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
-def my_addr_printer(addr):
-    return addr + ":" + gdb.execute("info symbol "+addr,to_string=True).strip("\n")
 
 
 first=None
@@ -43,24 +45,15 @@ scan.set_addr_printer(my_addr_printer)
 gdb.execute("set pagination off")
 
 
+def PRINT(message):
+    stars=['*']*os.get_terminal_size().columns
+    s=(len(stars)-len(message))//2
+    e=s+len(message)
+    print(''.join(stars))
+    print(''.join(stars[0:s])+message.upper()+''.join(stars[e:]))
+    print(''.join(stars))
 
 
-def dump_cache():
-    """dump cache
-
-    Args:
-        cache entry example:
-            Addr: 0x80f80080, Block: state: 6 (E) writable: 1 readable: 1 dirty: 0 prefetched: 0 | tag: 0x80f8 secure: 0 valid: 1 | set: 0x2 way: 0x1
-    """
-    out=gdb.execute("monitor dumpCacheRaw:0,l2",to_string=True)
-    time=gdb.execute("monitor tick",to_string=True)
-    
-    blocks=[]
-    for l in out.split("\n"):
-            m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*) way: (0x[a-f|\d]*)",l)
-            if m:
-                blocks.append((m.group(1),m.group(2),m.group(3)))
-    return blocks
     
 
         
@@ -105,51 +98,54 @@ class VsLabelBp(BinIndpBP):
         if self.time_length>0:
             self.last_tick=tic
         return False 
-    
+    class DelayedLabel(StepBp):
+        def __init__(self,delay,Bp):
+            self.Bp=Bp
+            th=gdb.selected_thread().num-1
+            super(VsLabelBp.DelayedLabel,self).__init__(delay,th,True)
+        def stop(self):
+            self.enabled=False
+            return self.Bp.main()
     def zone_stop(self):
         self._label.triggerZone()
         return False
-    def stop(self):
+    def main(self):
         self.changeBin()
         currtick=tick()
         if self._label.isZone():
             return self.zone_stop()
         return self.label_stop(currtick)
+    def stop(self):
+        if DELAY_BP>0:
+            self.delayBP=VsLabelBp.DelayedLabel(DELAY_BP,self)
+            return BP_CONTINUE
+        else:
+            return self.main()
+        
      
 
-   
-class NoneBPStep:
-    def __init__(self,rand_min,rand_max):
+
+class NoneBPStep(StepBp):
+    def __init__(self,thread,rand_min,rand_max):
+        super(NoneBPStep,self).__init__()
+        self.thread = thread
         scan.register_name("None")
         self._label="None"
         self.rand_min=rand_min
         self.rand_max=rand_max
-        self.register_handler()
+        self.enabled=False
+    def gen_step(self):
+        self.step = random.randint(self.rand_min,self.rand_max)
     def schedule_next(self):
-        i=random.randint(self.rand_min,self.rand_max)
-        th=gdb.selected_thread().num-1
-        monitor(f"step:{th},{i}")
-    def hup_handler(self):
+        self.gen_step()
+        self.enabled=True
+    def stop(self):
+        self.enabled=False#disabling
         blocks=dump_cache()
         scan.add_cache_block_dump(self._label,blocks)
         scan.print_top_score()
-        #monitor("flush")
         self.schedule_next()
-    def register_handler(self):
-        def stop_handler(event):
-            try:
-                if hasattr(event,"stop_signal"):
-                    print(type(event),event,event.stop_signal)
-                    if event.stop_signal == "SIGHUP": #HUP
-                        self.hup_handler()
-                        gdb.post_event(Executor("c"))
-                else:
-                    print(type(event),event)
-            except Exception as e:
-                print(e)
-
-        gdb.events.stop.connect(stop_handler)
-
+        return False #Continue
 
 
 class FirstBreakpoint (BinIndpBP):
@@ -163,9 +159,8 @@ class FirstBreakpoint (BinIndpBP):
               exit(1)
       def main(self):
         self.changeBin()
-        print("***********************************************************************")
-        print("********************************STARTING*******************************")
-        print("***********************************************************************")
+        self.victim_th=gdb.selected_thread().num-1
+        PRINT("STARTING")
         gdb.execute("monitor slow")
         #v=gdb.execute("continue",to_string=True)
         #print(type(v),v)
@@ -174,7 +169,7 @@ class FirstBreakpoint (BinIndpBP):
             if p.isLabel() or p.isZone():
                 self.breakpoints.append(VsLabelBp.init_from_label(p,self._symbol_offset))
         #None Breakpoint
-        self.none_bp=NoneBPStep(80000,800000)
+        self.none_bp=NoneBPStep(self.victim_th,NONE_RAND_MIN,NONE_RAND_MAX)
         self.none_bp.schedule_next()
         self.enabled=False
         with open("about","w+") as f:
@@ -201,19 +196,6 @@ class FirstBreakpoint (BinIndpBP):
       def stop (self):
         return self.main()
 
-def generateReport():
-    report_file="report.txt"
-    about=open("about","r")
-    uart3=open("system.realview.uart3.device","r")
-    about_txt=about.read()
-    terminal_txt=uart3.read()
-    addons="\n"+about_txt+"\n"+terminal_txt
-    i=1
-    while(os.path.exists(report_file)):
-        report_file=f"report{i}.txt"
-        i+=1
-    scan.save_report(report_file,addons,"label.csv")
-    print("save report:",report_file)
 class EndBreakpoint (BinIndpBP):
     def __init__(self,point_list,*args,**kwargs):
           self.point_list = point_list
@@ -224,9 +206,8 @@ class EndBreakpoint (BinIndpBP):
           else:
               exit(1)
     def stop (self):
-        print("***********************************************************************")
-        print("********************************FINISHED*******************************")
-        print("***********************************************************************")
+        PRINT("FINISHED")
+        self.m5end=LeaveGem5WhenExit()
         header=scan.print_top_score()
         with  open("system.realview.uart3.device","r") as uart3:
             print(uart3.read())
@@ -251,20 +232,18 @@ class TAEntryBreakpoint(BinIndpBP):
         try:
             thread=gdb.selected_thread().num-1
             frame= gdb.selected_frame()
-            print("current thread:",thread)
-            print(frame.older().function().name)
+            print("TA_init_fun:",frame.older().function().name,"th=",thread)
             if(frame.older().function().name != "user_ta_enter"):
                 return BP_CONTINUE
             frame.older().select()
-            print("entry_func:",gdb.parse_and_eval("utc->uctx.entry_func"))
+            print("entry_func:",hex(gdb.parse_and_eval("utc->uctx.entry_func")))
             self.enabled=False
         except:
             self.enabled=True
             return BP_CONTINUE
         self.compute_ta_offset()
         #instancing firt and last break point
-        self.firstBP=FirstBreakpoint(self._point_list,symbol_offset=self._ta_offset)
-        self.endBP=EndBreakpoint(self._point_list,symbol_offset=self._ta_offset)
+        setup_BP(self,self._point_list,self._ta_offset)
         return BP_CONTINUE
     def compute_ta_offset(self):
         entry_func=int(gdb.parse_and_eval("utc->uctx.entry_func"))
@@ -279,6 +258,10 @@ class TAEntryBreakpoint(BinIndpBP):
     def stop(self):
         self.changeBin()
         return self.main()
+    
+
+
+
 class SetupBreakpoint (gdb.Breakpoint):  
     def __init__(self,spec,attack_th=1,victim_th=2,victims=[]):
         self._addr=str(gdb.decode_line(spec)[1][0].pc)
@@ -308,23 +291,43 @@ class SetupBreakpoint (gdb.Breakpoint):
         if self._victim_is_ta:
             self.bootstrapBP=TAEntryBreakpoint(self.point_list)
         else:
-            self.first=FirstBreakpoint(self.point_list)
-            self.end=EndBreakpoint(self.point_list)
+            setup_BP(self,self.point_list)
         self.enabled=False
         monitor("flush")
         #goFast()
         return False #continue
 
-
+#function that setup tyhe first and the last BP (BP around the victim function)
+def setup_BP(self,point_list,offset=0):
+    self.firstBP=FirstBreakpoint(point_list,symbol_offset=offset)
+    self.endBP=EndBreakpoint(point_list,symbol_offset=offset)
 
     
-#gdb.events.stop.connect(stop_handler)
+
+def generateReport():
+    report_file="report.txt"
+    about=open("about","r")
+    uart3=open("system.realview.uart3.device","r")
+    about_txt=about.read()
+    terminal_txt=uart3.read()
+    addons=""
+    addons+="\n"+about_txt+"\n"
+    addons+=terminal_txt+"\n"
+    addons+=f"VICTIM_BIN={VICTIM_BIN}\n"
+    
+    i=1
+    while(os.path.exists(report_file)):
+        report_file=f"report{i}.txt"
+        i+=1
+    #renaming the last report file
+    if os.path.exists("report.txt"):
+        shutil.move("report.txt",report_file)
+    
+    scan.save_report("report.txt",addons,"label.csv")
+    print("save report:","report.txt")
+    
 
 
-
-#none_bp=NoneBPStep(10,20)
-#none_bp.schedule_next()
-#first.main()
 gdb.execute("set pagination off")
 gdb.execute("set max-value-size unlimited")
 
@@ -336,6 +339,9 @@ os.chdir(M5OUT_DIR)
 print("victim_scan.py:",os.getcwd())
 print("gem5:",M5OUT_DIR)
 my_commands.TelnetHandler.open("system.terminal")
+
+
+#*****************auto configure script***********************
 print("Auto configure")
 th_count=len(gdb.selected_inferior().threads())
 victims=[]
@@ -351,8 +357,9 @@ try:
         print("copying label.csv locally...")
         shutil.copy(LABEL_CSV,"label.csv")
         LABEL_CSV="label.csv"   
-except KeyboardInterrupt:
-    print("entering demo mode")
+except:
+    print('')
+    PRINT("entering demo mode")
     demo=True
     VICTIM_BIN=TA_BIN
     LABEL_CSV="label.csv"#enforcing local
@@ -388,13 +395,36 @@ while t=="" or (attack_th==victim_th and not disable_attack):
                     t=""
     victim_th=int(t)
 
+try:
+    t=""
+    while True:
+        t=input("NONE_RAND_MIN?[int]")
+        if t.isnumeric():
+            if int(t)>0:
+                break
+    rand_min=int(t)
+    t=""
+    while True:
+        t=input("NONE_RAND_MAX?[int]")
+        if t.isnumeric():
+            if int(t)>rand_min:
+                break
+    rand_max=int(t)
+    NONE_RAND_MIN=rand_min
+    NONE_RAND_MAX=rand_max
+except:
+    print("skipping")
+print("RandomBP:",NONE_RAND_MIN,NONE_RAND_MAX)
+
+#Auto setting attack thread if they are a conflict
 while(attack_th==victim_th):
     attack_th+=1
     if(attack_th>=th_count):
         attack_th=0
+        
+
 setupBp=SetupBreakpoint("*0xffff800010001c04",attack_th,victim_th,victims)
 if disable_attack:
-    
     setupBp._m5env["disable_attack"]="true"
 if demo:
     setupBp._m5env["victim_args"]="-demo message-test"

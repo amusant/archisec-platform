@@ -47,7 +47,7 @@ GDB_MONITOR_FUNC=[
     ("^exit:(\w+)",0,gdbexit),
     ("^restore:(\w+)",0,restore),
     ("^flush",0,flush),
-    ("^step:(\w+),(\w+)",0,step),
+    ("^step:(\w+),(\w+)$",0,step),
     ("^step:(\w+),(\w+),(.+)",1,step),#thread,inst_count,reason
     ("^getGdbReason",1,gdbReason),
     ("^fast",0,fast),
@@ -70,7 +70,7 @@ def handle_GBD_MONITOR(message,root,args):
         for f in GDB_MONITOR_FUNC:
             m=re.search(f[0],c)
             if m:
-                return f[-1](root,f[0],m,c)
+                return f[-1](root,f[1],m,c)
         else:
             print("unknow monitor cmd:",c)
             return False

@@ -7,41 +7,79 @@
 #include "m5_tools.h"
 #include <mbedtls/pk.h>
 
-#define BIG_N 1024
+#define BIG_N_B (64)
+#define BIG_N BIG_N_B/(sizeof(size_t)*8)
 struct big_int_S
 {size_t l[BIG_N];};
 
 typedef struct big_int_S big_int_t;
+void add(big_int_t* A, big_int_t* B,big_int_t* S);
+int bit(big_int_t* A,size_t b);
 
-void add(big_int_t* A, big_int_t* B,big_int_t* S){
-	for(int i=0;i<BIG_N;i++){
-		S->l[i]=A->l[i]+B->l[i];
-	}
-}
-int bit(big_int_t* A,size_t b){
-	return (A->l[b/sizeof(size_t)]&(1ull<<(b%sizeof(size_t))))?0x1:0;
-}
-void crypto_f(big_int_t* A, big_int_t* B,big_int_t* E){
-		for(size_t i=0;i<BIG_N*sizeof(size_t);i++){
-			if(bit(E,i))
+
+void crypto_f(big_int_t* A, big_int_t* B,big_int_t* E,big_int_t* S,big_int_t* S2){
+		memcpy(S,A,sizeof(big_int_t));
+		memcpy(S2,A,sizeof(big_int_t));
+		big_int_t* X=S;
+		for(size_t i=0;i<BIG_N_B;i++){
+			if(bit(E,i)){
+				asm("bit_1:");
 				add(A,B,A);
+			}
 			add(B,B,B);
 	}
 }
 
+void add(big_int_t* A, big_int_t* B,big_int_t* S){
+	size_t carry = 0;
+	for(int i=0;i<BIG_N;i++){
+		S->l[i]=A->l[i]+B->l[i]+carry;
+		if(S->l[i]<A->l[i] || S->l[i]<B->l[i] || 
+			A->l[i]==(-1ull) || B->l[i]==(-1ull)){
+			carry=1;
+		}else{
+			carry==0;
+		}
+	}
+	for(int i=0;i<10000;i++){asm("nop");}
+}
+void rand_big(big_int_t* A){
+	for(int i=0;i<BIG_N;i++){
+		TEE_GenerateRandom(&A->l[i],sizeof(size_t));
+	}
+}
+int bit(big_int_t* A,size_t b){
+	return (A->l[b/(sizeof(size_t)*8)]&(1ull<<(b%(sizeof(size_t)*8))))?0x1:0;
+}
+
+void init(big_int_t* A, big_int_t* B,big_int_t* E){
+	DMSG("init");
+	rand_big(A);rand_big(E);rand_big(B);
+	return ;
+}
+void result(big_int_t* A, big_int_t* B,big_int_t* E){
+	DMSG("result");
+	return ;
+}
 
 TEE_Result cmd_demo_func(void *state, uint32_t pt,
 			  TEE_Param params[TEE_NUM_PARAMS])
 {
-	big_int_t A;
-	memset(&A,0,sizeof(big_int_t));
-	big_int_t B;
-	big_int_t E;
+	
+	big_int_t* A=TEE_Malloc(sizeof(big_int_t),0);
+	big_int_t* B=TEE_Malloc(sizeof(big_int_t),0);
+	big_int_t* E=TEE_Malloc(sizeof(big_int_t),0);
+	big_int_t* S=TEE_Malloc(sizeof(big_int_t),0);
+	big_int_t* S2=TEE_Malloc(sizeof(big_int_t),0);
 	TEE_Result res=TEE_SUCCESS;
     DMSG("demo func");
 
-	crypto_f(&A,&B,&E);
+	init(A,B,E);
+
+
+	crypto_f(A,B,E,S,S2);
+
+	result(A,B,E);
 
 	return res;
-
 }

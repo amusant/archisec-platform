@@ -33,7 +33,7 @@ set > /dev/ttyAMA3
 if [ "$disable_attack" != true ] ; then
     #ensure consitent result for the attack
     echo "launching attack on /dev/ttyAMA2"
-    echo /mnt/attack "$attack_arg"
+    echo /mnt/attack "$attack_args"
     /mnt/attack $attack_args > /dev/ttyAMA2 &
     sleep 0
     echo  pidof attack \| xargs taskset -p $((1<<$attack_th))

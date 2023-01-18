@@ -197,8 +197,9 @@ class DynamicVScan:
         
         print("Noise (None):")
         self.sort_hit_count("None")
+        l=list(self.hit_count["None"].keys())
         for s in l[0:m]:
-            self.sort_addr_for_set("None",s[0])
+            self.sort_addr_for_set("None",s)
         noisy_set=list(self.hit_count["None"].items())[0:m]
         least_noisy_set=list(self.hit_count["None"].items())[-m:]
         print("noisy sets:",noisy_set)
