@@ -23,7 +23,8 @@ def ressample_sum(min_t,max_t,y_vec_dict):
             y_vec_dict_out[k][p.t-min_t]+=p.y
     return x_vec,y_vec_dict_out
 
-SIZE_INCH=80
+LENGTH_INCH=80
+HEIGHT_INCH=5
 HORIZON_FACTOR=10
 REVERSE_CURV_ZORDER=True
 
@@ -100,12 +101,11 @@ def window_draw(all_p,no_control_group=False,path="res/"):
                 window[l.name()][p.name()].append(new_p)
     fig_count=len(window.keys())
     
-    fig1,axes=plt.subplots(fig_count,1)
+    fig1,axes=plt.subplots(1,fig_count, layout="constrained")
     
     #sorting point by address
 
     i=0
-    size_inch=20
     
     for l in window.keys():
         print("label:",l)
@@ -127,14 +127,16 @@ def window_draw(all_p,no_control_group=False,path="res/"):
         min_t=min(x_vec)
         max_t=max(x_vec)
         print(min_t,max_t)
-        ax.set_xticks(np.linspace(min_t, max_t, size_inch))
+        ax.set_xticks(np.linspace(min_t, max_t, LENGTH_INCH//2))
         ax.set_xlim([min_t,max_t])
         ax.set_ylim([min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05])
+        ax.set_xlabel("time relative to event")
+        ax.set_ylabel("cache timing (average over set)")
         ax.set_title(l)
         i+=1
 
     print("saving figure :"+path +"/cor_wnd.jpg")
-    fig1.set_size_inches(size_inch, 20, forward=False)
+    fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
     fig1.savefig(path+"/cor_wnd.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
@@ -143,7 +145,7 @@ def window_draw(all_p,no_control_group=False,path="res/"):
 def render_window(window,name,size_inch):
     fig_count=len(window.keys())
     
-    fig1,axes=plt.subplots(fig_count,1)
+    fig1,axes=plt.subplots(fig_count,1,layout="constrained")
     
     #sorting point by address
 
@@ -267,7 +269,7 @@ def draw_lab(label_cor,path):
         i+=1
 
     print("saving figure : "+path+"/correl.jpg")
-    fig1.set_size_inches(size_inch, 20, forward=False)
+    fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
     fig1.savefig(path+"/correl.jpg",dpi=800,bbox_inches='tight',pad_inches=0)

@@ -118,7 +118,7 @@ class DataPoint(Point):
             t=int(match.group(3))
             ma=int(match.group(5))
             av=int(match.group(6))
-            if av>500:
+            if av>1000:
                     return False
             return DataPoint(None,addr,i,t,ma,av,0)
         return False

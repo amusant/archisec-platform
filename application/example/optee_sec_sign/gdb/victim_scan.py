@@ -7,8 +7,9 @@ sys.path.append("../../scripts/leak/")
 from generate_core import generate,VictimAddr,gen_file,nullified_gen_file
 import my_commands
 from tools import*
-from gdb_mem import *
+import gdb_mem 
 from random_bp import StepBp
+from binary_inv import *
 import sys
 import random
 import datetime
@@ -19,7 +20,7 @@ from vscan import DynamicVScan
 from label import Label,gen_label_list,get_GlobalStart
 NONE_RAND_MIN=80000
 NONE_RAND_MAX=800000
-DELAY_BP=256
+DELAY_BP=32
 M5OUT_DIR=""
 
 TEE_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
@@ -40,7 +41,7 @@ ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 
 first=None
 scan=DynamicVScan()
-scan.set_addr_printer(my_addr_printer)
+scan.set_addr_printer(gdb_mem.my_addr_printer)
 
 gdb.execute("set pagination off")
 
@@ -78,23 +79,53 @@ class VsLabelBp(BinIndpBP):
         return VsLabelBp(l,symbol_offset=symbol_offset)
     def name(self):
         return self._label.getName()
+    def pre_dump(self):
+        print("pre_dumping cache :",self.name())
+        self._dump_blocks=gdb_mem.dump_cache()
+    def dump_diff(self):
+        diff_block=[]
+        if hasattr(self,"_dump_blocks"):
+            blocks=gdb_mem.dump_cache()
+            for b in blocks:
+                if not b in self._dump_blocks:
+                    diff_block.append(b)
+            scan.add_cache_block_dump(self.name(),diff_block)
+    def dump_accumulate(self):
+        #avoid delay label influence
+        if hasattr(self,"_dump_blocks"):
+            blocks=gdb_mem.dump_cache()
+            for b in self._dump_blocks:
+                if not b in blocks:
+                    blocks.append(b)
+            scan.add_cache_block_dump(self.name(),blocks)
     def dump(self):
-        print("duming cache :",self.name())
-        blocks=dump_cache()
+        print("dumping cache :",self.name())
+        blocks=gdb_mem.dump_cache()
         scan.add_cache_block_dump(self.name(),blocks)
         for z in Label.zoneList():
             #zone don't conflict with other label
             scan.add_cache_block_dump(z,blocks,ignore_conflict=True)
-        
+    def pre_scope_label(self):
+        self.pre_dump()
+        self.lbfin=VsLabelBp.LabelFinishBreakpoint(self)
     def label_stop(self,tic):
         if self.time_length>0:
             if hasattr(self,'last_tick'):
                 if (tic-self.last_tick) <self.time_length:
                     return False
-        print(">>>point",self._label.getName(), "@",tic)  
-        self.dump()
-        monitor("flush")
-        scan.print_top_score(1)
+        print(">>>point",self.name(), "@",tic)
+        if self.name()=="None":#if None no dump
+            self.dump()
+        if self._label.isScopeLabel():
+            self.dump_diff()
+            monitor("flush")
+        elif DELAY_BP>0:#if delay use the good function
+            self.dump_diff()
+            monitor("flush")
+        else:
+            self.dump()
+            monitor("flush")
+        scan.print_top_score(3)
         if self.time_length>0:
             self.last_tick=tic
         return False 
@@ -106,17 +137,31 @@ class VsLabelBp(BinIndpBP):
         def stop(self):
             self.enabled=False
             return self.Bp.main()
+    class LabelFinishBreakpoint (gdb.FinishBreakpoint):
+        def __init__(self, label_bp):
+            self.label_bp=label_bp
+            self.label_frame=gdb.selected_frame()
+            self.abnormal=False
+            super(VsLabelBp.LabelFinishBreakpoint,self).__init__(self.label_frame)
+        def stop (self):
+            return self.label_bp.main()
+        def out_of_scope (self):
+            self.abnormal=True
+            return self.label_bp.main()
     def zone_stop(self):
         self._label.triggerZone()
         return False
     def main(self):
         self.changeBin()
         currtick=tick()
-        if self._label.isZone():
+        if self._label.isZone() and self.name()!="None":
             return self.zone_stop()
         return self.label_stop(currtick)
     def stop(self):
-        if DELAY_BP>0:
+        if self._label.isScopeLabel():
+            self.pre_scope_label()
+        elif DELAY_BP>0 and self.name()!="None":
+            self.pre_dump()
             self.delayBP=VsLabelBp.DelayedLabel(DELAY_BP,self)
             return BP_CONTINUE
         else:
@@ -141,7 +186,7 @@ class NoneBPStep(StepBp):
         self.enabled=True
     def stop(self):
         self.enabled=False#disabling
-        blocks=dump_cache()
+        blocks=gdb_mem.dump_cache()
         scan.add_cache_block_dump(self._label,blocks)
         scan.print_top_score()
         self.schedule_next()
@@ -169,8 +214,9 @@ class FirstBreakpoint (BinIndpBP):
             if p.isLabel() or p.isZone():
                 self.breakpoints.append(VsLabelBp.init_from_label(p,self._symbol_offset))
         #None Breakpoint
-        self.none_bp=NoneBPStep(self.victim_th,NONE_RAND_MIN,NONE_RAND_MAX)
-        self.none_bp.schedule_next()
+        if NONE_RAND_MAX!=0 and NONE_RAND_MIN!=0:
+            self.none_bp=NoneBPStep(self.victim_th,NONE_RAND_MIN,NONE_RAND_MAX)
+            self.none_bp.schedule_next()
         self.enabled=False
         with open("about","w+") as f:
             f.write(f"date:{datetime.datetime.now()}\n")
@@ -314,7 +360,9 @@ def generateReport():
     addons+="\n"+about_txt+"\n"
     addons+=terminal_txt+"\n"
     addons+=f"VICTIM_BIN={VICTIM_BIN}\n"
-    
+    for g in globals().items():
+        if type(g[1])!=type(gdb) and str(g[1])[0]!="<":
+            addons+=f"{g[0]} : {g[1]}\n"
     i=1
     while(os.path.exists(report_file)):
         report_file=f"report{i}.txt"
@@ -356,11 +404,13 @@ try:
     if t == "x":
         print("copying label.csv locally...")
         shutil.copy(LABEL_CSV,"label.csv")
-        LABEL_CSV="label.csv"   
+    LABEL_CSV="label.csv"   
 except:
     print('')
     PRINT("entering demo mode")
     demo=True
+    NONE_RAND_MIN=0#disable random point
+    NONE_RAND_MAX=0
     VICTIM_BIN=TA_BIN
     LABEL_CSV="label.csv"#enforcing local
 
@@ -400,14 +450,14 @@ try:
     while True:
         t=input("NONE_RAND_MIN?[int]")
         if t.isnumeric():
-            if int(t)>0:
+            if int(t)>=0:
                 break
     rand_min=int(t)
     t=""
     while True:
         t=input("NONE_RAND_MAX?[int]")
         if t.isnumeric():
-            if int(t)>rand_min:
+            if int(t)>=rand_min:
                 break
     rand_max=int(t)
     NONE_RAND_MIN=rand_min
@@ -416,13 +466,25 @@ except:
     print("skipping")
 print("RandomBP:",NONE_RAND_MIN,NONE_RAND_MAX)
 
+try:
+    t=""
+    while True:
+        t=input("DELAY_BP?[int]")
+        if t.isnumeric():
+            break
+    delay=int(t)
+    DELAY_BP=delay
+except:
+    print("skipping")
+print("DELAY_BP:",DELAY_BP)
 #Auto setting attack thread if they are a conflict
 while(attack_th==victim_th):
     attack_th+=1
     if(attack_th>=th_count):
         attack_th=0
         
-
+scan.score_value["conflict"]=-50
+gdb_mem.add_symbol_file(OS_BIN)
 setupBp=SetupBreakpoint("*0xffff800010001c04",attack_th,victim_th,victims)
 if disable_attack:
     setupBp._m5env["disable_attack"]="true"

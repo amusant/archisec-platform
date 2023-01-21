@@ -5,7 +5,7 @@ import telnetlib3
 from multiprocessing import Process
 from threading import Thread
 from signal import pthread_kill, SIGTSTP
-
+import signal
 class TelnetHandler:
     class TelnetConnection:
         def __init__ (self,port:int):
@@ -164,3 +164,4 @@ class TelnetDisconnect(gdb.Command):
         TelnetHandler.close(arg)
 
 TelnetDisconnect()
+

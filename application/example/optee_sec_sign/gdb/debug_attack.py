@@ -10,6 +10,7 @@ from my_commands import *
 from label import Label,gen_label_list
 import random
 import datetime
+from binary_inv import *
 from tools import *
 import shutil
 

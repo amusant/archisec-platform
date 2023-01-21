@@ -25,29 +25,19 @@ void crypto_f(big_int_t* A, big_int_t* B,big_int_t* E,big_int_t* S,big_int_t* S2
 			if(bit(E,i)){
 				asm("bit_1:");
 				add(A,B,A);
+				asm("bit_1b:");
 			}
+			asm("bit_a:");
 			add(B,B,B);
+			asm("bit_ab:");
 	}
-}
-
-void add(big_int_t* A, big_int_t* B,big_int_t* S){
-	size_t carry = 0;
-	for(int i=0;i<BIG_N;i++){
-		S->l[i]=A->l[i]+B->l[i]+carry;
-		if(S->l[i]<A->l[i] || S->l[i]<B->l[i] || 
-			A->l[i]==(-1ull) || B->l[i]==(-1ull)){
-			carry=1;
-		}else{
-			carry==0;
-		}
-	}
-	for(int i=0;i<10000;i++){asm("nop");}
 }
 void rand_big(big_int_t* A){
 	for(int i=0;i<BIG_N;i++){
 		TEE_GenerateRandom(&A->l[i],sizeof(size_t));
 	}
 }
+
 int bit(big_int_t* A,size_t b){
 	return (A->l[b/(sizeof(size_t)*8)]&(1ull<<(b%(sizeof(size_t)*8))))?0x1:0;
 }
@@ -61,6 +51,27 @@ void result(big_int_t* A, big_int_t* B,big_int_t* E){
 	DMSG("result");
 	return ;
 }
+
+
+void add(big_int_t* A, big_int_t* B,big_int_t* S){
+	size_t carry = 0;
+	for(int i=0;i<BIG_N;i++){
+		S->l[i]=A->l[i]+B->l[i]+carry;
+		if(S->l[i]<A->l[i] || S->l[i]<B->l[i] || 
+			A->l[i]==(-1ull) || B->l[i]==(-1ull)){
+			carry=1;
+		}else{
+			carry==0;
+		}
+	}
+	for(int i=0;i<1000;i++){
+		asm("padding:nop");
+		}
+	asm("end_padding:");
+}
+
+
+
 
 TEE_Result cmd_demo_func(void *state, uint32_t pt,
 			  TEE_Param params[TEE_NUM_PARAMS])

@@ -43,6 +43,8 @@ class Label:
         self.parameters=""
     def isLabel(self):
         return self.type==0
+    def isDefaultLabel(self):#assess all correlation before the label
+        return self.type==0
     def isInfo(self):
         return self.type==1
     def isGlobalStart(self):
@@ -57,8 +59,10 @@ class Label:
         return self.type==4
     def isZoneExit(self):
         return self.type==5
-    def isFunctionLabel(self):
+    def isScopeLabel(self):
         return self.type==6
+    def isRestrictedLabel(self):#Only assess correlation around the label (use delay)
+        return self.type==7
     def triggerZone(self):
         if self.isZoneEntry():
             Label._activeZone.add(self.name)

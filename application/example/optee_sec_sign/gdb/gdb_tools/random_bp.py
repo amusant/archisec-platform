@@ -73,7 +73,7 @@ class StepBpHandler:
                             print("SIGHUP:stopped")
                 else:
                     print(type(event),event)
-            except Exception as e:
+            except BaseException as e:
                 print(e)
                 traceback.print_exc(file=sys.stdout)
         print("registering StepBpHandler")

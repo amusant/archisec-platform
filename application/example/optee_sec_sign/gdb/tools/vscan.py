@@ -64,7 +64,7 @@ class DynamicVScan:
     def __init__(self):
         self.index_size=0
         self.way_count=0
-        self.score={}
+        self.score_dict={}
         self.score_value={"none":-50,"label":100,"conflict":-30}
         self.best_addr={"None":{}}
         self.point_list=[]
@@ -78,16 +78,27 @@ class DynamicVScan:
                 self.attack_addr.append(a)
     def register_name(self,name):
         if name !="None":
-            if name not in self.score.keys():
-                self.score[name]={}
+            if name not in self.score_dict.keys():
+                self.score_dict[name]={}
                 self.best_addr[name]={}
                 self.hit_count[name]={}
     def define_score_value(self,name,s):
-        if name not in self.score.keys():
-                self.score[name]={}
+        if name not in self.score_dict.keys():
+                self.score_dict[name]={}
                 print("name was not register => heuristics might be bogus")
-        if s not in self.score[name].keys():
-            self.score[name][s]=0
+        if s not in self.score_dict[name].keys():
+            self.score_dict[name][s]=0
+    def score(self,name,s):
+        val=0
+        for n in self.hit_count.keys():
+            if s in self.hit_count[n].keys():
+                if n =="None":
+                    val+=self.score_value["none"]*self.hit_count[n][s]
+                elif n==name:
+                    val+=self.score_value["label"]*self.hit_count[n][s]
+                else:
+                    val+=self.score_value["conflict"]*self.hit_count[n][s]
+        return val
     def update_hit_count(self,name,s):
         if name not in self.hit_count.keys():
             self.hit_count[name]={}#adding the lacking set
@@ -156,20 +167,20 @@ class DynamicVScan:
         
     def update_score(self,name,s,ignore_conflict=False):
         if name=="None":
-            for k in self.score.keys():
+            for k in self.score_dict.keys():
                 self.define_score_value(k,s)
-                self.score[k][s]+=self.score_value["none"]
+                self.score_dict[k][s]+=self.score_value["none"]
         else:
             self.define_score_value(name,s)
-            self.score[name][s]+=self.score_value["label"]
+            self.score_dict[name][s]+=self.score_value["label"]
             #conflict
             if not ignore_conflict:
-                for k in self.score.keys():
+                for k in self.score_dict.keys():
                     if k!=name:
                         self.define_score_value(k,s)
-                        self.score[k][s]+=self.score_value["conflict"]
+                        self.score_dict[k][s]+=self.score_value["conflict"]
     def sort_by_score(self,name):
-        self.score[name]={k: v for k, v in sorted(self.score[name].items(), key=lambda item: item[1],reverse=True)}
+        self.score_dict[name]={k: v for k, v in sorted(self.score_dict[name].items(), key=lambda item: item[1],reverse=True)}
     def sort_hit_count(self,name):
             self.hit_count[name]={k: v for k, v in sorted(self.hit_count[name].items(), key=lambda item: item[1],reverse=True)}
     def sort_addr_for_set(self,name,s):
@@ -178,23 +189,25 @@ class DynamicVScan:
             self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: (item[1]*10+(1 if item[0][0:3]=="0x6" else 0)),reverse=True)}
         else:
             print("no addr from", name,"for set",s)
-    def print_top_score(self,n=1,m=3):
-        for k in self.score.keys():
+    def print_top_score(self,n=1,top_setn=3,m=3):
+        for k in self.score_dict.keys():
             self.sort_by_score(k)
         print("Top Score:")
-        for k in self.score.keys():
-            l=list(self.score[k].items())
+        for k in self.score_dict.keys():
+            l=list(self.score_dict[k].items())
             self.sort_hit_count(k)
             for s in l[0:n]:
                 self.sort_addr_for_set(k,s[0])
-            for i in range(n):
-                print(k,"(",i,")",":",[(
+            for i in range(len(l[0:n])):
+                print(k,"(",i,")",":",(
                 l[i],
                 self.hit_count[k][l[i][0]],
-                list(self.hit_count[k].items())[0],
                 self.addr_print(list(self.best_addr[k][l[i][0]].keys())[0])
-                ) for i in range(n)])
-        
+                ))
+        print("Top Set:")   
+        for k in self.score_dict.keys():
+            for i in range(min(top_setn,len(self.hit_count[k]))):
+                print(k,"(",i,")",":",list(self.hit_count[k].items())[i])
         print("Noise (None):")
         self.sort_hit_count("None")
         l=list(self.hit_count["None"].keys())
@@ -208,19 +221,19 @@ class DynamicVScan:
         print("attack full hit :",self.attack_full_hit)
     def export_info(self,n,addr_n):
         header=""
-        for k in self.score.keys():
+        for k in self.score_dict.keys():
             self.sort_by_score(k)
         header+="victim scan info\n"
         header+=f"score value:{self.score_value}\n"
-        for k in self.score.keys():
+        for k in self.score_dict.keys():
             header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
-            l=list(self.score[k].items())
+            l=list(self.score_dict[k].items())
             self.sort_hit_count(k)
             for i in range(0,min(n,len(l))):
                 s=l[i]
                 self.sort_addr_for_set(k,s[0])
                 header+=f"({i+1}):{s[0]}\n"
-                header+=f"\t score:{s[1]}\n"
+                header+=f"\t score:{s[1]}:{self.score(k,s[0])}\n"
                 header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
                 header+=f"\t top_addr:\n"
                 addr_list=list(self.best_addr[k][s[0]].items())
@@ -247,9 +260,9 @@ class DynamicVScan:
                 
     def export_top_victims(self):
         out=[]
-        for k in self.score.keys():
+        for k in self.score_dict.keys():
             self.sort_by_score(k)
-            top=list(self.score[k].items())[0]
+            top=list(self.score_dict[k].items())[0]
             self.sort_addr_for_set(k,top[0])
             out.append(list(self.best_addr[k][top[0]].keys())[0])
         return out

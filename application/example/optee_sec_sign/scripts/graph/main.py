@@ -11,6 +11,7 @@ import raw
 import sampling
 import store
 import correlate
+import label_relate
 
 def reload_module(module):
     importlib.reload(module)

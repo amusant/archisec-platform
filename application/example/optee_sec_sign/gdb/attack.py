@@ -10,6 +10,7 @@ from my_commands import *
 from label import Label,gen_label_list
 import random
 import datetime
+from binary_inv import *
 from tools import *
 import shutil
 
@@ -189,7 +190,8 @@ class FirstBreakpoint (BinIndpBP):
         print("auto attack process")
         for l in self.point_list:
             if l.isLabel() or l.isSpecial() or l.isZone():
-                self.attack_point.append(LabelBp(l,self.output_file,ATTACK_THREAD,self.victim_bin,self.symbol_offset))
+                if l.getName()!="None":
+                    self.attack_point.append(LabelBp(l,self.output_file,ATTACK_THREAD,self.victim_bin,self.symbol_offset))
             if l.isInfo():
                 self.info_point.append(InfoBp(l,self.victim_bin,self.symbol_offset))
                 
@@ -321,12 +323,14 @@ os.chdir(M5OUT_DIR)
 print("gem5:",M5OUT_DIR)
 print("attack.py:",os.getcwd())
 t=""
-while( not os.path.exists("../"+t+"/report.txt")):
-    t=input("import victim_scan result:")
-vscan_path="../"+t+"/"
-shutil.copy(vscan_path+"report.txt","report.txt")
-shutil.copy(vscan_path+"label.csv","label.csv")
-
+try:
+    while( not os.path.exists("../"+t+"/report.txt")):
+        t=input("import victim_scan result:")
+    vscan_path="../"+t+"/"
+    shutil.copy(vscan_path+"report.txt","report.txt")
+    shutil.copy(vscan_path+"label.csv","label.csv")
+except:
+    print("using report.txt and label.csv from",os.getcwd())
 
 if os.path.exists("label.csv"):
     LABEL_CSV="label.csv"
