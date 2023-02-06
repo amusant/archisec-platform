@@ -11,7 +11,11 @@ class Label:
         2-> global starting point
         3-> Special Label (will be saved on traces)
         4-> Zone label entry (add its name to other label)
-        4-> Zone label exit ()
+        5-> Zone label exit ()
+        6-> Scope label (differential between start and end of a scope)
+        7-> Restricted (differential inside a delay after the label)
+        8-> Ponctual (normal label)
+        9->Delayed Cumulative with a delay
     """
     _activeZone=set()
     @staticmethod
@@ -40,9 +44,9 @@ class Label:
         self.pos=str(m[2])
         self.length=int(m[3])
         self.info=m[4].split(',')
-        self.parameters=""
-    def isLabel(self):
-        return self.type==0
+        self.parameters=m[5]
+    def isClassicLabel(self):
+        return self.isDefaultLabel() or self.isPonctualLabel() or self.isDelayedLabel() or self.isRestrictedLabel()
     def isDefaultLabel(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
@@ -63,6 +67,15 @@ class Label:
         return self.type==6
     def isRestrictedLabel(self):#Only assess correlation around the label (use delay)
         return self.type==7
+    def isPonctualLabel(self):#does not contains any delay
+        return self.type==8
+    def isDelayedLabel(self):#this label is delayed (param=delay)
+        return self.type==9
+    def getDelay(self):
+        if self.isRestrictedLabel() or self.isDelayedLabel():
+            return int(self.parameters)
+        else:
+            return 0
     def triggerZone(self):
         if self.isZoneEntry():
             Label._activeZone.add(self.name)
@@ -78,7 +91,7 @@ class Label:
     def __str__(self):
         return self.name
     def __repr__(self):
-        return f"{self.type};{self.name};{self.pos};{self.length};{self.info};"
+        return f"{self.type};{self.name};{self.pos};{self.length};{self.info};{self.parameters}"
     
 def gen_label_list(csv_file):
     out=[]

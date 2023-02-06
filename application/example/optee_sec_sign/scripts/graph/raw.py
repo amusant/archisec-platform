@@ -18,7 +18,20 @@ LENGTH_INCH=200
 HEIGHT_INCH=4
 ROI_FOCUS=False
 ROI_FOCUS_FACTOR=0.01
+NO_SPECIAL=False
+PT_SIZE=1
+SMALL_FONT_SIZE = 8
+MEDIUM_FONT_SIZE = 10
+BIGGER_FONT_SIZE = 12
+
 def draw(filename="raw.png",min_t=None,max_t=None):
+    plt.rc('font', size=SMALL_FONT_SIZE)          # controls default text sizes
+    plt.rc('axes', titlesize=BIGGER_FONT_SIZE)     # fontsize of the axes title
+    plt.rc('axes', labelsize=MEDIUM_FONT_SIZE)    # fontsize of the x and y labels
+    plt.rc('xtick', labelsize=SMALL_FONT_SIZE)    # fontsize of the tick labels
+    plt.rc('ytick', labelsize=SMALL_FONT_SIZE)    # fontsize of the tick labels
+    plt.rc('legend', fontsize=SMALL_FONT_SIZE)    # legend fontsize
+    plt.rc('figure', titlesize=BIGGER_FONT_SIZE)  # fontsize of the figure title
     print("drawing big figure")
     #first figure
     datarec=extract.datarec
@@ -49,14 +62,14 @@ def draw(filename="raw.png",min_t=None,max_t=None):
     #ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
     #ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
     #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
-    
-    spe=datarec.special_p()
-    ax.plot([p.x for p in spe],[max_y*0.9+offset]*len(spe),'o',label='special')
+    if not NO_SPECIAL:
+        spe=datarec.special_p()
+        ax.plot([p.x for p in spe],[max_y*0.9+offset]*len(spe),'o',label='special')
     ax.set_ylabel("cache timing (average over set)")
     ax.set_xlabel("time (measured by PMCCNTR)")
     for k in datarec.data_keys():
         print("key:",k)
-        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.y for r_k in datarec(k)],label=k,s=(72./200)**2)
+        ax.scatter([r_k.t for r_k in datarec(k)],[r_k.y for r_k in datarec(k)],label=k,s=(PT_SIZE/200)**2)
         ax.margins(0)
     ax.legend(loc='upper left')
     if(ROI_FOCUS):

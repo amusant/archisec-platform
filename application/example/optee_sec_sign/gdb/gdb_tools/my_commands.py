@@ -1,17 +1,13 @@
 import gdb
-import sys
+import sys,traceback
 import random
 import datetime
 import os
-from telnetlib import Telnet
-import asyncio
-import telnetlib3
-from multiprocessing import Process
-from threading import Thread
-from signal import pthread_kill, SIGTSTP
 from workload_sym import*
 from telnet_gdb import *
+import random_bp
 import signal
+from tools import *
 def monitor(fun):
     gdb.execute("monitor "+fun)
 def tick():
@@ -91,3 +87,24 @@ class MonitorSlow(gdb.Command):
 
 MonitorSlow()
 MonitorFast()
+
+class StepCommand(gdb.Command):
+    class ExampleBp(random_bp.StepBp):
+        def __init__(self,step):
+            super(StepCommand.ExampleBp,self).__init__(step)
+            self.step = step
+            self.enabled=True
+        def stop(self):
+            self.enabled=False
+            return random_bp.BP_STOP
+    def __init__ (self):
+        super (StepCommand, self).__init__ ("hwstep",gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        try:
+            step=int(arg)
+            StepCommand.ExampleBp(step)
+            gdb.post_event(Executor("c"))
+        except BaseException as e:
+                print(e)
+                traceback.print_exc(file=sys.stdout)
+StepCommand()    

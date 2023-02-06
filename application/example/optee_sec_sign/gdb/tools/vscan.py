@@ -70,24 +70,34 @@ class DynamicVScan:
         self.point_list=[]
         self.attack_addr=[]
         self.attack_full_hit={}
+        self.label_count={"None":0}
         self.hit_count={"None":{}}
+        self.hit_count_muted_conflict={"None":{}}
     def register_attack_addr(self, addr_list:list):
         for a in addr_list:
             if not a in self.attack_addr:
                 print("Vscan: adding ",a,"to ignore list")
                 self.attack_addr.append(a)
     def register_name(self,name):
+        if name in self.label_list(True):
+            return
+        print("registering label",name)
         if name !="None":
-            if name not in self.score_dict.keys():
-                self.score_dict[name]={}
-                self.best_addr[name]={}
-                self.hit_count[name]={}
-    def define_score_value(self,name,s):
-        if name not in self.score_dict.keys():
-                self.score_dict[name]={}
-                print("name was not register => heuristics might be bogus")
-        if s not in self.score_dict[name].keys():
-            self.score_dict[name][s]=0
+            self.best_addr[name]={}
+            self.hit_count[name]={}
+            self.hit_count_muted_conflict[name]={}
+            self.label_count[name]=0
+        #filling with 0
+        for s in self.hit_count["None"].keys():
+            self.hit_count[name][s]=0
+            self.best_addr[name][s]={}
+            self.hit_count_muted_conflict[name][s]=0
+    def hit(self,name,l):
+        return self.hit_count[name][l]
+    def label_list(self,include_none=False):
+        return [a for a in self.hit_count.keys() if a!="None" or include_none]
+    def sets_for_label(self,name):
+        return self.hit_count[name].keys()
     def score(self,name,s):
         val=0
         for n in self.hit_count.keys():
@@ -99,21 +109,23 @@ class DynamicVScan:
                 else:
                     val+=self.score_value["conflict"]*self.hit_count[n][s]
         return val
-    def update_hit_count(self,name,s):
-        if name not in self.hit_count.keys():
-            self.hit_count[name]={}#adding the lacking set
+    def update_hit_count(self,name,s,ignore_conflict):
         if s not in self.hit_count[name].keys():
             self.hit_count[name][s]=1
+            self.hit_count_muted_conflict[name][s]=int(ignore_conflict)
         else:
             self.hit_count[name][s]+=1
+            self.hit_count_muted_conflict[name][s]+=int(ignore_conflict)
         for k in self.hit_count.keys():
             if not s in self.hit_count[k].keys():
                 self.hit_count[k][s]=0
+                self.hit_count_muted_conflict[k][s]=0
+        
+        
+        
+        
     def update_best_address(self,name,s,addr): 
         #counting address for the designated name (even None)
-        if not name in self.best_addr.keys():
-            self.register_name(name)
-            print("name was not registered")
         if not s in self.best_addr[name].keys(): 
             self.best_addr[name][s]={}#adding the lacking set
         if not addr in self.best_addr[name][s].keys():
@@ -131,11 +143,13 @@ class DynamicVScan:
 
         Args:
             name (str): "name of the point" (None is a special point)
-            block (list): list of tupple (Addr, set,...)
+            block (list): list of tupple (Addr, set,way)
         """
         self.point_list.append((name,block.copy()))
         hit_set=[]
         primed_set={}
+        self.register_name(name)
+        self.label_count[name]+=1
         for b in block:
             self.index_size=int(b[1],16)if int(b[1],16)>self.index_size else self.index_size 
             self.way_count=int(b[2],16)if int(b[2],16)>self.way_count else self.way_count 
@@ -148,8 +162,7 @@ class DynamicVScan:
             self.update_best_address(name,b[1],b[0])
             #counting each set only once even if in multiple way
             if b[1] not in hit_set:
-                self.update_score(name,b[1],ignore_conflict)
-                self.update_hit_count(name,b[1])
+                self.update_hit_count(name,b[1],ignore_conflict)
                 hit_set.append(b[1])
         
         #counting the fact that the prime set is complete as 
@@ -158,29 +171,15 @@ class DynamicVScan:
             for s in primed_set.keys():
                 if primed_set[s]==self.way_count:
                     if s not in hit_set:
-                       self.update_score(name,s,ignore_conflict)
-                       self.update_hit_count(name,s)
+                       self.update_hit_count(name,s,ignore_conflict)
                        hit_set.append(b[1])
                        if s not in self.attack_full_hit.keys():
                            self.attack_full_hit[s]=0
                        self.attack_full_hit[s]+=1
         
-    def update_score(self,name,s,ignore_conflict=False):
-        if name=="None":
-            for k in self.score_dict.keys():
-                self.define_score_value(k,s)
-                self.score_dict[k][s]+=self.score_value["none"]
-        else:
-            self.define_score_value(name,s)
-            self.score_dict[name][s]+=self.score_value["label"]
-            #conflict
-            if not ignore_conflict:
-                for k in self.score_dict.keys():
-                    if k!=name:
-                        self.define_score_value(k,s)
-                        self.score_dict[k][s]+=self.score_value["conflict"]
-    def sort_by_score(self,name):
-        self.score_dict[name]={k: v for k, v in sorted(self.score_dict[name].items(), key=lambda item: item[1],reverse=True)}
+    def generate_score_ranking(self,name):
+        score_table={k: self.score(name,k) for k in self.hit_count[name].keys()}
+        return {k: v for k, v in sorted(score_table.items(), key=lambda item: item[1],reverse=True)}
     def sort_hit_count(self,name):
             self.hit_count[name]={k: v for k, v in sorted(self.hit_count[name].items(), key=lambda item: item[1],reverse=True)}
     def sort_addr_for_set(self,name,s):
@@ -190,22 +189,20 @@ class DynamicVScan:
         else:
             print("no addr from", name,"for set",s)
     def print_top_score(self,n=1,top_setn=3,m=3):
-        for k in self.score_dict.keys():
-            self.sort_by_score(k)
         print("Top Score:")
-        for k in self.score_dict.keys():
-            l=list(self.score_dict[k].items())
+        for k in self.label_list():
+            l=list(self.generate_score_ranking(k).items())
             self.sort_hit_count(k)
             for s in l[0:n]:
                 self.sort_addr_for_set(k,s[0])
             for i in range(len(l[0:n])):
-                print(k,"(",i,")",":",(
+                print(k,"(",i,")",":",
                 l[i],
-                self.hit_count[k][l[i][0]],
+                self.hit_count[k][l[i][0]],"/",self.label_count[k],
                 self.addr_print(list(self.best_addr[k][l[i][0]].keys())[0])
-                ))
+                )
         print("Top Set:")   
-        for k in self.score_dict.keys():
+        for k in self.label_list():
             for i in range(min(top_setn,len(self.hit_count[k]))):
                 print(k,"(",i,")",":",list(self.hit_count[k].items())[i])
         print("Noise (None):")
@@ -219,21 +216,33 @@ class DynamicVScan:
         print("\t",[list(self.best_addr["None"][s[0]].items())[0] for s in noisy_set])
         print("lest noisy:",least_noisy_set)
         print("attack full hit :",self.attack_full_hit)
-    def export_info(self,n,addr_n):
+    def export_info(self,n,addr_n,top_setn=4):
         header=""
-        for k in self.score_dict.keys():
-            self.sort_by_score(k)
         header+="victim scan info\n"
         header+=f"score value:{self.score_value}\n"
-        for k in self.score_dict.keys():
-            header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
-            l=list(self.score_dict[k].items())
+        header+=f"Score ranking:\n"
+        for k in self.label_list():
             self.sort_hit_count(k)
+            header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
+            l=list(self.generate_score_ranking(k).items())
             for i in range(0,min(n,len(l))):
                 s=l[i]
                 self.sort_addr_for_set(k,s[0])
                 header+=f"({i+1}):{s[0]}\n"
                 header+=f"\t score:{s[1]}:{self.score(k,s[0])}\n"
+                header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
+                header+=f"\t top_addr:\n"
+                addr_list=list(self.best_addr[k][s[0]].items())
+                for j in range(min(addr_n,len(addr_list))):
+                    addr=addr_list[j][0]
+                    hit=addr_list[j][1]
+                    header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
+            l=list(self.hit_count[k].items())
+            header+=f"Set ranking:\n"
+            for i in range(0,min(n,len(l))):
+                s=l[i]
+                self.sort_addr_for_set(k,s[0])
+                header+=f"({i+1}):{s[0]}\n"
                 header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
                 header+=f"\t top_addr:\n"
                 addr_list=list(self.best_addr[k][s[0]].items())
@@ -260,9 +269,8 @@ class DynamicVScan:
                 
     def export_top_victims(self):
         out=[]
-        for k in self.score_dict.keys():
-            self.sort_by_score(k)
-            top=list(self.score_dict[k].items())[0]
+        for k in self.label_list():
+            top=list(self.generate_score_ranking(k).items())[0]
             self.sort_addr_for_set(k,top[0])
             out.append(list(self.best_addr[k][top[0]].keys())[0])
         return out

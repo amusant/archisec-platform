@@ -3,6 +3,7 @@ import os
 import sys
 import gdb
 import re
+import traceback
 sys.path.append("../../gdb")
 sys.path.append("../../gdb/tools/")
 sys.path.append("../../gdb/gdb_tools/")
@@ -107,9 +108,10 @@ class LabelBp(BinIndpBP):
         return BP_CONTINUE
     
 class InfoBp( BinIndpBP):
-    def __init__(self,pos,info_var,victim_bin=VICTIM_BIN,sym_offset=0):
-        self._info=info_var
-        super(InfoBp,self).__init__(pos,victim_bin,symbol_offset=sym_offset)
+    def __init__(self,label:Label,victim_bin=VICTIM_BIN,sym_offset=0):
+        self._label = label
+        self._info=label.getName()
+        super(InfoBp,self).__init__(label.pos,victim_bin,symbol_offset=sym_offset)
         self.enable=True
     def stop(self):
         self.changeBin()
@@ -189,7 +191,7 @@ class FirstBreakpoint (BinIndpBP):
             f.write(f"{str(datetime.datetime.now())}\n")
         print("auto attack process")
         for l in self.point_list:
-            if l.isLabel() or l.isSpecial() or l.isZone():
+            if l.isClassicLabel() or l.isSpecial() or l.isZone():
                 if l.getName()!="None":
                     self.attack_point.append(LabelBp(l,self.output_file,ATTACK_THREAD,self.victim_bin,self.symbol_offset))
             if l.isInfo():
@@ -201,7 +203,12 @@ class FirstBreakpoint (BinIndpBP):
         return BP_CONTINUE
       def stop (self):
         self.changeBin()
-        return self.main()
+        try:
+            return self.main()
+        except BaseException as e:
+            print(e)
+            traceback.print_exc(file=sys.stdout)
+            return BP_STOP
       def disable_all(self):
           self.enabled=False
           for b in self.attack_point:

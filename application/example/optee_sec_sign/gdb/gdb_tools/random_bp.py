@@ -84,6 +84,8 @@ class StepBp:
         if not hasattr(StepBp,"MASTER_HANDLER"):
             StepBp.MASTER_HANDLER=StepBpHandler()
     def __init__(self,step=-1,thread=-1,enabled=False):
+        if thread<0:
+            thread=gdb.selected_thread().num-1
         self.__step = step
         self.__thread = thread
         self.__enabled=False
@@ -125,11 +127,11 @@ class StepBp:
         else: 
             super(StepBp, self).__setattr__(name,value)
     def __getattr__(self,name):
-        if name == "enabled"or name=="_StepBpHandler__enabled":
+        if name == "_StepBp__enabled"or name=="_StepBpHandler__enabled":
               return self.__enabled
-        elif name =="thread" or name=="_StepBpHandler__thread":
+        elif name =="_StepBp__thread" or name=="_StepBpHandler__thread":
             return self.__thread
-        elif name =="step" or name=="_StepBpHandler__step":
+        elif name =="_StepBp__step" or name=="_StepBpHandler__step":
             return self.__step
         else:
             raise AttributeError("StepBp don't have " + name + " attribute")

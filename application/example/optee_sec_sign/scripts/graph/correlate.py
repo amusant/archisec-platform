@@ -27,7 +27,10 @@ LENGTH_INCH=80
 HEIGHT_INCH=5
 HORIZON_FACTOR=10
 REVERSE_CURV_ZORDER=True
-
+PT_SIZE=20
+SMALL_FONT_SIZE = 8
+MEDIUM_FONT_SIZE = 10
+BIGGER_FONT_SIZE = 12
 def control_group(labels,points,horizon):
     lab_id=1
     point_id=0
@@ -63,6 +66,15 @@ def none_labels_gen(point,count):
     return out
     
 def window_draw(all_p,no_control_group=False,path="res/"):
+    
+
+    plt.rc('font', size=SMALL_FONT_SIZE)          # controls default text sizes
+    plt.rc('axes', titlesize=BIGGER_FONT_SIZE)     # fontsize of the axes title
+    plt.rc('axes', labelsize=MEDIUM_FONT_SIZE)    # fontsize of the x and y labels
+    plt.rc('xtick', labelsize=SMALL_FONT_SIZE)    # fontsize of the tick labels
+    plt.rc('ytick', labelsize=SMALL_FONT_SIZE)    # fontsize of the tick labels
+    plt.rc('legend', fontsize=SMALL_FONT_SIZE)    # legend fontsize
+    plt.rc('figure', titlesize=BIGGER_FONT_SIZE)  # fontsize of the figure title
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
     s_p=sorted([p for p in all_p if p.isLabel()])
     p_start=s_p[0]
@@ -120,7 +132,7 @@ def window_draw(all_p,no_control_group=False,path="res/"):
             y_vec=[p.y for p in window[l][k]]
             max_y=max(max(y_vec),max_y)
             min_y=min(y_vec)
-            ax.plot(x_vec,y_vec,".",label=k,zorder=z)
+            ax.scatter(x_vec,y_vec,label=k,zorder=z,s=(PT_SIZE/200)**2)
             z+=z_inc
         
         ax.legend(loc='upper left')
@@ -130,7 +142,7 @@ def window_draw(all_p,no_control_group=False,path="res/"):
         ax.set_xticks(np.linspace(min_t, max_t, LENGTH_INCH//2))
         ax.set_xlim([min_t,max_t])
         ax.set_ylim([min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05])
-        ax.set_xlabel("time relative to event")
+        ax.set_xlabel("time relative to KEP")
         ax.set_ylabel("cache timing (average over set)")
         ax.set_title(l)
         i+=1

@@ -1,7 +1,5 @@
 import gdb
-TEE_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
-
+import bin_master
 class LoadSymbolCmd(gdb.Command):
     def __init__ (self,cmd,bin):
         self._bin=bin
@@ -9,5 +7,5 @@ class LoadSymbolCmd(gdb.Command):
     def invoke (self, arg, from_tty):
         gdb.execute("symbol-file "+self._bin)
         
-LoadSymbolCmd("loadSymTEE",TEE_BIN)
-LoadSymbolCmd("loadSymOS",OS_BIN)
+LoadSymbolCmd("loadSymTEE",bin_master.TEE_BIN)
+LoadSymbolCmd("loadSymOS",bin_master.OS_BIN)

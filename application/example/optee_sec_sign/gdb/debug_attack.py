@@ -10,6 +10,7 @@ from my_commands import *
 from label import Label,gen_label_list
 import random
 import datetime
+import bin_master
 from binary_inv import *
 from tools import *
 import shutil
@@ -23,7 +24,7 @@ ATTACK_THREAD=0
 ATTACK_BIN="../../bin/attack"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
-OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
+
 
 gdb.execute("set pagination off")
 
@@ -100,8 +101,8 @@ class SetupBreakpoint (BinIndpBP):
         self.changeBin()
         
         self.enabled=False
-        m5setenv("attack_th",1<<self.attack_th)
-        m5setenv("victim_th",1<<self.victim_th)
+        m5setenv("attack_th",self.attack_th)
+        m5setenv("victim_th",self.victim_th)
         m5setenv("attack_args","0x60631c0 0x60c3c40")
         m5setenv("victim_args",'1024 "test-message"')
         #m5setenv("dont_install_ta","true")
@@ -122,7 +123,7 @@ gdb.execute("set max-value-size unlimited")
 
 
 gdb.execute("symbol-file")
-gdb.execute("symbol-file "+OS_BIN)
+gdb.execute("symbol-file "+bin_master.OS_BIN)
 
 setupBp=SetupBreakpoint("*0xffff80001000782c")
 

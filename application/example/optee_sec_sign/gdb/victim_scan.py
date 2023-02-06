@@ -70,8 +70,10 @@ class VsLabelBp(BinIndpBP):
         self._label=label
         self._pos=label.pos
         self.time_length=label.length
-        if self._label.isLabel():
+        self.delay=self._label.getDelay()
+        if self._label.isClassicLabel():
             scan.register_name(label.getName())
+        print("Breakpoint for :",self._label.__repr__())
         super (VsLabelBp, self).__init__(self._pos,VICTIM_BIN,*args,**kwargs)
         self.enabled=True
     @staticmethod
@@ -114,12 +116,18 @@ class VsLabelBp(BinIndpBP):
                 if (tic-self.last_tick) <self.time_length:
                     return False
         print(">>>point",self.name(), "@",tic)
-        if self.name()=="None":#if None no dump
+        if self.name()=="None":#if None classical dump
             self.dump()
         if self._label.isScopeLabel():
             self.dump_diff()
             monitor("flush")
-        elif DELAY_BP>0:#if delay use the good function
+        elif not self.delay >0:
+            self.dump()
+            monitor("flush")
+        elif self._label.isDelayedLabel():#if delayed
+            self.dump_accumulate()
+            monitor("flush")
+        elif self._label.isRestrictedLabel():
             self.dump_diff()
             monitor("flush")
         else:
@@ -160,9 +168,9 @@ class VsLabelBp(BinIndpBP):
     def stop(self):
         if self._label.isScopeLabel():
             self.pre_scope_label()
-        elif DELAY_BP>0 and self.name()!="None":
+        elif self.delay>0 and self.name()!="None":
             self.pre_dump()
-            self.delayBP=VsLabelBp.DelayedLabel(DELAY_BP,self)
+            self.delayBP=VsLabelBp.DelayedLabel(self.delay,self)
             return BP_CONTINUE
         else:
             return self.main()
@@ -211,7 +219,7 @@ class FirstBreakpoint (BinIndpBP):
         #print(type(v),v)
         self.breakpoints=[]
         for p in self.point_list:
-            if p.isLabel() or p.isZone():
+            if p.isClassicLabel() or p.isZone():
                 self.breakpoints.append(VsLabelBp.init_from_label(p,self._symbol_offset))
         #None Breakpoint
         if NONE_RAND_MAX!=0 and NONE_RAND_MIN!=0:
@@ -361,7 +369,9 @@ def generateReport():
     addons+=terminal_txt+"\n"
     addons+=f"VICTIM_BIN={VICTIM_BIN}\n"
     for g in globals().items():
-        if type(g[1])!=type(gdb) and str(g[1])[0]!="<":
+        if type(g[1])!=type(gdb):
+            if len(str(g[1]))>0 and str(g[1])[0]=="<":
+                break
             addons+=f"{g[0]} : {g[1]}\n"
     i=1
     while(os.path.exists(report_file)):
@@ -412,6 +422,7 @@ except:
     NONE_RAND_MIN=0#disable random point
     NONE_RAND_MAX=0
     VICTIM_BIN=TA_BIN
+    scan.score_value["conflict"]=-50
     LABEL_CSV="label.csv"#enforcing local
 
 #thread and disable attack
@@ -465,7 +476,7 @@ try:
 except:
     print("skipping")
 print("RandomBP:",NONE_RAND_MIN,NONE_RAND_MAX)
-
+"""
 try:
     t=""
     while True:
@@ -477,13 +488,14 @@ try:
 except:
     print("skipping")
 print("DELAY_BP:",DELAY_BP)
+"""
 #Auto setting attack thread if they are a conflict
 while(attack_th==victim_th):
     attack_th+=1
     if(attack_th>=th_count):
         attack_th=0
         
-scan.score_value["conflict"]=-50
+
 gdb_mem.add_symbol_file(OS_BIN)
 setupBp=SetupBreakpoint("*0xffff800010001c04",attack_th,victim_th,victims)
 if disable_attack:
