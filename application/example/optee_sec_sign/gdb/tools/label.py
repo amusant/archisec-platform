@@ -63,7 +63,7 @@ class Label:
         return self.type==4
     def isZoneExit(self):
         return self.type==5
-    def isScopeLabel(self):
+    def isScopeLabel(self):#assess state in scope
         return self.type==6
     def isRestrictedLabel(self):#Only assess correlation around the label (use delay)
         return self.type==7
@@ -71,6 +71,8 @@ class Label:
         return self.type==8
     def isDelayedLabel(self):#this label is delayed (param=delay)
         return self.type==9
+    def isRandomLabel(self):
+        return self.type==10#instantiate a random label
     def getDelay(self):
         if self.isRestrictedLabel() or self.isDelayedLabel():
             return int(self.parameters)

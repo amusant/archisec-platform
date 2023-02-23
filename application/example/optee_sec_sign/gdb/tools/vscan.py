@@ -100,6 +100,8 @@ class DynamicVScan:
         return self.hit_count[name].keys()
     def score(self,name,s):
         val=0
+        h=self.hit_count
+        labels=self.hit_count.keys()
         for n in self.hit_count.keys():
             if s in self.hit_count[n].keys():
                 if n =="None":

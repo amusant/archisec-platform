@@ -28,7 +28,10 @@ Where:
 |3|Special Label||
 |4|Zone Entry||
 |5|Zone Exit||
-|6|Marked Entry|all the following are working together to only mark when entering a certain part of the code|
-|7|Marked Exit|mark when exit a certain part of the code|
-|8|Quiet Entry|Enter a Marked sector silently|
-|9|Quiet Exit||
+|6|Scope Label||
+|7|Restricted Label||
+|8|Ponctual Label||
+|9|Delayed Label||
+|10|Random Label||
+|11|Section Entry||
+|12|Section Exit||

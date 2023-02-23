@@ -13,30 +13,24 @@ from binary_inv import *
 import sys
 import random
 import datetime
+import bin_master
+from ini_param import IniFile
 import os
 import shutil
 import re
 from vscan import DynamicVScan
 from label import Label,gen_label_list,get_GlobalStart
-NONE_RAND_MIN=80000
-NONE_RAND_MAX=800000
-DELAY_BP=32
-M5OUT_DIR=""
 
-TEE_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
+
+TEE_BIN=bin_master.TEE_BIN
+OS_BIN=bin_master.OS_BIN
 TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
 
+
 ATTACK_BIN="../../bin/attack"
-
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-
-
-
-
 LABEL_CSV="../../gdb/label.csv"
 
-ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 
 
 first=None
@@ -74,7 +68,7 @@ class VsLabelBp(BinIndpBP):
         if self._label.isClassicLabel():
             scan.register_name(label.getName())
         print("Breakpoint for :",self._label.__repr__())
-        super (VsLabelBp, self).__init__(self._pos,VICTIM_BIN,*args,**kwargs)
+        super (VsLabelBp, self).__init__(self._pos,INI["general"]["VICTIM_BIN"],*args,**kwargs)
         self.enabled=True
     @staticmethod
     def init_from_label(l:Label,symbol_offset=0):
@@ -206,7 +200,9 @@ class FirstBreakpoint (BinIndpBP):
           self.point_list=point_list
           for p in point_list:
               if p.isGlobalStart():
-                super(FirstBreakpoint,self).__init__(p.pos,VICTIM_BIN,*args,**kwargs)
+                super(FirstBreakpoint,self).__init__(
+                    p.pos,INI["general"]["VICTIM_BIN"],
+                *args,**kwargs)
                 break
           else:
               exit(1)
@@ -222,8 +218,10 @@ class FirstBreakpoint (BinIndpBP):
             if p.isClassicLabel() or p.isZone():
                 self.breakpoints.append(VsLabelBp.init_from_label(p,self._symbol_offset))
         #None Breakpoint
-        if NONE_RAND_MAX!=0 and NONE_RAND_MIN!=0:
-            self.none_bp=NoneBPStep(self.victim_th,NONE_RAND_MIN,NONE_RAND_MAX)
+        if  INI["victim_scan"]["NONE_RAND_MIN"]!=0 and INI["victim_scan"]["NONE_RAND_MAX"]!=0:
+            self.none_bp=NoneBPStep(self.victim_th,
+                int(INI["victim_scan"]["NONE_RAND_MIN"]),
+                int(INI["victim_scan"]["NONE_RAND_MAX"]))
             self.none_bp.schedule_next()
         self.enabled=False
         with open("about","w+") as f:
@@ -255,7 +253,7 @@ class EndBreakpoint (BinIndpBP):
           self.point_list = point_list
           for p in point_list:
               if p.isGlobalEnd():
-                super(EndBreakpoint,self).__init__(p.pos,VICTIM_BIN,*args,**kwargs)
+                super(EndBreakpoint,self).__init__(p.pos,INI["general"]["VICTIM_BIN"],*args,**kwargs)
                 break
           else:
               exit(1)
@@ -317,32 +315,27 @@ class TAEntryBreakpoint(BinIndpBP):
 
 
 class SetupBreakpoint (gdb.Breakpoint):  
-    def __init__(self,spec,attack_th=1,victim_th=2,victims=[]):
+    def __init__(self,spec,ini:IniFile):
         self._addr=str(gdb.decode_line(spec)[1][0].pc)
-        self.attack_th=attack_th
-        self.victim_th=victim_th
-        self.victims=victims
-        self._victim_is_ta=False
-        self._m5env={"attack_args":"", "victim_args":'1024 "test-message"'}
+        self.ini=ini
+        self._m5env=ini["m5env"]
         super(SetupBreakpoint,self).__init__("*"+self._addr)
     def apply_env(self):
         for k in self._m5env.keys():
           m5setenv(k,str(self._m5env[k]))
+    def _victim_is_ta(self):
+        elf=self.ini["general"]["VICTIM_BIN"]
+        ta=elf.replace(".elf",".ta")
+        return os.path.exists(ta)
     def stop(self):
-        self._m5env["attack_th"]=self.attack_th
-        self._m5env["victim_th"]=self.victim_th
-        if type(self.victims)==str:
-            self._m5env["attack_args"]="-null "+self.victims
-        elif len(self.victims)>0:
-            self._m5env["attack_args"]=" ".join(self.victims)
-            
         self.apply_env()
-        print(f"using local {LABEL_CSV}")
-        while(not os.path.exists(LABEL_CSV)):
-            input(f"{LABEL_CSV} missing. press enter")
+        self.label_csv=self.ini["general"]["label"]
+        print(f"using local {self.label_csv}")
+        while(not os.path.exists(self.label_csv)):
+            input(f"{self.label_csv} missing. press enter")
             
-        self.point_list=gen_label_list(LABEL_CSV)
-        if self._victim_is_ta:
+        self.point_list=gen_label_list(self.label_csv)
+        if self._victim_is_ta():
             self.bootstrapBP=TAEntryBreakpoint(self.point_list)
         else:
             setup_BP(self,self.point_list)
@@ -367,7 +360,7 @@ def generateReport():
     addons=""
     addons+="\n"+about_txt+"\n"
     addons+=terminal_txt+"\n"
-    addons+=f"VICTIM_BIN={VICTIM_BIN}\n"
+    addons+=f"VICTIM_BIN={INI['general']['VICTIM_BIN']}\n"
     for g in globals().items():
         if type(g[1])!=type(gdb):
             if len(str(g[1]))>0 and str(g[1])[0]=="<":
@@ -401,118 +394,50 @@ my_commands.TelnetHandler.open("system.terminal")
 
 #*****************auto configure script***********************
 print("Auto configure")
-th_count=len(gdb.selected_inferior().threads())
-victims=[]
-t=""
-attack_th=1
-victim_th=2
-disable_attack=False
-demo=False
-try:
-    while t not in ["l","x"]:
-        t=input("label.csv local or extern?[l/x]")
-    if t == "x":
-        print("copying label.csv locally...")
-        shutil.copy(LABEL_CSV,"label.csv")
-    LABEL_CSV="label.csv"   
-except:
-    print('')
-    PRINT("entering demo mode")
-    demo=True
-    NONE_RAND_MIN=0#disable random point
-    NONE_RAND_MAX=0
-    VICTIM_BIN=TA_BIN
-    scan.score_value["conflict"]=-50
-    LABEL_CSV="label.csv"#enforcing local
+THREAD_COUNT=len(gdb.selected_inferior().threads())
+INI=IniFile("gdb.ini")
+INI.add_completing_prop("general","label","label.csv","path is relative to m5out subfolders",
+                        check_lambda=lambda x:os.path.exists(x))
+INI.add_completing_prop("general","DEMO_MODE","False","demo mode [y/n]",
+                        check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
+INI.add_completing_prop("general","VICTIM_BIN",TEE_BIN,"victim binary file",
+                        check_lambda=lambda x:os.path.exists(x))
 
-#thread and disable attack
-while t not in ["y","n"]:
-    t=input("disabling attack?[y/n]:")
-if t=="y":
-    disable_attack=True
-t=""
-while t=="" or (attack_th==victim_th and not disable_attack):
-    if t!="":
-        print("attack_th can't not be the same as victim_th")
-    t=""
-    if not disable_attack:
-        t=""
-        while not t.isnumeric():
-            t=input(f"attack thread?[0-{th_count-1}]")
-            if t=="":
-                t=str(attack_th)
-            if t.isnumeric(): 
-                if int(t)<0 or int(t)>=th_count:
-                    t=""
-        attack_th=int(t)
+#m5env
+INI.add_completing_prop("m5env","disable_attack",None,"disabling attack?[y/n]",
+            check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
+INI.add_completing_prop("m5env","victim_thread",None,"victim thread [int]",
+    check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT)],translate_lambda=lambda x:x)
+INI.add_completing_prop("m5env","attack_thread",None,"attack thread?[int]",
+    check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT) if a!=ini["m5env"]["victim_thread"]],translate_lambda=lambda x:x)
 
-    t=""
-    while not t.isnumeric():
-        t=input(f"victim thread?[0-{th_count-1}]")
-        if t=="":
-            t=str(victim_th)
-        if t.isnumeric(): 
-                if int(t)<0 or int(t)>=th_count:
-                    t=""
-    victim_th=int(t)
+INI.add_completing_prop("m5env","attack_args","","attack args")
+INI.add_completing_prop("m5env","victim_args",'1024 "test-message"',"victim args")
+#victim_scan
+INI.add_completing_prop("victim_scan","NONE_RAND_MIN",'80000',"rand max [int]",
+      check_lambda=lambda x: x.isnumeric(),translate_lambda=lambda x:x)                  
+INI.add_completing_prop("victim_scan","NONE_RAND_MAX",'800000',"rand min [int]",
+       check_lambda=lambda x: x.isnumeric()and int(x)>=int(INI["victim_scan"]["NONE_RAND_MIN"]),translate_lambda=lambda x:x)    
+INI.add_completing_prop("victim_scan","scan_conflict","-50","score conflict",
+       check_lambda=lambda x: x.isnumeric(),translate_lambda=lambda x:x)                     
 
-try:
-    t=""
-    while True:
-        t=input("NONE_RAND_MIN?[int]")
-        if t.isnumeric():
-            if int(t)>=0:
-                break
-    rand_min=int(t)
-    t=""
-    while True:
-        t=input("NONE_RAND_MAX?[int]")
-        if t.isnumeric():
-            if int(t)>=rand_min:
-                break
-    rand_max=int(t)
-    NONE_RAND_MIN=rand_min
-    NONE_RAND_MAX=rand_max
-except:
-    print("skipping")
-print("RandomBP:",NONE_RAND_MIN,NONE_RAND_MAX)
-"""
-try:
-    t=""
-    while True:
-        t=input("DELAY_BP?[int]")
-        if t.isnumeric():
-            break
-    delay=int(t)
-    DELAY_BP=delay
-except:
-    print("skipping")
-print("DELAY_BP:",DELAY_BP)
-"""
-#Auto setting attack thread if they are a conflict
-while(attack_th==victim_th):
-    attack_th+=1
-    if(attack_th>=th_count):
-        attack_th=0
-        
 
+INI.complete("general","DEMO_MODE")
+INI.complete("m5env","disable_attack")
+INI.complete("m5env","victim_thread")
+if INI["m5env"]["disable_attack"]=="false":
+    INI.complete("m5env","attack_thread")
+else:
+    INI["m5env"]["attack_thread"]="0" if INI["m5env"]["victim_thread"]=="1" else "1"
+
+INI.complete("victim_scan","NONE_RAND_MIN")
+INI.complete("victim_scan","NONE_RAND_MAX")
+print("RandomBP:",INI["victim_scan"]["NONE_RAND_MIN"],INI["victim_scan"]["NONE_RAND_MAX"])
+if INI["general"]["DEMO_MODE"]:
+    INI["general"]("VICTIM_BIN")<<TA_BIN
+    INI["m5env"]["victim_args"]="-demo message-test"
+INI.save("gdb.ini")
+#monitor("fast")
 gdb_mem.add_symbol_file(OS_BIN)
-setupBp=SetupBreakpoint("*0xffff800010001c04",attack_th,victim_th,victims)
-if disable_attack:
-    setupBp._m5env["disable_attack"]="true"
-if demo:
-    setupBp._m5env["victim_args"]="-demo message-test"
-    setupBp._victim_is_ta=True
-"""
-t=""
-while t not in ["y","n"]:
-    t=input("fake none attack?[y/n]:")
-if t=="y":
-    pass
-    #we only trying a random point in attack (the result should be not correlated with anything)
-    #this result can be automatically add to an attack (no modification in the usable code)
-"""
+setupBp=SetupBreakpoint("*0xffff800010001c04",INI)
 
-
-
-#disabling attack

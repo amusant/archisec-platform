@@ -8,6 +8,7 @@ from telnet_gdb import *
 import random_bp
 import signal
 from tools import *
+from IPython import embed
 def monitor(fun):
     gdb.execute("monitor "+fun)
 def tick():
@@ -108,3 +109,22 @@ class StepCommand(gdb.Command):
                 print(e)
                 traceback.print_exc(file=sys.stdout)
 StepCommand()    
+
+class pythonInterpreter(gdb.Command):
+    def __init__ (self,):
+        super (pythonInterpreter, self).__init__ ("pi",gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        ipshell=None
+        import code
+        import readline
+        import rlcompleter
+
+        vars = globals()
+        vars.update(locals())
+
+        readline.set_completer(rlcompleter.Completer(vars).complete)
+        readline.parse_and_bind("tab: complete")
+        code.InteractiveConsole(vars).interact()
+
+
+pythonInterpreter()
