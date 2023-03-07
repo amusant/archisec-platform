@@ -112,6 +112,7 @@ CPU_TYPE?=O3
 #GEM5
 #*****************************************************
 M5OUT_DIR?=m5out/$(CPU_TYPE)/
+export M5OUT_DIR:=$(M5OUT_DIR)
 CONFIG_FILE=optee_main.py
 
 ROI_DEBUG_FLAGS= IsaFake,Faults
