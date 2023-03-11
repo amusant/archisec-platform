@@ -27,7 +27,6 @@ VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 TEE_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
 TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
 
-ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 REPORT_TXT="report.txt"
 OS_BIN="../../../../lib/optee_tf-a/linux/vmlinux"
 

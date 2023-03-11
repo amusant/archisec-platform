@@ -27,7 +27,6 @@ ATTACK_THREAD=0
 ATTACK_BIN="../../bin/attack"
 TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
 HOST_BIN="../../bin/main"
 
 

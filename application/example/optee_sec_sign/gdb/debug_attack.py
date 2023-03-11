@@ -23,7 +23,7 @@ ATTACK_THREAD=0
 
 ATTACK_BIN="../../bin/attack"
 VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-ATTACK_GENERATED_SRC="../../src/attack/generated/core.cpp"
+
 
 
 gdb.execute("set pagination off")
