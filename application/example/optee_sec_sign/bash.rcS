@@ -60,6 +60,11 @@ while true
 do
 	echo "Press [CTRL+C] to stop.."
 	sleep 1
+    if [ "$disable_attack" == true ] ; then
+        if ! pgrep -x "main" > /dev/null ; then
+            m5 exit
+        fi
+    fi
 done
 m5 exit
 fi;

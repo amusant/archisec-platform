@@ -109,6 +109,7 @@ class IniFile:
             self.group(group)
             return self.prop_map[group]
         else:
+            self.group(group)
             return self.prop_map[group](prop)
     
     #return group without enforcing it existence
@@ -129,13 +130,14 @@ class IniFile:
                 if m:
                     g=m.group(1)
                     self.group(g)
-                m=re.search("^([a-zA-Z][\w_\-$µ@\\\/£§]*)[ ]*=[ ]*([^=;#]*)[ ]*([;#].+)*$",l)
+                m=re.search("^([a-zA-Z][\w_\-$µ@\\\/£§]*)[ ]*=[ ]*([^=;#\n]*)[ ]*([;#].*)?$",l)
                 if m:
                     p=m.group(1)
                     v=m.group(2)
                     c=m.group(3)
                     self(g,p).set(v,"ini")
-                    self(g,p).comment=c[1:]
+                    if c!=None:
+                        self(g,p).comment=c[1:]
     def save(self,file,force=False):
         if not self.check_complete() and not force:
             print("incomplete not saving")

@@ -105,11 +105,11 @@ class DynamicVScan:
         for n in self.hit_count.keys():
             if s in self.hit_count[n].keys():
                 if n =="None":
-                    val+=self.score_value["none"]*self.hit_count[n][s]
+                    val+=self.score_value["none"]*h[n][s]
                 elif n==name:
-                    val+=self.score_value["label"]*self.hit_count[n][s]
+                    val+=self.score_value["label"]*h[n][s]
                 else:
-                    val+=self.score_value["conflict"]*self.hit_count[n][s]
+                    val+=self.score_value["conflict"]*h[n][s]
         return val
     def update_hit_count(self,name,s,ignore_conflict):
         if s not in self.hit_count[name].keys():

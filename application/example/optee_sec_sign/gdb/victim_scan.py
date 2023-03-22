@@ -330,9 +330,9 @@ class SetupBreakpoint (gdb.Breakpoint):
     def stop(self):
         self.apply_env()
         self.label_csv=self.ini["general"]["label"]
-        print(f"using local {self.label_csv}")
+        print(f"using local [{self.label_csv}]")
         while(not os.path.exists(self.label_csv)):
-            input(f"{self.label_csv} missing. press enter")
+            input(f"<{self.label_csv}> missing. press enter")
             
         self.point_list=gen_label_list(self.label_csv)
         if self._victim_is_ta():
@@ -406,9 +406,9 @@ INI.add_completing_prop("general","VICTIM_BIN",TEE_BIN,"victim binary file",
 #m5env
 INI.add_completing_prop("m5env","disable_attack",None,"disabling attack?[y/n]",
             check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
-INI.add_completing_prop("m5env","victim_thread",None,"victim thread [int]",
+INI.add_completing_prop("m5env","victim_th",None,"victim thread [int]",
     check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT)],translate_lambda=lambda x:x)
-INI.add_completing_prop("m5env","attack_thread",None,"attack thread?[int]",
+INI.add_completing_prop("m5env","attack_th",None,"attack thread?[int]",
     check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT) if a!=ini["m5env"]["victim_thread"]],translate_lambda=lambda x:x)
 
 INI.add_completing_prop("m5env","attack_args","","attack args")
@@ -429,6 +429,7 @@ if INI["m5env"]["disable_attack"]=="false":
     INI.complete("m5env","attack_thread")
 else:
     INI["m5env"]["attack_thread"]="0" if INI["m5env"]["victim_thread"]=="1" else "1"
+    INI["m5env"]["attack_args"]=""
 
 INI.complete("victim_scan","NONE_RAND_MIN")
 INI.complete("victim_scan","NONE_RAND_MAX")
