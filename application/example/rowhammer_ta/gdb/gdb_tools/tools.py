@@ -1,0 +1,41 @@
+import gdb
+
+class Executor:
+    def __init__(self, cmd):
+        self.__cmd = cmd
+
+    def __call__(self):
+        gdb.execute(self.__cmd)
+        
+def tick():
+    return int(gdb.execute("monitor tick",to_string=True))
+BP_CONTINUE=False
+BP_STOP=True
+def m5out():
+    return gdb.execute("monitor m5out",to_string=True)
+
+def m5setenv(key,value):
+    gdb.execute(f"monitor setenv:{key},{value}")
+
+def monitor(fun,to_string=False):
+    return gdb.execute("monitor "+fun,to_string=to_string)
+
+def goSlow():
+    monitor("slow")
+    
+def goFast():
+    monitor("fast")
+    pass
+
+class LeaveGem5WhenExit():
+    def __init__(self):
+        print("Exiting will close gem5....")
+        def auto(event):
+            self.main()
+        gdb.events.inferior_deleted.connect(auto)
+        pass
+    def main(self):
+        monitor("exit:0")
+    def __del__(self):
+        monitor("exit:0")
+

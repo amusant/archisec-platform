@@ -1,0 +1,33 @@
+
+#****************************************************************
+# GEM5
+#****************************************************************
+GEM5_PATH?=$(realpath $(PWD)/../../../../)
+#****************************************************************
+#OPTEE-TF-A
+#****************************************************************
+TFA_DIR:= $(realpath ../../lib/optee_tf-a/)
+export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
+TEEC_EXPORT=$(TFA_DIR)//out-br/staging/usr
+TA_DEV_KIT_DIR=$(TFA_DIR)/optee_os/out/arm/export-ta_arm64
+TFA_PRODUCTS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_DIR)/semihosting/Image \
+               $(TEEC_EXPORT)/lib/libteec.so $(TA_DEV_KIT_DIR)/mk/ta_dev_kit.mk
+TFA_HOSTROOT=$(TFA_DIR)/out-br/host
+TOOLCHAIN_PATH=$(TFA_HOSTROOT)/bin:$(TFA_HOSTROOT)/usr/bin:$(TFA_HOSTROOT)/usr/sbin:$(TFA_DIR)/toolchain/local/bin
+#****************************************************************
+#targets
+#****************************************************************
+TA_BINARY=a734eed9-d6a1-4244-aa50-7c99719e7b7b
+TARGET_HOST=bin/main
+TARGET_TA=bin/$(TA_BINARY).ta
+TARGET_ATTACK=bin/attack
+TARGET_DISK=mounted_disk.ext2
+#****************************************************************
+#DISKS
+#****************************************************************
+TARGET_DISKS_DIR=mnt
+ROOT_DISK = $(TFA_DIR)/disks/rootfs.ext2
+
+PWD=$(shell pwd)
+TIMESTAMP=$(shell date +%Y%m%d%H%M%S)
+$(info timestamp $(TIMESTAMP))

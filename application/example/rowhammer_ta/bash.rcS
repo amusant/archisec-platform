@@ -1,0 +1,70 @@
+#!/bin/sh
+
+
+alias roi="m5 fail 3"
+if [ "$SCRIPT_CALLED" != "1" ]; then
+    echo "first script call : loading m5 readfile";
+    #m5 checkpoint ;
+    export SCRIPT_CALLED=1
+    m5 readfile | sh;
+else
+echo "second script call";
+
+#*********************************************
+echo "mounting /dev/vdb on /mnt"
+mount /dev/vdb /mnt -o sync
+#*********************************************
+#preparating victim
+
+
+cd /mnt/
+dont_install_ta=$(m5 env dont_install_ta) #true or false
+disable_attack=$(m5 env disable_attack) #true or false
+victim_th=$(m5 env victim_th) #0x4
+attack_th=$(m5 env attack_th) #0x2 #0x2/0x4/0x8
+attack_args=$(m5 env attack_args) #-null
+victim_args=$(m5 env victim_args) #1024 "test message"
+
+echo victim on thread $victim_th > /dev/ttyAMA3
+echo attack on thread $attack_th > /dev/ttyAMA3
+set > /dev/ttyAMA3
+#ATTACK ZONE
+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+if [ "$disable_attack" != true ] ; then
+    #ensure consitent result for the attack
+    echo "launching attack on /dev/ttyAMA2"
+    echo /mnt/attack "$attack_args"
+    /mnt/attack $attack_args > /dev/ttyAMA2 &
+    sleep 0
+    echo  pidof attack \| xargs taskset -p $((1<<$attack_th))
+    pidof attack | xargs taskset -p  $((1<<$attack_th))
+    #sleep 0.5 #needed for loading the output in the TLB
+fi
+
+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+if [ "$dont_install_ta" != true ] ; then
+    echo 'installing TA'
+    xtest --install-ta /mnt/ta
+fi
+
+#launching victim
+echo /mnt/main "$victim_args"
+/mnt/main $victim_args &
+sleep 0
+echo pidof main \| xargs taskset -p $((1<<$victim_th))
+pidof main | xargs taskset -p $((1<<$victim_th))
+#roi
+
+while true
+do
+	echo "Press [CTRL+C] to stop.."
+	sleep 1
+    if [ "$disable_attack" == true ] ; then
+        if ! pgrep -x "main" > /dev/null ; then
+            m5 exit
+        fi
+    fi
+done
+m5 exit
+fi;
