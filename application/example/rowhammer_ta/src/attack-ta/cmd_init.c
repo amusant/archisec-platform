@@ -12,5 +12,6 @@ TEE_Result cmd_init(void *state, uint32_t param_types,
 	if (param_types != exp_pt)
 		return TEE_ERROR_BAD_PARAMETERS;
     struct attack_ta_session* session= state;
+	DMSG("init");
     return TEE_SUCCESS;
 }
