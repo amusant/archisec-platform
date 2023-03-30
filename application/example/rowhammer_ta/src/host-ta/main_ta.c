@@ -7,7 +7,7 @@
 
 #include <tee_internal_api.h>
 
-#include <acipher_ta.h>
+#include <host_ta.h>
 #include "m5_tools.h"
 #include <mbedtls/pk.h>
 struct acipher {

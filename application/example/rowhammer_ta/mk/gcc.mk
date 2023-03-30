@@ -1,6 +1,7 @@
 
 -include mk/common.mk
 export PATH:=$(TOOLCHAIN_PATH):$(PATH)
+export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
 ARCH          ?= aarch64
 CROSS_COMPILE ?= aarch64-none-linux-gnu-
 #****************************************

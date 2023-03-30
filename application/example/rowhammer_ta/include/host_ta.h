@@ -7,7 +7,7 @@
 #define __ACIPHER_TA_H__
 
 /* UUID of the acipher example trusted application */
-#define TA_ACIPHER_UUID \
+#define TA_HOST_UUID \
 	{ 0xa734eed9, 0xd6a1, 0x4244, { \
 		0xaa, 0x50, 0x7c, 0x99, 0x71, 0x9e, 0x7b, 0x7b } }
 

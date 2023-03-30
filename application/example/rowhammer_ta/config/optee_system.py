@@ -20,6 +20,7 @@ from optee_misc import *
 from optee_cluster import *
 from contextlib import redirect_stderr
 from optee_cpu import *
+from optee_m5env import m5env
 have_kvm = "ArmV8KvmCPU" in ObjectList.cpu_list.get_names()
 have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
 
@@ -100,8 +101,8 @@ class OpteeSystem(ArmSystem):
         for c in self._clusters:
             c.fast()
     def m5env_dict_set(self,dic):
-        for key,value in dic.items:
-            setM5env(key,value)
+        for key,value in dic.items():
+            self.setM5env(key,str(value))
     ###*****************************************************
     ##INIT HERE
     ###*****************************************************
@@ -214,6 +215,8 @@ class OpteeSystem(ArmSystem):
         
         self.workload.wait_for_remote_gdb = args.wait_for_gdb
     
+    def post_instantiation_init(self):
+        self.m5env_dict_set(m5env)
 
 
 

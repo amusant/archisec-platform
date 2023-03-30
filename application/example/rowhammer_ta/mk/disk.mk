@@ -4,9 +4,9 @@ export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 
 TARGET_DISK_SIZE=128M
 #***************************************************************************************************
-DISK_DEPS=$(wildcard $(TARGET_DISKS_DIR)/*) $(TARGET_TA) \
+DISK_DEPS=$(wildcard $(TARGET_DISKS_DIR)/*) $(HOST_TA) $(ATTACK_TA)\
 	$(TARGET_HOST) $(TARGET_ATTACK) \
- 	$(TARGET_DISKS_DIR)/private.pem 
+ 	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk
 .default:$(TARGET_DISK)
 disk:$(TARGET_DISK)
 #***************************************************************************************************
@@ -19,8 +19,10 @@ $(TARGET_HOST):
 	make -f mk/host.mk
 $(TARGET_ATTACK):
 	make -f mk/attack.mk
-$(TARGET_TA): 
-	make -f mk/ta.mk
+$(HOST_TA): 
+	make -f mk/host_ta.mk
+$(ATTACK_TA): 
+	make -f mk/attack_ta.mk
 #**********************************************
 #TESTS
 #**********************************************

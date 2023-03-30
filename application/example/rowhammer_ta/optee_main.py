@@ -94,16 +94,21 @@ def main():
     if args.build_bootpoint:
         print("BOOT MODE")
         m5.instantiate()
+        root.system.post_instantiation_init()
     elif args.from_bootpoint:
         if os.path.exists("m5out/boot/bootpoint"):
             m5.instantiate("m5out/boot/bootpoint")
+            root.system.post_instantiation_init()
         else:
             print("bootpoint missing")
             sys.exit(1)
     elif args.restore is not None:
         m5.instantiate(args.restore)
+        root.system.post_instantiation_init()
     else:
         m5.instantiate()
+        root.system.post_instantiation_init()
+    #INSTANTIATED
     if args.dtb_gen:
         # No run, autogenerate DTB and exit
         root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))

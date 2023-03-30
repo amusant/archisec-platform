@@ -2,17 +2,9 @@
 
 
 #include <array>
-#include <array>
-template<typename T,size_t set_size=1024,size_t offset=0>
-struct QuietCacheAccess{
-    char set_alloc[set_size];
-    T& operator() (){
-        return *reinterpret_cast<T*>(&set_alloc[offset]);
-    }
-};
+#include <gem5/m5ops.h>
+#include "timing.h"
 
-static const int ARRAY_SIZE=800000;//800000;
-//extern std::array<QuietCacheAccess<PpSynResult_t>,ARRAY_SIZE> array;//700000
 
 //notifies the victim has entered the critical part
 extern volatile bool USR_READY;

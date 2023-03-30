@@ -20,7 +20,7 @@
 #include <tee_client_api.h>
 
 /* For the UUID (found in the TA's h-file(s)) */
-#include <acipher_ta.h>
+#include <host_ta.h>
 
 
 int DEMO_MODE=0;
@@ -145,7 +145,7 @@ int main(int argc, char *argv[])
 	void *inbuf;
 	size_t inbuf_len;
 	size_t n;
-	const TEEC_UUID uuid = TA_ACIPHER_UUID;
+	const TEEC_UUID uuid = TA_HOST_UUID;
 	
 	get_args(argc, argv, &key_size, &inbuf, &inbuf_len);
 	printf("launching the Host application with:\n");
