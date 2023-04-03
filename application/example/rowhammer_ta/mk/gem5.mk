@@ -1,3 +1,4 @@
+#not included in anything (just handle running and compiling gem5)
 HOST_GDB= gdb
 CP= cp
 RM = rm

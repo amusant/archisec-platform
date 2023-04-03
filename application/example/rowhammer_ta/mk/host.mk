@@ -1,4 +1,5 @@
 -include mk/gcc.mk
+#not included in the basic makefile
 
 #****************************************************************
 #Build Configuration

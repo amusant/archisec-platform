@@ -156,13 +156,7 @@ class OpteeSystem(ArmSystem):
         #system = SimpleSystem(want_caches,platform=platform(),mem_mode=mem_mode,r)
         args.num_cpus=args.num_cores
         MemConfig.config_mem(args, self)
-        if args.mem_type=="Ramulator":
-            self.realview.trusted_dram=Ramulator(
-            ramulatorConfigFile=args.ramulator_config,
-            num_cpus=args.num_cores,
-            secure=True,
-            range=AddrRange(0x6000000, size='32MB')
-            )
+
 
         if args.semi_enable:
             self.semihosting = ArmSemihosting(
@@ -170,7 +164,7 @@ class OpteeSystem(ArmSystem):
             stdout=args.semi_stdout,
             stderr=args.semi_stderr,
             files_root_dir=args.semi_path,
-            cmd_line = " ".join([ "object_file" ] + args.args)
+            cmd_line = " ".join([ "object_file" ] + [])
         )
 
         if args.disk_image:
@@ -218,7 +212,26 @@ class OpteeSystem(ArmSystem):
     def post_instantiation_init(self):
         self.m5env_dict_set(m5env)
 
+    def trusted_memory_init(self,args):
+        #biggest memesize possible: 32MB
 
+        layout_config = [] if args.dram_layout is None \
+                            else extract_dram_layout(args.dram_layout)
+        if args.trusted_mem_type=="Ramulator":
+            self.realview.trusted_dram=Ramulator(
+            ramulatorConfigFile=args.ramulator_config,
+            num_cpus=args.num_cores,
+            secure=True,
+            range=AddrRange(0x6000000, size='32MB')
+            )
+            self.realview.trusted_dram.memory_corruption=MemoryCorruption(
+                hammer_threshold = options.rowhammer_threshold,
+                rand_seed = options.rowhammer_rand_seed,
+                enable_corruption = options.rowhammer_trusted_corruption,
+                layout_config = layout_config,
+                flip_polynomial = tuple(float(x) for x in options.rowhammer_polynomial.split(',')),
+                mitigation = mitigation
+            )
 
 
 

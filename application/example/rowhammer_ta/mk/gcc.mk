@@ -1,7 +1,11 @@
 
 -include mk/common.mk
 export PATH:=$(TOOLCHAIN_PATH):$(PATH)
+ifdef LD_LIBRARY_PATH
+export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
+else
 export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
+endif
 ARCH          ?= aarch64
 CROSS_COMPILE ?= aarch64-none-linux-gnu-
 #****************************************
@@ -21,9 +25,4 @@ RANLIB      = $(CROSS_COMPILE)ranlib$(SUFFIX)
 GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
 GCC_LIB_DIR		 = $(CROSS_COMPILE:-=)/libc 
 
-CP= cp
-RM = rm
-MV= mv
-RMDIR= rmdir
-MKDIR= mkdir
-PWD=$(shell pwd)
+$(info LD_LIBRARY_PATH = $(LD_LIBRARY_PATH))

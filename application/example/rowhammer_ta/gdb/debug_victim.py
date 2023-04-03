@@ -21,11 +21,6 @@ NEXTI_ADDRESS=0
 ATTACK_THREAD=0
 
 
-ATTACK_BIN="../../bin/attack"
-TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
-VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-HOST_BIN="../../bin/main"
-
 
 def gdb_continue():
     gdb.execute("continue")

@@ -3,9 +3,6 @@ import os
 import sys
 import gdb
 import re
-sys.path.append("../../gdb")
-sys.path.append("../../gdb/tools/")
-sys.path.append("../../gdb/gdb_tools/")
 from my_commands import *
 from label import Label,gen_label_list
 import random
@@ -87,14 +84,6 @@ class SetupBreakpoint (BinIndpBP):
     def __init__(self,spec):
         self.attack_th=2
         self.victim_th=1
-        #with open(ATTACK_GENERATED_SRC,"r") as f:
-        #    for l in f.readlines():
-        #        m=re.search("victim on thread (.+)",l)
-        #        if m:
-        #            self.victim_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
-        #        m=re.search("attack on thread (.+)",l)
-        #        if m:
-        #            self.attack_th=int(m.group(1),16)if m.group(1)[0:2]=="0x" else int(m.group(1))
         super(SetupBreakpoint,self).__init__(spec,"")
         
     def stop(self):
@@ -105,12 +94,7 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("victim_th",self.victim_th)
         m5setenv("attack_args","0x60631c0 0x60c3c40")
         m5setenv("victim_args",'1024 "test-message"')
-        #m5setenv("dont_install_ta","true")
-        #shutil.copy(ATTACK_GENERATED_SRC,"core.cpp")
         self.attack_bp=FirsAttackBreakpoint("main")
-        #self.end=EndBreakpoint("output_function(unsigned long)") 
-        monitor("flush")
-        #goFast()
         return BP_CONTINUE
 
         
@@ -118,17 +102,12 @@ class SetupBreakpoint (BinIndpBP):
 
 #gdb.events.stop.connect(event_handler)
 
-gdb.execute("set pagination off")
-gdb.execute("set max-value-size unlimited")
 
+
+
+INIT_GDB_GEM5()
 
 gdb.execute("symbol-file")
-gdb.execute("symbol-file "+bin_master.OS_BIN)
+gdb.execute("symbol-file "+HOST_BIN)
 
 setupBp=SetupBreakpoint("*0xffff80001000782c")
-
-M5OUT_DIR=m5out()
-os.chdir(M5OUT_DIR)
-print("gem5:",M5OUT_DIR)
-print("attack.py:",os.getcwd())
-

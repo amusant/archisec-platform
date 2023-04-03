@@ -1,5 +1,6 @@
 
 -include mk/common.mk
+#not included in the basic makefile
 export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 
 TARGET_DISK_SIZE=128M
