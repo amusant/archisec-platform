@@ -12,25 +12,18 @@
 		0x82, 0x8d, 0xb3, 0xad, 0xaf, 0x12, 0x75, 0x60 } }
 
 /*
- * in	params[0].value.a input
- * in	params[1].memref input
- * in	params[2].memref input
- * in	params[3].memref input
+  *None
  */
 #define TA_ATTACK_INIT		0
 
 
 /*
- * in	params[1].memref  input
- * out	params[2].memref  output
+ *None
  */
 #define TA_ATTACK_START		1
 
 /*
-  
-  * in	params[0].memref  pub
-  * in	params[1].memref  priv
-  * in	params[2].memref  modulus
+*None
  */
 #define TA_ATTACK_RESULT		2
 

@@ -5,7 +5,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <err.h>
-#include "main.hh"
+#include "attack/main.hh"
 
 
 volatile bool USR_READY=false;
@@ -59,9 +59,7 @@ int main(int argc, char* argv[]) {
     
     //passing parameters
     memset(&op, 0, sizeof(op));
-    //op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT,
-	//				 TEEC_MEMREF_TEMP_OUTPUT,
-	//				 TEEC_NONE, TEEC_NONE);
+    op.paramTypes = TEEC_PARAM_TYPES(TEEC_NONE, TEEC_NONE,TEEC_NONE,TEEC_NONE);
 	//op.params[0].tmpref.buffer = inbuf;
 	//op.params[0].tmpref.size = inbuf_len;
 	//op.params[1].tmpref.size=0;
@@ -69,6 +67,7 @@ int main(int argc, char* argv[]) {
 		if (eo != TEEC_ORIGIN_TRUSTED_APP || res != TEEC_SUCCESS)
 				teec_err(res, eo, "TEEC_InvokeCommand(TA_ATTACK_INIT)");
     memset(&op, 0, sizeof(op));
+	op.paramTypes = TEEC_PARAM_TYPES(TEEC_NONE, TEEC_NONE,TEEC_NONE,TEEC_NONE);
     //op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT,
 	//				 TEEC_MEMREF_TEMP_OUTPUT,
 	//				 TEEC_NONE, TEEC_NONE);
@@ -80,6 +79,7 @@ int main(int argc, char* argv[]) {
 				teec_err(res, eo, "TEEC_InvokeCommand(TA_ATTACK_INIT)");
     
     memset(&op, 0, sizeof(op));
+	op.paramTypes = TEEC_PARAM_TYPES(TEEC_NONE, TEEC_NONE,TEEC_NONE,TEEC_NONE);
     //op.paramTypes = TEEC_PARAM_TYPES(TEEC_MEMREF_TEMP_INPUT,
 	//				 TEEC_MEMREF_TEMP_OUTPUT,
 	//				 TEEC_NONE, TEEC_NONE);
