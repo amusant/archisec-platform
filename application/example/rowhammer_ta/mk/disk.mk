@@ -8,7 +8,9 @@ TARGET_DISK_SIZE=128M
 DISK_DEPS=$(wildcard $(TARGET_DISKS_DIR)/*) $(HOST_TA) $(ATTACK_TA)\
 	$(TARGET_HOST) $(TARGET_ATTACK) \
  	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk
+
 .default:$(TARGET_DISK)
+.PHONY: $(HOST_TA) $(ATTACK_TA) $(TARGET_HOST) $(TARGET_ATTACK)
 disk:$(TARGET_DISK)
 #***************************************************************************************************
 #Content

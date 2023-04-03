@@ -1,6 +1,7 @@
 #include <inttypes.h>
 
 #include <tee_internal_api.h>
+
 struct attack_ta_session{
     void * buffer;
 };

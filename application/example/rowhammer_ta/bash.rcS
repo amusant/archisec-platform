@@ -32,7 +32,8 @@ set > /dev/ttyAMA3
 
 #attack and victim uses tas
 if [ "$dont_install_ta" != true ] ; then
-    echo 'installing TA'
+    echo 'installing TAs'
+    ls /mnt/ta
     xtest --install-ta /mnt/ta
 fi
 

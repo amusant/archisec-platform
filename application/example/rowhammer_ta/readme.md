@@ -1,5 +1,6 @@
 
 # Attack on OPTEE secure sign
+THIS README IS OUTDATED
 
 This script automatically compile a linux program and it's trusted application using everything inside the ``src`` folder, then it launched it automatically on aarch64-linux using gem5.
 It uses the provided ``optee_main.py`` (and its sub-part in ``config/``) as a configuration.
