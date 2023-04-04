@@ -17,7 +17,9 @@ def INIT_GDB_GEM5():
     gdb.execute("set max-value-size unlimited")
     #connect
     gdb.execute(f"target remote localhost:{GDB_PORT}")
-
+    auto_elf.ADD_SYMBOL_DIR()
+    
+    gdb.execute("")
     M5OUT_DIR=tools.m5out()
     os.chdir(M5OUT_DIR)
     print("m5out",M5OUT_DIR)

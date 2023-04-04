@@ -170,4 +170,4 @@ class CpuCluster(SubSystem):
             cpus=self.active_cpus()
             for idx in range(len(cpus)):
                 cpus[idx].connectCachedPorts(bus.cpu_side_ports)
-                #self._fast_cpus[idx].connectCachedPorts(bus.cpu_side_ports)
+                

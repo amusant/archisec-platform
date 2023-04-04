@@ -178,6 +178,7 @@ class OpteeSystem(ArmSystem):
             if args.secondary_disk:
                 self.realview.vio[1].vio = VirtIOBlock(
                     image=RawDiskImage(image_file=args.secondary_disk))
+        self.trusted_memory_init(args)
         # Wire up the system's memory system
         self.connect()
                 # Add CPU clusters to the system
@@ -212,11 +213,36 @@ class OpteeSystem(ArmSystem):
     def post_instantiation_init(self):
         self.m5env_dict_set(m5env)
 
+    def create_mitigiation(self,mitigation_cls,args):
+        mitigation=None
+        if mitigation_cls is not None :
+            mitigation_cls = ObjectList.rh_mitigation_list.get(
+                mitigation_cls)
+            if issubclass(mitigation_cls, m5.objects.PARA):
+                mitigation = mitigation_cls(
+                    probability = args.rowhammer_para_probability
+                )
+            elif issubclass(mitigation_cls, m5.objects.CBFBased):
+                mitigation = mitigation_cls(
+                    nb_counters = args.rowhammer_cbf_nb_counters,
+                    counter_limit = args.rowhammer_cbf_count_limit,
+                    threshold = args.rowhammer_cbf_threshold,
+                    nb_hashes = args.rowhammer_cbf_nb_hashes,
+                    multipliers = args.rowhammer_cbf_multipliers,
+                    threshold_incr = args.rowhammer_cbf_threshold_incr,
+                    level = args.rowhammer_cbf_level
+                )
+        else :
+            mitigation = m5.objects.NULL
+        return mitigation
+
     def trusted_memory_init(self,args):
+
         #biggest memesize possible: 32MB
 
         layout_config = [] if args.dram_layout is None \
                             else extract_dram_layout(args.dram_layout)
+        #Only init for Ramulator for the moment
         if args.trusted_mem_type=="Ramulator":
             self.realview.trusted_dram=Ramulator(
             ramulatorConfigFile=args.ramulator_config,
@@ -225,12 +251,12 @@ class OpteeSystem(ArmSystem):
             range=AddrRange(0x6000000, size='32MB')
             )
             self.realview.trusted_dram.memory_corruption=MemoryCorruption(
-                hammer_threshold = options.rowhammer_threshold,
-                rand_seed = options.rowhammer_rand_seed,
-                enable_corruption = options.rowhammer_trusted_corruption,
+                hammer_threshold = args.rowhammer_threshold,
+                rand_seed = args.rowhammer_rand_seed,
+                enable_corruption = args.rowhammer_trusted_corruption,
                 layout_config = layout_config,
-                flip_polynomial = tuple(float(x) for x in options.rowhammer_polynomial.split(',')),
-                mitigation = mitigation
+                flip_polynomial = tuple(float(x) for x in args.rowhammer_polynomial.split(',')),
+                mitigation = m5.objects.NULL
             )
 
 

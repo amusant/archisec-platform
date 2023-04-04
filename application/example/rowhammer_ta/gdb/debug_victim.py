@@ -8,7 +8,7 @@ from my_commands import *
 import random
 import datetime
 #import ta_bootstrap
-import bin_master
+from auto_elf import *
 from ta_bp import TABreakpoint
 from binary_inv import *
 import linux_gdb
@@ -35,7 +35,8 @@ def goSlow():
 def goFast():
     monitor("fast")
     pass
-    
+
+
 class FirstVictimBreakpoint(TABreakpoint):
     def __init__(self,spec):
           super(FirstVictimBreakpoint,self).__init__(spec,TA_BIN)
@@ -106,7 +107,7 @@ INIT_GDB_GEM5()
 gdb.execute("symbol-file")
 gdb.execute("symbol-file "+HOST_BIN)
 
-setupBp=SetupBreakpoint("*0xffff800010001c04")
+setupBp=SetupBreakpoint("*0xffff80001000782c")
 
 host_bp=HostBP("main")
 

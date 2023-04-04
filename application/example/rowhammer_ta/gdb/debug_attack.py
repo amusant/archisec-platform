@@ -4,47 +4,22 @@ import sys
 import gdb
 import re
 from my_commands import *
-from label import Label,gen_label_list
 import random
 import datetime
-import bin_master
+from auto_elf import *
 from binary_inv import *
+from ta_bp import TABreakpoint
 from tools import *
+from gdb_config import INIT_GDB_GEM5
 import shutil
 
 
 first=None
-NEXTI_ADDRESS=0
-ATTACK_THREAD=0
-
-
-ATTACK_BIN="../../bin/attack"
-VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-
-
-
-gdb.execute("set pagination off")
-
-def gdb_continue():
-    gdb.execute("continue")
-
-def monitor(fun,to_string=False):
-    return gdb.execute("monitor "+fun,to_string=to_string)
-
-
-def goSlow():
-    monitor("slow")
-    
-def goFast():
-    monitor("fast")
-    pass
-    
-
 
 
 class FirsAttackBreakpoint(BinIndpBP):
     def __init__(self,spec):
-          super(FirsAttackBreakpoint,self).__init__(spec,ATTACK_BIN)
+          super(FirsAttackBreakpoint,self).__init__(spec,ATTACK_ELF)
           
           self.enabled = True
     def main(self):
@@ -71,7 +46,7 @@ class FirsAttackBreakpoint(BinIndpBP):
         
 class EndBreakpoint (BinIndpBP):
     def __init__(self,spec,*args,**kwargs):
-        super(EndBreakpoint,self).__init__(spec,ATTACK_BIN,*args,**kwargs)
+        super(EndBreakpoint,self).__init__(spec,ATTACK_ELF,*args,**kwargs)
     def stop (self):
         self.changeBin()
         self.enabled=False
@@ -92,22 +67,20 @@ class SetupBreakpoint (BinIndpBP):
         self.enabled=False
         m5setenv("attack_th",self.attack_th)
         m5setenv("victim_th",self.victim_th)
-        m5setenv("attack_args","0x60631c0 0x60c3c40")
-        m5setenv("victim_args",'1024 "test-message"')
+        m5setenv("attack_args","")
+        m5setenv("victim_args",'')
         self.attack_bp=FirsAttackBreakpoint("main")
+        self.ta_init_cmd_bp=TABreakpoint("cmd_init",ATTACK_TA_ELF,True)
         return BP_CONTINUE
 
         
 
 
-#gdb.events.stop.connect(event_handler)
-
-
 
 
 INIT_GDB_GEM5()
+CHANGE_CURRENT_ELF(HOST_ELF)
 
-gdb.execute("symbol-file")
-gdb.execute("symbol-file "+HOST_BIN)
 
-setupBp=SetupBreakpoint("*0xffff80001000782c")
+setupBp=SetupBreakpoint("*0xffff800010001c04")
+TelnetHandler.open("system.terminal")
