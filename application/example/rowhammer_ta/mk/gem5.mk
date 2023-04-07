@@ -40,15 +40,15 @@ $(info config $(CONFIG))
 
 #***************************************************************************
 
-default: q
+default: opt
 
-q: $(GEM5_CL)
+opt: $(GEM5_CL)
 	$(GEM5_CL)  $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
-g:$(GEM5_DBG_CL)
+debug:$(GEM5_DBG_CL)
 	$(HOST_GDB) -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
 
 #build gem5
 $(GEM5_CL):
-	scons -C $(GEM5_PATH) $(GEM5) -j10
+	scons -C $(GEM5_PATH) $(GEM5_CL) -j10
 $(GEM5_DBG_CL):
-	scons -C $(GEM5_PATH) $(GEM5) -j10
+	scons -C $(GEM5_PATH) $(GEM5_DBG_CL) -j10

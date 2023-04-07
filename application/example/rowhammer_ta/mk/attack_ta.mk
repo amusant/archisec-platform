@@ -32,6 +32,5 @@ obj/$(TA_DIR_NAME)/user_ta_header_defines.h: |obj/$(TA_DIR_NAME)
 $(TARGET_TA):$(TA_DEPS) | bin
 	make -C ta_mk  CROSS_COMPILE=$(CROSS_COMPILE) O=$(realpath bin/) \
 	TA_BINARY=$(TA_BINARY) TA_DEV_KIT_DIR=$(realpath $(TA_DEV_KIT_DIR)) LDFLAGS="" 
-	$(MKDIR) -p $(TARGET_DISKS_DIR) 
-	$(MKDIR) -p $(TARGET_DISKS_DIR)/ta
-	$(CP) $(TARGET_TA) $(TARGET_DISKS_DIR)/ta/
+
+	

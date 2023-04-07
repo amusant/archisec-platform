@@ -6,7 +6,7 @@ GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
 #****************************************************************************************************
 GDB_PORT?=7000
    
-GDB_SYMBOL_DIRS=$(TFA_DIR)/optee_os $(TFA_DIR)/trusted-firmware-a $(TFA_DIR)/u-boot $(PWD)/gdb
+GDB_SYMBOL_DIRS=$(TFA_DIR)/optee_os $(TFA_DIR)/trusted-firmware-a $(TFA_DIR)/u-boot $(PWD)/gdb $(PWD)/bin
 GDB_SYMBOL_ELFS=$(TFA_DIR)/optee_os/out/arm/core/tee.elf  \
 $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2/bl2.elf \
  $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl1/bl1.elf \
@@ -19,7 +19,7 @@ export GDB_PORT:=$(GDB_PORT)
 export TEE_ELF:=$(TFA_DIR)/optee_os/out/arm/core/tee.elf
 export OS_ELF:=$(TFA_DIR)/linux/vmlinux
 export HOST_ELF:=$(realpath $(TARGET_HOST))
-export ATTACK_ELF:=$(realpath $(ATTACK_HOST))
+export ATTACK_ELF:=$(realpath $(TARGET_ATTACK))
 export HOST_TA_ELF:=$(realpath bin/$(HOST_TA_UUID).elf)
 export ATTACK_TA_ELF:=$(realpath bin/$(ATTACK_TA_UUID).elf)
 export U_BOOT_ELF:=$(TFA_DIR)/u-boot/u-boot
@@ -37,7 +37,7 @@ GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.ap
 #Application GDB
 #****************************************************************************************************
 gdb-boot:
-	$(GDB) $(GDB_FLAGS)
+	$(GDB) $(GDB_FLAGS) -ex 'source debug_boot.py'
 gdb-tee: 
 	$(GDB) $(GDB_FLAGS) $(TFA_DIR)/optee_os/out/arm/core/tee.elf 
 gdb-source: 

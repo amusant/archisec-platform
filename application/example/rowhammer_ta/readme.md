@@ -92,8 +92,12 @@ If you change the architecture and or you face problem with the checkpoint. You 
 
 # Debugging 
 You can also debug everything that is not dynamically loaded: Trusted firmware, OP-TEE, U-boot and Linux
-    make tee_gdb
 
+    make gdb-boot
+
+To debug the attack binary you can use, :
+
+    make gdb-attack
 # Trusted application
 Most of the configuration has to be done in ``Makefile`` they are however other file that can't prevent a built TA from working :
 - ``ta_mk/***_ta_header_defines.h`` contains information that are stored inside the application header and describe how the TA is loaded.

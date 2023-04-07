@@ -11,55 +11,24 @@ from binary_inv import *
 from ta_bp import TABreakpoint
 from tools import *
 from gdb_config import INIT_GDB_GEM5
+from linux_gdb import LinuxBreakpoint
 import shutil
 
 
 first=None
 
 
-class FirsAttackBreakpoint(BinIndpBP):
-    def __init__(self,spec):
-          super(FirsAttackBreakpoint,self).__init__(spec,ATTACK_ELF)
-          
-          self.enabled = True
-    def main(self):
-        global ATTACK_THREAD
-        ATTACK_THREAD=gdb.selected_thread().num-1
-        frame= gdb.selected_frame()
-        print("attack thread:",ATTACK_THREAD)
-        goSlow()
+class AttackBreakpoint(LinuxBreakpoint):
+    def __init__(self,spec,fs_name,elf):
+        super(AttackBreakpoint,self).__init__(spec,fs_name,elf)
     def stop(self):
-        self.changeBin()
-        self.enabled=False
-        v=gdb.parse_and_eval("argv[0]")
-        try:
-            print("exec:",str(v))
-            self.main()
-            return BP_STOP
-        except:
-           pass
-        self.enabled=True
-        return BP_CONTINUE
-        #self.dynamic_extract=DynamicExtractBP("dynamic.log")
-        
-
-        
-class EndBreakpoint (BinIndpBP):
-    def __init__(self,spec,*args,**kwargs):
-        super(EndBreakpoint,self).__init__(spec,ATTACK_ELF,*args,**kwargs)
-    def stop (self):
-        self.changeBin()
-        self.enabled=False
-        goFast()
-        #output_pp()
-        return BP_CONTINUE
-
-
+        print("example")
+        return BP_STOP
 class SetupBreakpoint (BinIndpBP):  
     def __init__(self,spec):
         self.attack_th=2
         self.victim_th=1
-        super(SetupBreakpoint,self).__init__(spec,"")
+        super(SetupBreakpoint,self).__init__(spec,OS_ELF)
         
     def stop(self):
         self.changeBin()
@@ -69,7 +38,7 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("victim_th",self.victim_th)
         m5setenv("attack_args","")
         m5setenv("victim_args",'')
-        self.attack_bp=FirsAttackBreakpoint("main")
+        self.attack_bp=AttackBreakpoint("main","/mnt/attack",ATTACK_ELF)
         self.ta_init_cmd_bp=TABreakpoint("cmd_init",ATTACK_TA_ELF,True)
         return BP_CONTINUE
 
@@ -79,8 +48,8 @@ class SetupBreakpoint (BinIndpBP):
 
 
 INIT_GDB_GEM5()
-CHANGE_CURRENT_ELF(HOST_ELF)
+CHANGE_CURRENT_ELF(OS_ELF)
 
 
-setupBp=SetupBreakpoint("*0xffff800010001c04")
+setupBp=SetupBreakpoint("*0xffff800010001c88")
 TelnetHandler.open("system.terminal")

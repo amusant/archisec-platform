@@ -5,7 +5,7 @@ export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 
 TARGET_DISK_SIZE=128M
 #***************************************************************************************************
-DISK_DEPS=$(wildcard $(TARGET_DISKS_DIR)/*) $(HOST_TA) $(ATTACK_TA)\
+DISK_DEPS= $(HOST_TA) $(ATTACK_TA)\
 	$(TARGET_HOST) $(TARGET_ATTACK) \
  	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk
 
@@ -15,17 +15,28 @@ disk:$(TARGET_DISK)
 #***************************************************************************************************
 #Content
 #*************************************************************************************************** 
+$(TARGET_DISKS_DIR):
+	$(MKDIR) -p $@ 
+$(TARGET_DISKS_DIR)/ta
+	$(MKDIR) -p $@ 
 $(TARGET_DISKS_DIR)/private.pem:
 	openssl genrsa -out $@ 1024
 	openssl rsa -in $(TARGET_DISKS_DIR)/private.pem -pubout -out $(TARGET_DISKS_DIR)/public.pem
-$(TARGET_HOST): 
+#***************************************************************************************************
+#Binaries
+#*************************************************************************************************** 
+$(TARGET_HOST): $(TARGET_DISKS_DIR)
 	make -f mk/host.mk
-$(TARGET_ATTACK):
+	$(CP) $@ $(TARGET_DISKS_DIR)/
+$(TARGET_ATTACK):$(TARGET_DISKS_DIR)
 	make -f mk/attack.mk
-$(HOST_TA): 
+	$(CP) $@ $(TARGET_DISKS_DIR)/
+$(HOST_TA): $(TARGET_DISKS_DIR)/ta/
 	make -f mk/host_ta.mk
-$(ATTACK_TA): 
+	$(CP) $@ $(TARGET_DISKS_DIR)/ta/
+$(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/
 	make -f mk/attack_ta.mk
+	$(CP) $@ $(TARGET_DISKS_DIR)/ta/
 #**********************************************
 #TESTS
 #**********************************************

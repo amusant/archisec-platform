@@ -42,12 +42,8 @@ fi
 if [ "$disable_attack" != true ] ; then
     #ensure consitent result for the attack
     echo "launching attack on /dev/ttyAMA2"
-    echo /mnt/attack "$attack_args"
-    /mnt/attack $attack_args > /dev/ttyAMA2 &
-    sleep 0
-    echo  pidof attack \| xargs taskset -p $((1<<$attack_th))
-    pidof attack | xargs taskset -p  $((1<<$attack_th))
-    #sleep 0.5 #needed for loading the output in the TLB
+    echo taskset $((1<<$attack_th)) /mnt/attack $attack_args
+    taskset $((1<<$attack_th)) /mnt/attack $attack_args > /dev/ttyAMA2 &
 fi
 
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
@@ -56,11 +52,8 @@ fi
 
 if [ "$disable_victim" != true ] ; then
     #launching victim
-    echo /mnt/main "$victim_args"
-    /mnt/main $victim_args &
-    sleep 0
-    echo pidof main \| xargs taskset -p $((1<<$victim_th))
-    pidof main | xargs taskset -p $((1<<$victim_th))
+    echo taskset $((1<<$victim_th)) /mnt/main $victim_args
+    taskset $((1<<$victim_th)) /mnt/main $victim_args &
     #roi
 fi
 while true

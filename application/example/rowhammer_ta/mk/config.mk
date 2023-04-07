@@ -4,9 +4,9 @@
 #Configuration
 #*******************************************************
 CPU_COUNT?=4
-CPU_TYPE?=O3
+CPU_TYPE?=atomic#O3,atomic,hpi,...
 MEM_SIZE?=8GB 
-GEM5_MODE?=q #gdb (if you want to debug gem5)
+GEM5_MODE?=opt #debug (if you want to debug gem5)
 #*******************************************************
 M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 
@@ -56,7 +56,7 @@ system/semihosting/Image: $(TFA_PRODUCTS)
 #***********************************************
 bootpoint :$(BOOTPOINT) 
 $(BOOTPOINT): system/semihosting/Image |system/semihosting/devtree.dtb
-	make -f mk/gem5.mk q CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
+	make -f mk/gem5.mk opt CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
 #*******************************************************

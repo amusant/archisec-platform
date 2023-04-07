@@ -49,8 +49,6 @@ host: $(TARGET_HOST)
 $(TARGET_HOST): $(H_OBJ_LD_LIST) $(H_COMMON_DEP) lib/libteec.so  
 	$(MKDIR) -p $(dir $@)
 	$(CC) $(LD_FLAGS) -o $@  $(H_OBJ_LD_LIST) $(INCLUDE_LIB_DIR) $(INCLUDE_LIB) 
-	$(MKDIR) -p $(TARGET_DISKS_DIR)
-	$(CP) $@ $(TARGET_DISKS_DIR)/
 lib/libteec.so: $(TEEC_EXPORT)/lib/libteec.so
 	rm -f lib/libteec.so
 	$(MKDIR) -p lib

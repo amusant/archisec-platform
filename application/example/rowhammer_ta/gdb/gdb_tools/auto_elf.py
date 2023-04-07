@@ -16,6 +16,7 @@ GDB_SYMBOL_DIRS=os.environ["GDB_SYMBOL_DIRS"]
 
 def ADD_SYMBOL_DIR():
     for d in GDB_SYMBOL_DIRS.split():
+        print(f"dir {d}")
         gdb.execute(f"dir {d}")
 def REGISTER_ALL_SYMBOL_ELF():
     for f in GDB_SYMBOL_DIRS.split():
