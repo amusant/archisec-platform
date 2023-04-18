@@ -1,6 +1,9 @@
+
 -include mk/config.mk
 -include mk/debug.mk
-.default:disk
+
+
+.DEFAULT:disk
 .PHONY:$(TARGET_DISK)
 
 disk:

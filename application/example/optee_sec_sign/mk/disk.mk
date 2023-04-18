@@ -47,6 +47,6 @@ test_sign:$(TARGET_DISKS_DIR)/private.pem
 #*************************************************************************************************** 
 $(TARGET_DISK): $(DISK_DEPS) 
 	rm -f $(TARGET_DISK)
-	mke2fs -b 1024 -c -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) $(TARGET_DISK_SIZE)
+	mke2fs -b 1024  -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) $(TARGET_DISK_SIZE)
 fix_disk:
 	fsck.ext2 $(TARGET_DISK) -y
