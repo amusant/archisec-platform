@@ -1,39 +1,11 @@
--include Makefile
-#*******************************************************
-#compatibility mode for windows and linux
-#*******************************************************
-ARCH          ?= aarch64
-CROSS_COMPILE ?= aarch64-none-linux-gnu-
-SUFFIX:=
-test:= $(shell $(CROSS_COMPILE)gcc.exe --version 2>/dev/null)
-ifdef test
-test:= $(shell $(CROSS_COMPILE)gcc --version 2>/dev/null)
-$(info Windows toolchain found)
-ifdef test  
-$(info linux toolchain also found : choosing it)
-else
-SUFFIX:=.exe
-endif
-else
-$(info Windows toolchain not found)
-SUFFIX:=
-endif
-#****************************************
-#runable
-#****************************************
-AS          = $(CROSS_COMPILE)as$(SUFFIX)
-LD          = $(CROSS_COMPILE)ld$(SUFFIX)
-CC          = $(CROSS_COMPILE)gcc$(SUFFIX)
-CXX         = $(CROSS_COMPILE)g++$(SUFFIX)
-CPP         = $(CROSS_COMPILE)cpp$(SUFFIX)
-AR          = $(CROSS_COMPILE)ar$(SUFFIX)
-NM          = $(CROSS_COMPILE)nm$(SUFFIX)
-STRIP       = $(CROSS_COMPILE)strip$(SUFFIX)
-OBJCOPY     = $(CROSS_COMPILE)objcopy$(SUFFIX)
-OBJDUMP     = $(CROSS_COMPILE)objdump$(SUFFIX)
-RANLIB      = $(CROSS_COMPILE)ranlib$(SUFFIX)
-GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
-GCC_LIB_DIR		 = $(CROSS_COMPILE:-=)/libc 
+-include mk/gcc.mk
+#not included in the basic makefile
+
+#****************************************************************
+#Build Configuration
+#****************************************************************
+HOST_LIBS = teec m5 ssl crypto#handle Manually 
+
 #***************************************************
 #tunable flags
 #***************************************************
@@ -46,15 +18,15 @@ ARCH= -mabi=lp64 -march=armv8.1-a
 #****************************************************************
 H_LIB_DIR:=lib/ $(TEEC_EXPORT)/ $(GEM5_PATH)/ $(GEM5_PATH)/util/m5/build/arm64/out/ \
 $(TFA_DIR)/out-br/target/usr/lib $(TFA_DIR)/out-br/target/usr/lib64
-H_LIB_LIST=$(HOST_LIBS) $(H_ARCHI_LIBS)
-H_INCLUDE_DIR+=inc include/ host $(addsuffix /include,$(H_LIB_DIR)) $(addsuffix /inc,$(H_LIB_DIR)) 
+H_LIB_LIST=$(HOST_LIBS) 
+H_INCLUDE_DIR+=inc include/ include/host $(addsuffix /include,$(H_LIB_DIR)) $(addsuffix /inc,$(H_LIB_DIR)) 
 H_SRC_DIR=src/host/
 H_SRC_LIST_C=$(wildcard $(H_SRC_DIR)/*.c) $(wildcard $(H_SRC_DIR)/*/*.c) $(wildcard $(H_SRC_DIR)*/*/*.c) $(wildcard $(H_SRC_DIR)/*/*/*/*.c)
 H_SRC_LIST_CXX=$(wildcard $(H_SRC_DIR)/*.cpp) $(wildcard $(H_SRC_DIR)/*/*.cpp) $(wildcard $(H_SRC_DIR)*/*/*.cpp) $(wildcard $(H_SRC_DIR)/*/*/*/*.cpp)
 H_OBJ_LIST=$(patsubst %.c,%.o,$(patsubst src/%,obj/%,$(H_SRC_LIST_C))) $(patsubst %.cpp,%.o,$(patsubst src/%,obj/%,$(H_SRC_LIST_CXX)))
 H_OBJ_LD_LIST=$(H_OBJ_LIST)
 H_DEP=$(wildcard $(addsuffix /*,$(H_INCLUDE_DIR)))
-H_COMMON_DEP =host.mk
+H_COMMON_DEP =mk/host.mk
 
 #***************************************************************************
 #AUTO FLAGS (HOST)
@@ -75,9 +47,8 @@ LD_FLAGS =  $(COMMON_DEFINE) -lc
 host: $(TARGET_HOST)
 
 $(TARGET_HOST): $(H_OBJ_LD_LIST) $(H_COMMON_DEP) lib/libteec.so  
+	$(MKDIR) -p $(dir $@)
 	$(CC) $(LD_FLAGS) -o $@  $(H_OBJ_LD_LIST) $(INCLUDE_LIB_DIR) $(INCLUDE_LIB) 
-	$(MKDIR) -p $(TARGET_DISKS_DIR)
-	$(CP) $@ $(TARGET_DISKS_DIR)/
 lib/libteec.so: $(TEEC_EXPORT)/lib/libteec.so
 	rm -f lib/libteec.so
 	$(MKDIR) -p lib

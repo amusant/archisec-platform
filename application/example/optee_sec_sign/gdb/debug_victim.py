@@ -3,15 +3,12 @@ import os
 import sys
 import gdb
 import re
-sys.path.append("../../gdb")
-sys.path.append("../../gdb/tools/")
-sys.path.append("../../gdb/gdb_tools/")
+from gdb_config import INIT_GDB_GEM5
 from my_commands import *
-from label import Label,gen_label_list
 import random
 import datetime
 #import ta_bootstrap
-import bin_master
+from auto_elf import *
 from ta_bp import TABreakpoint
 from binary_inv import *
 import linux_gdb
@@ -24,13 +21,6 @@ NEXTI_ADDRESS=0
 ATTACK_THREAD=0
 
 
-ATTACK_BIN="../../bin/attack"
-TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
-VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-HOST_BIN="../../bin/main"
-
-
-gdb.execute("set pagination off")
 
 def gdb_continue():
     gdb.execute("continue")
@@ -45,7 +35,8 @@ def goSlow():
 def goFast():
     monitor("fast")
     pass
-    
+
+
 class FirstVictimBreakpoint(TABreakpoint):
     def __init__(self,spec):
           super(FirstVictimBreakpoint,self).__init__(spec,TA_BIN)
@@ -110,18 +101,14 @@ class HostBP(linux_gdb.LinuxBinBP):
 
 #gdb.events.stop.connect(event_handler)
 
-gdb.execute("set pagination off")
-gdb.execute("set max-value-size unlimited")
 
+INIT_GDB_GEM5()
 
 gdb.execute("symbol-file")
 gdb.execute("symbol-file "+HOST_BIN)
 
-setupBp=SetupBreakpoint("*0xffff800010001c04")
+setupBp=SetupBreakpoint("*0xffff80001000782c")
 
 host_bp=HostBP("main")
-M5OUT_DIR=m5out()
-os.chdir(M5OUT_DIR)
-print("gem5:",M5OUT_DIR)
-print("debug_victim.py:",os.getcwd())
+
 TelnetHandler.open("system.terminal")

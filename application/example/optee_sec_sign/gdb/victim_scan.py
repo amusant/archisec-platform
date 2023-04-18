@@ -1,10 +1,5 @@
 #This file have to be imported inside gdb 
 import gdb
-sys.path.append("../../gdb")
-sys.path.append("../../gdb/tools/")
-sys.path.append("../../gdb/gdb_tools/")
-sys.path.append("../../scripts/leak/")
-from generate_core import generate,VictimAddr,gen_file,nullified_gen_file
 import my_commands
 from tools import*
 import gdb_mem 
@@ -13,7 +8,8 @@ from binary_inv import *
 import sys
 import random
 import datetime
-import bin_master
+from auto_elf import *
+from gdb_config import INIT_GDB_GEM5,M5OUT_DIR
 from ini_param import IniFile
 import os
 import shutil
@@ -21,15 +17,6 @@ import re
 from vscan import DynamicVScan
 from label import Label,gen_label_list,get_GlobalStart
 
-
-TEE_BIN=bin_master.TEE_BIN
-OS_BIN=bin_master.OS_BIN
-TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
-
-
-ATTACK_BIN="../../bin/attack"
-VICTIM_BIN="../../../../lib/optee_tf-a/optee_os/out/arm/core/tee.elf"
-LABEL_CSV="../../gdb/label.csv"
 
 
 
@@ -264,7 +251,7 @@ class EndBreakpoint (BinIndpBP):
         with  open("system.realview.uart3.device","r") as uart3:
             print(uart3.read())
         generateReport()
-        print("m5out:",M5OUT_DIR)
+        print("m5out:",M5OUT_DIR())
         print("python generateAttack() to generate the attack")
         #t=""
         #while t not in ["y","n"]:
@@ -278,7 +265,7 @@ class EndBreakpoint (BinIndpBP):
 class TAEntryBreakpoint(BinIndpBP):
     def __init__(self,point_list):
           self._point_list=point_list
-          super(TAEntryBreakpoint,self).__init__("thread_enter_user_mode",TEE_BIN)
+          super(TAEntryBreakpoint,self).__init__("thread_enter_user_mode",TEE_ELF)
           self.enabled = True
     def main(self):
         try:
@@ -300,7 +287,7 @@ class TAEntryBreakpoint(BinIndpBP):
     def compute_ta_offset(self):
         entry_func=int(gdb.parse_and_eval("utc->uctx.entry_func"))
         entry_ta=0
-        with open(TA_BIN.replace(".elf",".map")) as f:
+        with open(HOST_TA_ELF.replace(".elf",".map")) as f:
             for l in f.readlines():
                 m=re.match(".+ (0x[a-f\d]+) +__ta_entry",l)
                 if m:
@@ -379,16 +366,9 @@ def generateReport():
     
 
 
-gdb.execute("set pagination off")
-gdb.execute("set max-value-size unlimited")
+INIT_GDB_GEM5()
+CHANGE_CURRENT_ELF(OS_ELF)
 
-gdb.execute("symbol-file")
-gdb.execute("symbol-file "+OS_BIN)
-
-M5OUT_DIR=m5out()
-os.chdir(M5OUT_DIR)
-print("victim_scan.py:",os.getcwd())
-print("gem5:",M5OUT_DIR)
 my_commands.TelnetHandler.open("system.terminal")
 
 
@@ -400,16 +380,16 @@ INI.add_completing_prop("general","label","label.csv","path is relative to m5out
                         check_lambda=lambda x:os.path.exists(x))
 INI.add_completing_prop("general","DEMO_MODE","False","demo mode [y/n]",
                         check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
-INI.add_completing_prop("general","VICTIM_BIN",TEE_BIN,"victim binary file",
+INI.add_completing_prop("general","VICTIM_BIN",TEE_ELF,"victim binary file",
                         check_lambda=lambda x:os.path.exists(x))
 
 #m5env
 INI.add_completing_prop("m5env","disable_attack",None,"disabling attack?[y/n]",
             check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
-INI.add_completing_prop("m5env","victim_th",None,"victim thread [int]",
+INI.add_completing_prop("m5env","victim_th",None,"victim thread [int:0-n]",
     check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT)],translate_lambda=lambda x:x)
-INI.add_completing_prop("m5env","attack_th",None,"attack thread?[int]",
-    check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT) if a!=ini["m5env"]["victim_thread"]],translate_lambda=lambda x:x)
+INI.add_completing_prop("m5env","attack_th",None,"attack thread?[int:0-n]",
+    check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT) if a!=INI["m5env"]["victim_thread"]],translate_lambda=lambda x:x)
 
 INI.add_completing_prop("m5env","attack_args","","attack args")
 INI.add_completing_prop("m5env","victim_args",'1024 "test-message"',"victim args")
@@ -424,7 +404,9 @@ INI.add_completing_prop("victim_scan","scan_conflict","-50","score conflict",
 
 INI.complete("general","DEMO_MODE")
 INI.complete("m5env","disable_attack")
-INI.complete("m5env","victim_thread")
+INI.complete("m5env","victim_th")
+INI.complete("m5env","attack_th")
+INI.complete("general","label")
 if INI["m5env"]["disable_attack"]=="false":
     INI.complete("m5env","attack_thread")
 else:
@@ -435,10 +417,10 @@ INI.complete("victim_scan","NONE_RAND_MIN")
 INI.complete("victim_scan","NONE_RAND_MAX")
 print("RandomBP:",INI["victim_scan"]["NONE_RAND_MIN"],INI["victim_scan"]["NONE_RAND_MAX"])
 if INI["general"]["DEMO_MODE"]:
-    INI["general"]("VICTIM_BIN")<<TA_BIN
+    INI["general"]("VICTIM_BIN")<<HOST_TA_ELF
     INI["m5env"]["victim_args"]="-demo message-test"
 INI.save("gdb.ini")
 #monitor("fast")
-gdb_mem.add_symbol_file(OS_BIN)
+
 setupBp=SetupBreakpoint("*0xffff800010001c04",INI)
 

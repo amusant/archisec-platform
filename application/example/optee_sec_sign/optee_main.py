@@ -35,10 +35,6 @@ def run(args):
     print("M5OUT:",m5.options.outdir)
     root.system.setM5env("test","1234")
     cptdir = m5.options.outdir
-    if args.checkpoint:
-        print("Checkpoint directory: %s" % cptdir)
-    if args.start_in_roi:
-        enter_roi(args)
     while True:   
             event = m5.simulate()
             exit_msg = event.getCause()
@@ -73,9 +69,6 @@ def run(args):
 def main():
     global root
     args = main_args()
-    if args.roi_debug_flags:
-        print(args.roi_debug_flags)
-        args.roi_debug_flags = args.roi_debug_flags.split(",")
     
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
@@ -101,19 +94,21 @@ def main():
     if args.build_bootpoint:
         print("BOOT MODE")
         m5.instantiate()
+        root.system.post_instantiation_init()
     elif args.from_bootpoint:
         if os.path.exists("m5out/boot/bootpoint"):
             m5.instantiate("m5out/boot/bootpoint")
+            root.system.post_instantiation_init()
         else:
             print("bootpoint missing")
             sys.exit(1)
-    elif args.start_in_roi:
-        cpt_dir = os.path.join(m5.options.outdir, "roi_cpt")
-        m5.instantiate(cpt_dir)
     elif args.restore is not None:
         m5.instantiate(args.restore)
+        root.system.post_instantiation_init()
     else:
         m5.instantiate()
+        root.system.post_instantiation_init()
+    #INSTANTIATED
     if args.dtb_gen:
         # No run, autogenerate DTB and exit
         root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))

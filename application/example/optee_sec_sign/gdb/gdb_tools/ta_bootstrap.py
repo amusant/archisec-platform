@@ -1,10 +1,9 @@
 import gdb
-import bin_master
+import auto_elf
 from binary_inv import BinIndpBP,BP_STOP,BP_CONTINUE
 import re
 import traceback
 import sys
-TA_BIN="../../bin/a734eed9-d6a1-4244-aa50-7c99719e7b7b.elf"
 
 
 def compute_uuid(session):#session is a struct ts_session
@@ -17,7 +16,7 @@ def compute_uuid(session):#session is a struct ts_session
         )
     return uuid
 class TAEntryBreakpoint(BinIndpBP):
-    def __init__(self,args,tee_bin=bin_master.TEE_BIN):
+    def __init__(self,args,tee_bin=auto_elf.TEE_ELF):
           super(TAEntryBreakpoint,self).__init__("thread_enter_user_mode",tee_bin)
           self.enabled = True
           self.args=args
@@ -31,7 +30,7 @@ class TAEntryBreakpoint(BinIndpBP):
                         entry_ta=int(m.group(1),16)
             self._ta=ta_bin
             self._ta_offset=self._entry_func-entry_ta
-    def ta_offset(self,ta=TA_BIN):
+    def ta_offset(self,ta):
         if not hasattr(self, "_ta_offset") or self._ta!=ta:
             self.compute_ta_offset(ta)
         return self._ta_offset    
@@ -72,7 +71,7 @@ class TAEntryBreakpoint(BinIndpBP):
         
 
 class TAExitBreakpoint(BinIndpBP):
-    def __init__(self,args,tee_bin=bin_master.TEE_BIN):
+    def __init__(self,args,tee_bin=auto_elf.TEE_ELF):
           super(TAExitBreakpoint,self).__init__("setup_unwind_user_mode",tee_bin)
           self.enabled = True
           self.args=args

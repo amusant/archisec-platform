@@ -1,0 +1,52 @@
+
+-include mk/common.mk
+#not included in the basic makefile
+export PATH:=$(TOOLCHAIN_PATH):$(PATH)
+
+TARGET_DISK_SIZE=128M
+#***************************************************************************************************
+DISK_DEPS= $(HOST_TA) \
+	$(TARGET_HOST) $(TARGET_ATTACK) \
+ 	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk
+
+.default:$(TARGET_DISK)
+.PHONY: $(HOST_TA) $(TARGET_HOST) $(TARGET_ATTACK)
+disk:$(TARGET_DISK)
+#***************************************************************************************************
+#Content
+#*************************************************************************************************** 
+$(TARGET_DISKS_DIR):
+	$(MKDIR) -p $@ 
+$(TARGET_DISKS_DIR)/ta/:
+	$(MKDIR) -p $@ 
+$(TARGET_DISKS_DIR)/private.pem:
+	openssl genrsa -out $@ 1024
+	openssl rsa -in $(TARGET_DISKS_DIR)/private.pem -pubout -out $(TARGET_DISKS_DIR)/public.pem
+#***************************************************************************************************
+#Binaries
+#*************************************************************************************************** 
+$(TARGET_HOST): $(TARGET_DISKS_DIR)
+	make -f mk/host.mk
+	$(CP) $@ $(TARGET_DISKS_DIR)/
+$(TARGET_ATTACK):$(TARGET_DISKS_DIR)
+	make -f mk/attack.mk
+	$(CP) $@ $(TARGET_DISKS_DIR)/
+$(HOST_TA): $(TARGET_DISKS_DIR)/ta/
+	make -f mk/host_ta.mk
+	$(CP) $@ $(TARGET_DISKS_DIR)/ta/
+$(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/
+	make -f mk/attack_ta.mk
+	$(CP) $@ $(TARGET_DISKS_DIR)/ta/
+#**********************************************
+#TESTS
+#**********************************************
+test_sign:$(TARGET_DISKS_DIR)/private.pem
+	echo -n  "test message" | openssl dgst -sha1 -sign $(TARGET_DISKS_DIR)/private.pem  | od  -A n -t x1
+#***************************************************************************************************
+#Disk
+#*************************************************************************************************** 
+$(TARGET_DISK): $(DISK_DEPS) 
+	rm -f $(TARGET_DISK)
+	mke2fs -b 1024 -c -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) $(TARGET_DISK_SIZE)
+fix_disk:
+	fsck.ext2 $(TARGET_DISK) -y

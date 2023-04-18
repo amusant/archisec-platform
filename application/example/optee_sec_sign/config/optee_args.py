@@ -1,6 +1,7 @@
  
 import os
 import m5
+from random import random
 from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
@@ -26,13 +27,6 @@ def main_args():
     parser = argparse.ArgumentParser(epilog=__doc__) 
     parser.add_argument("--interactive", action="store_true",
                         help="interactive")
-    parser.add_argument("--kernel", type=str,
-                        default=None,
-                        help="Binary to run")
-    parser.add_argument("--workload", type=str,
-                        default="ArmBaremetal",
-                        choices=workloads.workload_list.get_names(),
-                        help="Workload type")
     parser.add_argument("--disk-image", type=str,
                         default=None,
                         help="Disk to instantiate")
@@ -71,7 +65,6 @@ def main_args():
     parser.add_argument("--from-bootpoint", action="store_true",
                       help="boot mode : restore the checkpooint from the bootpoint"
     )
-    parser.add_argument("--checkpoint", action="store_true")
     parser.add_argument("--restore", type=str, default=None)
     parser.add_argument("--dtb-gen", action="store_true",
                         help="Doesn't run simulation, it generates a DTB only")
@@ -90,17 +83,67 @@ def main_args():
                         default="",
                         help=('Search path for files to be loaded through '
                               'Arm Semihosting'))
-    parser.add_argument("args", default=[], nargs="*",
-                        help="Semihosting arguments to pass to benchmark")
-
-    parser.add_argument("--start-in-roi", action="store_true", default=False,
-                        help="Start in the Region of Interest")                  
-    parser.add_argument("--ignore_roi", action="store_true",
-                        help="ignore m5 fail 3 roi signifying roi entering")
-    parser.add_argument("--roi-stdout", default=None,  type=str,
-                        help="stdout overide for roi")
-    parser.add_argument("--roi-debug-flags", metavar="FLAG[,FLAG]", type=str,
-                        help="flags for the roi sections")      
+    
+    parser.add_argument("--trusted-mem-type", default="DDR3_1600_8x8",
+                        choices=ObjectList.mem_list.get_names(),
+                        help = "type of memory to use")
+    #RowHammer options
+    parser.add_argument(
+        "--rowhammer-enable",
+        default=False,
+        action="store_true",
+        dest="rowhammer_enable",
+        help="Enable rowhammer effect analysis",
+    )
+    parser.add_argument(
+        "--rowhammer-threshold",
+        default=50000,
+        action="store",
+        type=int,
+        dest="rowhammer_threshold",
+        help="Access count for bit-flip of victim row",
+    )
+    parser.add_argument(
+        "--rowhammer-rand-seed",
+        default=random() * (2**31),
+        action="store",
+        type=int,
+        dest="rowhammer_rand_seed",
+        help="random seed for memory corruption",
+    )
+    parser.add_argument(
+        "--rowhammer-enable-corruption",
+        default=False,
+        action="store_true",
+        dest="rowhammer_enable_corruption",
+        help="Enable host memory clear when RH threshold is met",
+    )
+    parser.add_argument(
+        "--dram-layout",
+        default=None,
+        action="store",
+        type=str,
+        dest="dram_layout",
+        help="DRAM row placement file for adjacency computation",
+    )
+    parser.add_argument(
+        "--rowhammer-bit-flip-polynomial",
+        default="1",
+        type=str,
+        dest="rowhammer_polynomial",
+    )
+    parser.add_argument(
+        "--rowhammer-mitigation",
+        default=None,
+        choices=ObjectList.rh_mitigation_list.get_names(),
+        dest="rowhammer_mitigation",
+    )
+    parser.add_argument(
+        "--rowhammer-para-probabilty",
+        default="0.001",
+        type=float,
+        dest="rowhammer_para_probability",
+    )
     
     parser.add_argument("-P", "--param", action="append", default=[],
         help="Set a SimObject parameter relative to the root node. "
@@ -112,5 +155,5 @@ def main_args():
              "only parameters of its children.")
     
     parser.add_argument("--fast_mode", action="store_true")
-
+    parser.add_argument("--wait_for_gdb", action="store_true")
     return parser.parse_args()

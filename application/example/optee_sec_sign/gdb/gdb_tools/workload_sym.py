@@ -1,5 +1,5 @@
 import gdb
-import bin_master
+import auto_elf
 class LoadSymbolCmd(gdb.Command):
     def __init__ (self,cmd,bin):
         self._bin=bin
@@ -7,5 +7,5 @@ class LoadSymbolCmd(gdb.Command):
     def invoke (self, arg, from_tty):
         gdb.execute("symbol-file "+self._bin)
         
-LoadSymbolCmd("loadSymTEE",bin_master.TEE_BIN)
-LoadSymbolCmd("loadSymOS",bin_master.OS_BIN)
+LoadSymbolCmd("loadSymTEE",auto_elf.TEE_ELF)
+LoadSymbolCmd("loadSymOS",auto_elf.OS_ELF)

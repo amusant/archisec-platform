@@ -11,7 +11,11 @@ class BinIndpBP(gdb.Breakpoint):
         self._symbol_offset=symbol_offset
         gdb_mem.add_symbol_file(bin,symbol_offset)
         self.changeBin()
-        self._addr=str(gdb.decode_line(spec)[1][0].pc+pc_offset)
+        print(f"From {bin}; decoding:{spec}->",end='')
+        decoded=gdb.decode_line(spec)
+        print(f"{hex(decoded[1][0].pc)}")
+        self._addr=str(decoded[1][0].pc+pc_offset)
+        
         super (BinIndpBP, self).__init__(f"*{self._addr}",*args,**kwargs)
     def getBin(self):
         return self._bin

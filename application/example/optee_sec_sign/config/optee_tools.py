@@ -31,7 +31,7 @@ import code
 import readline
 readline.parse_and_bind("tab: complete")
 
-in_roi=False
+
 def reset_root():
     global root
     del root
@@ -74,45 +74,7 @@ def change_debug_flags(flags,turn_off=False):
             m5.debug.flags[flag].disable()
         else:
             m5.debug.flags[flag].enable()
-roi_started_once=False
-def enter_roi(args):
-    if args.ignore_roi:
-        print("ROI signal ignored")
-        return
-    global in_roi
-    in_roi=True
-    global roi_started_once
-    if not args.start_in_roi and not roi_started_once:
-        print("Entering ROI checkpoint at tick %d" % m5.curTick()) 
-        cpt_dir = os.path.join(m5.options.outdir, "roi_cpt")
-        m5.checkpoint(os.path.join(cpt_dir))
-        print("ROI Checkpoint done.")     
-    if(args.roi_debug_flags):
-        change_debug_flags(args.roi_debug_flags)
-    if args.roi_stdout!="":
-        print("entering ROI => piping everything to ", args.roi_stdout)
-        m5._redir_fd = os.open(args.roi_stdout,os.O_RDWR| os.O_APPEND | os.O_CREAT )
-        os.dup2(m5._redir_fd, sys.stdout.fileno())
-        os.dup2(m5._redir_fd, sys.stderr.fileno())
-    else:
-        print("stdout is preserved")
-    print("Entering ROI @ ",m5.curTick())
-    roi_started_once=True
 
-def leave_roi(args):
-    global in_roi
-    in_roi=False
-    print("Leaving ROI @ ",m5.curTick())
-    if args.roi_stdout!="":
-        os.dup2(0, sys.stdout.fileno())
-        os.dup2(0, sys.stderr.fileno())
-        os.close(m5._redir_fd)
-        print("restoring stdout and stderr")
-    else:
-        print("stdout and stderr are unchanged")
-    change_debug_flags(args.roi_debug_flags,True)
-    change_debug_flags(m5.options.debug_flags)
-    print("leaving ROI")
 def checkpoint_restore(ckpt_dir):
     ckpt = _m5.core.getCheckpoint(ckpt_dir)
     for obj in root.descendants(): 
@@ -135,12 +97,7 @@ def disableAttack():
     file.close()
 
 def handle_m5fail(code,args):
-    global in_roi
-    if(code==3):
-        if(not in_roi):
-            enter_roi(args) 
-        else:
-            leave_roi(args)
-            
+    if code==None:
+        pass       
     else:
         print("unknown m5fail code=",code)

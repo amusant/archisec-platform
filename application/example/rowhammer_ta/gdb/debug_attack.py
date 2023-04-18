@@ -21,6 +21,7 @@ first=None
 class AttackBreakpoint(LinuxBreakpoint):
     def __init__(self,spec,fs_name,elf):
         super(AttackBreakpoint,self).__init__(spec,fs_name,elf)
+        self.enabled=True
     def stop(self):
         print("example")
         return BP_STOP

@@ -1,0 +1,18 @@
+{
+    "C_Cpp.default.includePath": [
+        "../../lib/optee_tf-a/optee_os/out/arm/export-ta_arm64/include",
+        "../../lib/optee_tf-a/optee_os/out/arm/export-ta_arm64/host_include",
+        "../../lib/optee_tf-a/out-br/host/aarch64-buildroot-linux-gnu/sysroot/usr/include",
+        "include/"
+    ],
+    "files.associations": {
+        "random": "c",
+        "attack_ta_session.h": "c"
+    },
+    "python.autoComplete.extraPaths": [
+        "gdb","gdb/gdb_tools","gdb/tools"
+    ],
+    "python.analysis.extraPaths": [
+        "gdb","gdb/gdb_tools","gdb/tools"
+    ],
+}

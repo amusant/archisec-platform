@@ -1,0 +1,29 @@
+
+import gdb
+import sys
+import os
+import tools
+import auto_elf
+gdb.execute("set pagination off")
+def M5OUT_DIR():
+    global M5OUT_DIR
+    return M5OUT_DIR
+def INIT_GDB_GEM5():
+    
+    global M5OUT_DIR,GDB_PORT
+    GDB_PORT=os.environ["GDB_PORT"]
+    print("GDB_PORT:",GDB_PORT)
+
+    #GDB config
+    gdb.execute("set remote Z-packet on")
+    gdb.execute("set confirm off")
+    gdb.execute("set pagination off")
+    gdb.execute("set max-value-size unlimited")
+    #connect
+    gdb.execute(f"target remote localhost:{GDB_PORT}")
+    auto_elf.ADD_SYMBOL_DIR()
+    
+    gdb.execute("")
+    M5OUT_DIR=tools.m5out()
+    os.chdir(M5OUT_DIR)
+    print("m5out",M5OUT_DIR)
