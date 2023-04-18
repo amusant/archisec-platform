@@ -29,7 +29,6 @@ from contextlib import redirect_stderr
 from optee_cachecheck import *
 from optee_monfun import *
 import code
-import readline
 
 #(match,code,fun)
 #fun are function like fun(root,code,match,line)

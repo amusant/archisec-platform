@@ -19,7 +19,7 @@ ARCH= -mabi=lp64 -march=armv8.1-a
 #****************************************************************
 A_LIB_DIR:=lib/ $(TEEC_EXPORT)/ $(GEM5_PATH)/ $(GEM5_PATH)/util/m5/build/arm64/out/ \
 $(TFA_DIR)/out-br/target/usr/lib $(TFA_DIR)/out-br/target/usr/lib64
-A_LIB_LIST=$(ATTACK_LIBS) $(OP)
+A_LIB_LIST=$(ATTACK_LIBS) 
 A_INCLUDE_DIR+=inc include/ include/attack/ $(addsuffix /include,$(A_LIB_DIR)) $(addsuffix /inc,$(A_LIB_DIR)) 
 A_SRC_DIR=src/attack/
 A_OBJ_DIR=obj/attack/
@@ -38,7 +38,7 @@ CFLAGS       = $(OPTI) $(INCLUDES) $(WARNING) -std=c11 $(ARCH)
 CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) -fno-exceptions $(ARCH)
 ASFLAGS      = -EL $(INCLUDES) $(WARNING)
 INCLUDE_LIB_DIR =$(addsuffix , $(addprefix -L,$(A_LIB_DIR))) $(addprefix -L,$(GCC_LIB_DIR)) 	
-INCLUDE_LIB =    $(addprefix -l,$(notdir $(ATTACK_LIBS))) $(addprefix -l,$(notdir $(ARCHI_LIBS)))
+INCLUDE_LIB =    $(addprefix -l,$(notdir $(ATTACK_LIBS)))
 LD_FLAGS =  $(COMMON_DEFINE) -lc 
 #****************************************************************************
 #building target excecutable (the mounted-copy is automatically rename main)

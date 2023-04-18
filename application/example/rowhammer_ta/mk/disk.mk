@@ -17,7 +17,7 @@ disk:$(TARGET_DISK)
 #*************************************************************************************************** 
 $(TARGET_DISKS_DIR):
 	$(MKDIR) -p $@ 
-$(TARGET_DISKS_DIR)/ta
+$(TARGET_DISKS_DIR)/ta/:
 	$(MKDIR) -p $@ 
 $(TARGET_DISKS_DIR)/private.pem:
 	openssl genrsa -out $@ 1024

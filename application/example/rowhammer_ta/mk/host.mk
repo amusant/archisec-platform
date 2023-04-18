@@ -37,7 +37,7 @@ CFLAGS       = $(OPTI) $(INCLUDES) $(WARNING) -std=c11 $(ARCH)
 CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) -fno-exceptions $(ARCH)
 ASFLAGS      = -EL $(INCLUDES) $(WARNING)
 INCLUDE_LIB_DIR =$(addsuffix , $(addprefix -L,$(H_LIB_DIR))) $(addprefix -L,$(GCC_LIB_DIR)) 	
-INCLUDE_LIB =    $(addprefix -l,$(notdir $(HOST_LIBS))) $(addprefix -l,$(notdir $(ARCHI_LIBS)))
+INCLUDE_LIB =    $(addprefix -l,$(notdir $(HOST_LIBS)))
 LD_FLAGS =  $(COMMON_DEFINE) -lc 
 
 #****************************************************************************
