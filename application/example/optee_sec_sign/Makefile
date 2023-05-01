@@ -3,11 +3,12 @@
 -include mk/debug.mk
 
 
-.DEFAULT:disk
+.MAIN:disk
 .PHONY:$(TARGET_DISK)
 
 disk:
 	make -f mk/disk.mk $(TARGET_DISK)
-	
+host-se:
+	make -f mk/host_se.mk $(TARGET_HOST_SE)
 clean:
 	make -f mk/clean.mk clean

@@ -87,34 +87,44 @@ def main():
         args.readfile=m5.options.outdir+"/readfile"
     
     root = Root(full_system=True,sim_quantum=1)
-    root.system = OpteeSystem(args)
+    if args.mode=="se":
+        root.system = SESystem(args)
+    elif args.mode=="fs":
+        root.system = OpteeSystem(args)
+    else:
+        exit(0)
+    root.full_system=root.system.is_fullsystem()
     root.apply_config(args.param)
 
-
-    if args.build_bootpoint:
-        print("BOOT MODE")
-        m5.instantiate()
-        root.system.post_instantiation_init()
-    elif args.from_bootpoint:
-        if os.path.exists("m5out/boot/bootpoint"):
-            m5.instantiate("m5out/boot/bootpoint")
+    if root.system.is_fullsystem():
+        if args.build_bootpoint:
+            print("BOOT MODE")
+            m5.instantiate()
+            root.system.post_instantiation_init()
+        elif args.from_bootpoint:
+            if os.path.exists("m5out/boot/bootpoint"):
+                m5.instantiate("m5out/boot/bootpoint")
+                root.system.post_instantiation_init()
+            else:
+                print("bootpoint missing")
+                sys.exit(1)
+        elif args.restore is not None:
+            m5.instantiate(args.restore)
             root.system.post_instantiation_init()
         else:
-            print("bootpoint missing")
-            sys.exit(1)
-    elif args.restore is not None:
-        m5.instantiate(args.restore)
-        root.system.post_instantiation_init()
+            m5.instantiate()
+            root.system.post_instantiation_init()
+        #INSTANTIATED
+        if args.dtb_gen:
+            # No run, autogenerate DTB and exit
+            root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
+        else:
+            run(args)
     else:
+        print("SE MODE")
         m5.instantiate()
         root.system.post_instantiation_init()
-    #INSTANTIATED
-    if args.dtb_gen:
-        # No run, autogenerate DTB and exit
-        root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
-    else:
-        if(not args.interactive):
-            run(args)
+        run(args)
 
 if __name__ == "__m5_main__":
     main()

@@ -10,9 +10,15 @@
         "attack_ta_session.h": "c"
     },
     "python.autoComplete.extraPaths": [
-        "gdb","gdb/gdb_tools","gdb/tools"
+        "gdb","gdb/gdb_tools","gdb/tools","config/",
+        "../../../../configs",
+        "../../../../configs/example",
+        "../../../../src/python/"
     ],
     "python.analysis.extraPaths": [
-        "gdb","gdb/gdb_tools","gdb/tools"
+        "gdb","gdb/gdb_tools","gdb/tools","config/",
+        "../../../../configs",
+        "../../../../configs/example",
+        "../../../../src/python/"
     ],
 }

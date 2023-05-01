@@ -47,6 +47,8 @@ class CpuCluster(SubSystem):
                       for idx in range(num_cpus) ]
         self.cpus=self._slow_cpus+self._fast_cpus
         self._cpus_set=[]
+        
+        
         for cpu in self.active_cpus():
             cpu.eventq_index=0#cpu.cpu_id
             cpu.createThreads()

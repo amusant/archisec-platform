@@ -14,6 +14,7 @@ TFA_PRODUCTS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_D
 TFA_HOSTROOT=$(TFA_DIR)/out-br/host
 TOOLCHAIN_PATH=$(TFA_HOSTROOT)/bin:$(TFA_HOSTROOT)/usr/bin:$(TFA_HOSTROOT)/usr/sbin:$(TFA_DIR)/toolchain/local/bin
 TOOLCHAIN_LIB_PATH=$(TFA_DIR)/toolchain/local/lib:$(TFA_HOSTROOT)/usr/lib:$(TFA_HOSTROOT)/lib
+TFA_TARGETROOT=$(TFA_DIR)/out-br/target
 #****************************************************************
 #targets
 #****************************************************************
@@ -21,7 +22,7 @@ HOST_TA_UUID=a734eed9-d6a1-4244-aa50-7c99719e7b7b
 TARGET_HOST=bin/main
 HOST_TA=bin/$(HOST_TA_UUID).ta
 TARGET_ATTACK=bin/attack
-
+TARGET_HOST_SE=bin/main_se
 #****************************************************************
 #DISKS
 #****************************************************************
