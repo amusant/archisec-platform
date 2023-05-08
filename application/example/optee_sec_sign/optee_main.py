@@ -16,7 +16,6 @@ from common.cores.arm import HPI
 from m5.util.fdthelper import *
 import m5.debug
 import m5.core
-import workloads
 from common.Caches import *
 from common import ObjectList
 from optee_misc import *

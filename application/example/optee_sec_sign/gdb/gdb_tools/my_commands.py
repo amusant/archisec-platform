@@ -9,10 +9,8 @@ import random_bp
 import signal
 from tools import *
 from IPython import embed
-def monitor(fun):
-    gdb.execute("monitor "+fun)
-def tick():
-    return int(gdb.execute("monitor tick",to_string=True))
+
+from monitor import *
 
 
 

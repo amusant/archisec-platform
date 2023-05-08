@@ -1,0 +1,91 @@
+import gdb
+import os
+import elftools
+import elftools.elf.elffile
+import elftools.dwarf.abbrevtable
+import elftools.dwarf.callframe
+import gdb_mem
+class ElfInfo:
+    """This class hold the information 
+        to activate a elf in a context
+        It also can also notify other object
+        that the elf has been updated (loaded, activeThread changed,...)
+    """
+    def __init__(self,elf,load_offset=0,loaded=True):
+        if not os.path.exists(elf):
+            print("Invalid elf file:",elf)
+        self._file=elf
+        self._offset=load_offset
+        self._loaded=loaded
+        self._thread=None#None=All (-1 no thread)
+        #list of function to call when ElfInfo state is changed
+        self._notify_list=[]
+    def file(self)-> str:
+        return self._file
+    def offset(self):
+        return self._offset
+    def isLoaded(self):
+        return self._loaded
+    def load(self,offset=None):
+        self._loaded=True
+        if offset!=None:
+            self._offset=offset
+        self.notify()
+    def unload(self):
+        self._loaded=False
+        self.notify()
+    def notify(self):
+        for f in self._notify_list:
+            try:
+                f()
+            except:
+                print("a notification failed")
+    def register_notify(self,f):
+        """add a function to the notify list
+            this function will be called when the ElfInfo is Modified
+        Args:
+            f (function): _description_
+
+        Returns:
+            int : notification_id (is used to unregister a function)
+        """
+        self._notify_list.append(f)
+        return len(self._notify_list)-1
+    def unregister_notify(self,notify_id):
+        del self._notify_list[notify_id]
+    def thread(self):
+        """
+            return active thread for elf
+        Returns:
+            int: None correspond to all thread, -1 to No thread
+        """
+        return self._thread
+    def changeThread(self,th):
+        self._thread=th
+        self.notify()
+    def register(self):
+        gdb_mem.add_symbol_file(self._file,self._offset)
+    def unregister(self):
+        print("not implemented")
+    def activate(self):
+        if self.offset!=0:
+            gdb.execute("symbol-file -o "+str(self._symbol_offset)+" "+self._bin)
+        else:
+            gdb.execute("symbol-file "+self._bin)
+    def _elfFile(self)-> elftools.elf.elffile.ELFFile:
+        if not hasattr(self,"_elfFile_"):
+            self._elfFile_file=open(self._file, 'rb')
+            self._elfFile_=elftools.elf.elffile.ELFFile(self._elfFile_file)
+        return self._elfFile_
+    def addrOf(self,symbol):
+        self.activate()
+        decoded=gdb.decode_line(symbol)
+        if decoded!=None:
+            return decoded[1][0].pc
+        else:
+            return None
+    def __str__(self):
+        return self.file()
+if __name__ == "__main__":
+    e=ElfInfo("bin/main")
+    print(e.addrOf("main"))

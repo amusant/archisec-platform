@@ -40,7 +40,7 @@ def PRINT(message):
 
         
 class VsLabelBp(BinIndpBP):
-    def __init__ (self,label:Label,*args,time_length=0,**kwargs):
+    def __init__ (self,label:Label,*args,**kwargs):
         """Breakpoint to acquire a cache dump around a specific line
 
         Args:

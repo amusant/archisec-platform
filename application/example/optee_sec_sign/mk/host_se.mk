@@ -12,7 +12,7 @@ HOST_LIBS = m5 #handle Manually
 OPTI=-g -O2
 WARNING = -Wall
 ARCH= -mabi=lp64 -march=armv8.1-a
-
+COMMON_DEFINE=-DNAME=host_se
 #****************************************************************
 #src dir & object (HOST)
 #****************************************************************
@@ -38,7 +38,7 @@ CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) -fno-exceptions $(ARCH)
 ASFLAGS      = -EL $(INCLUDES) $(WARNING)
 INCLUDE_LIB_DIR =$(addsuffix , $(addprefix -L,$(H_LIB_DIR))) $(addprefix -L,$(GCC_LIB_DIR)) 	
 INCLUDE_LIB =    $(addprefix -l,$(notdir $(HOST_LIBS))) $(addprefix -l,$(notdir $(ARCHI_LIBS)))
-LD_FLAGS =  $(COMMON_DEFINE) -lc 
+LD_FLAGS = -g $(COMMON_DEFINE) -lc 
 
 #****************************************************************************
 #building target excecutable (the mounted-copy is automatically rename main)
