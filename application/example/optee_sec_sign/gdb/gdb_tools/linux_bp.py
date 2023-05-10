@@ -134,7 +134,7 @@ class LinuxElfInfo(ElfInfo):
     HANDLER=None
     @staticmethod
     def __init_handler():
-        if LinuxElfInfo.HANDLER!=None:
+        if LinuxElfInfo.HANDLER==None:
             LinuxElfInfo.HANDLER= LinuxHandler()
     def __new__(cls,unix_file):
         #initializing everything

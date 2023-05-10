@@ -1,14 +1,16 @@
 import gdb
 import os
+import sys
 import elftools
 import elftools.elf.elffile
 import elftools.dwarf.abbrevtable
 import elftools.dwarf.callframe
 import gdb_mem
+import traceback
 class ElfInfo:
     """This class hold the information 
         to activate a elf in a context
-        It also can also notify other object
+        It also can also notify other object 
         that the elf has been updated (loaded, activeThread changed,...)
     """
     def __init__(self,elf,load_offset=0,loaded=True):
@@ -30,6 +32,7 @@ class ElfInfo:
         self._loaded=True
         if offset!=None:
             self._offset=offset
+        print(f"Loading: {self.file()} @ {hex(self._offset)}")
         self.notify()
     def unload(self):
         self._loaded=False
@@ -38,7 +41,9 @@ class ElfInfo:
         for f in self._notify_list:
             try:
                 f()
-            except:
+            except BaseException as e:
+                print(e)
+                traceback.print_exc(file=sys.stdout)
                 print("a notification failed")
     def register_notify(self,f):
         """add a function to the notify list
@@ -68,10 +73,12 @@ class ElfInfo:
     def unregister(self):
         print("not implemented")
     def activate(self):
-        if self.offset!=0:
-            gdb.execute("symbol-file -o "+str(self._symbol_offset)+" "+self._bin)
+        """Activate the elf file for the GDB module
+        """
+        if self.offset()!=0:
+            gdb.execute("symbol-file -o "+str(self.offset())+" "+self.file())
         else:
-            gdb.execute("symbol-file "+self._bin)
+            gdb.execute("symbol-file "+self.file())
     def _elfFile(self)-> elftools.elf.elffile.ELFFile:
         if not hasattr(self,"_elfFile_"):
             self._elfFile_file=open(self._file, 'rb')

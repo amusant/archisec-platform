@@ -15,16 +15,22 @@ class ElfBp:
         def __init__(self,elfBp):
             self._elfBP=elfBp
             self._offset=elfBp._elfi.offset()
-            self._elf=elfBp._elfi.file()
+            self._elfi=elfBp._elfi
             self._spec=elfBp._spec
-            self._pc_offset=self._pc_offset
+            self._pc_offset=elfBp._pc_offset
             self._addr=self._elfi.addrOf(self._spec)
+            print(f"Breakpoint: {self._spec}@{hex(self._addr)}")
             super(ElfBp.UnderlyingBp,self).__init__(
-                "f*{self._addr}"
+                f"*{self._addr}"
             )
+            self.thread
             self.enabled=False 
         def stop(self):
             return self._elfBP._stop()
+        def __del__(self):
+            self.enabled=False 
+            print(f"Removing {self._spec}@{hex(self._addr)}")
+            #super(ElfBp.UnderlyingBp,self).__del__()
     def __init__(self,spec,elf_i:ElfInfo,enabled=True) -> None:
         self._elfi=elf_i
         self._spec=spec
@@ -34,6 +40,7 @@ class ElfBp:
         self._thread=None
         l=lambda : self.notified()
         self._notif_id=self._elfi.register_notify(l)
+        self._update_enable()
     def notified(self):
         self._update_enable()
     def _init_bp(self):
@@ -45,6 +52,8 @@ class ElfBp:
                 self._init_bp()
     def _remove_bp(self):
         if self._bp!=None:
+            print("deleting a BP")
+            self._bp.__del__()
             del self._bp
             self._bp=None
     def _update_enable(self):
@@ -57,11 +66,14 @@ class ElfBp:
                     self._bp.enabled=self._enabled
                 elif th>0:
                     self._bp.thread=th
-                    self._bp.enabled=th==self._thread and self._enabled
+                    self._bp.enabled= (th==self._thread and self._enabled)
         else:
             self._remove_bp()
     def changeBin(self):
-        self._elfi.activate()
+        """Activate the symbol context needed for 
+        GDB functions
+        """
+        self._elfi.activate() 
     def _stop(self):
         return self.stop()
     def __setattr__(self, __name: str, __value: Any) -> None:
@@ -74,13 +86,17 @@ class ElfBp:
             self._enabled=__value
             self._update_enable()
         else:
-            pass
+            super(ElfBp,self).__setattr__(__name,__value)
     
     def __getattr__(self, __name: str) -> Any:
         if __name[0]=="_":
-            return super().__getattr__(__name)
+            return super(ElfBp,self).__getattr__(__name)
+        elif __name=="thread":
+            return self._thread
+        elif __name=="enabled":
+            return self._enabled
         else:
-            return super().__getattr__(__name)
+            return super(ElfBp,self).__getattr__(__name)
         
     def __del__(self):
         self._elfi.unregister_notify(self._notif_id)

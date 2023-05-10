@@ -47,6 +47,11 @@ class KEP:
         self.info=m[4].split(',')
         self.parameters=m[5]
     def isClassic(self):
+        """Classic KEP label are label which we are expected to study correlation with
+            
+        Returns:
+            self.isDefault() or self.isPonctual() or self.isDelayed() or self.isRestricted()
+        """
         return self.isDefault() or self.isPonctual() or self.isDelayed() or self.isRestricted()
     def isDefault(self):#assess all correlation before the label
         return self.type==0
@@ -64,21 +69,35 @@ class KEP:
         return self.type==4
     def isZoneExit(self):
         return self.type==5
-    def isScoped(self):#assess state in scope
+    def isScoped(self):
+        """assess state in scope (contains finish)"""
         return self.type==6
-    def isRestricted(self):#Only assess correlation around the label (use delay)
+    def isRestricted(self):
+        """Only assess correlation around the label (using delay)"""
         return self.type==7
-    def isPonctual(self):#does not contains any delay
+    def isPonctual(self):
+        """
+            does not contains any delay
+        """
         return self.type==8
     def isDelayed(self):#this label is delayed (param=delay)
         return self.type==9
     def isRandom(self):
         return self.type==10#instantiate a random label
     def getDelay(self):
+        """
+        return delay if defined for current BreakPoint
+        """
         if self.isRestricted() or self.isDelayed():
             return int(self.parameters)
         else:
             return 0
+    def getLength(self):
+        if self.isDefault() or self.isPonctual():
+            return int(self.length)
+        elif self.isRestricted() or self.isDelayed():
+            return max(int(self.parameters),int(self.length))
+        return 0
     def triggerZone(self):
         if self.isZoneEntry():
             KEP._activeZone.add(self.name)

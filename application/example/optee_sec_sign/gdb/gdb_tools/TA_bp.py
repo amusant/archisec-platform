@@ -1,4 +1,5 @@
 import ta_bootstrap
+import gdb
 import auto_elf
 import re
 import os
@@ -14,6 +15,7 @@ class TALoadingHander:
             self.handler=handler
             super(TALoadingHander.TALoader,self).__init__(handler._tee_bin)
         def main(self,args):
+            #gdb.execute("monitor debug_flag:Exec:on")
             self.handler.ta_entry(self._uuid,self._entry_func)
             return ta_bootstrap.BP_CONTINUE
     class TAUnloader(ta_bootstrap.TAExitBreakpoint):
@@ -21,6 +23,7 @@ class TALoadingHander:
             self.handler=handler
             super(TALoadingHander.TAUnloader,self).__init__(handler._tee_bin)
         def main(self,args):
+            #gdb.execute("monitor debug_flag:Exec:off")
             self.handler.ta_exit(self._uuid)
             return ta_bootstrap.BP_CONTINUE
 
@@ -30,13 +33,13 @@ class TALoadingHander:
         """
         def __init__(self,uuid):
             self.uuid=uuid
-            self.filename=uuid+".elf"
+            self.filename=uuid+".ta"
             self._executing=False
             self.entry_func=0
             self.elfinfo=None
         def offset(self):
             entry_ta=0
-            with open(self.filename.replace(".elf",".map")) as f:
+            with open(self.filename.replace(".ta",".map"),"r") as f:
                 for l in f.readlines():
                     m=re.match(".+ (0x[a-f\d]+) +__ta_entry",l)
                     if m:
@@ -81,10 +84,10 @@ class TAElfInfo(ElfInfo):
     HANDLER=None
     @staticmethod
     def __init_handler():
-        if TAElfInfo.HANDLER!=None:
+        if TAElfInfo.HANDLER==None:
             TAElfInfo.HANDLER=TALoadingHander(auto_elf.TEE_ELF)
     def __new__(cls,ta_file):
-        res=os.path.basename(ta_file()).split(".")
+        res=os.path.basename(ta_file).split(".")
         uuid=res[0]
         #initializing everything
         TAElfInfo.__init_handler()
@@ -101,8 +104,9 @@ class TAElfInfo(ElfInfo):
     def __init__(self,ta_file):
         if not hasattr(self,"_skip_init"):
             #self._ta_status is defined at this point
-            super(TAElfInfo,self).__init__(ta_file,0,False)
-            self._ta_status.filename=ta_file
+            file=ta_file.split(".")[0]+".elf"
+            super(TAElfInfo,self).__init__(file,0,False)
+            self._ta_status.filename=self.ta_file()
     def __del__(self):
         self.ta_status.elfinfo=None
         super(TAElfInfo,self).__del__()
@@ -110,6 +114,8 @@ class TAElfInfo(ElfInfo):
         return self._ta_status
     def uuid(self)->str:
         return self.ta_status().uuid
+    def ta_file(self):
+        return self.file().split(".")[0]+".ta"
 
 class TABreakpoint(ElfBp):
     """

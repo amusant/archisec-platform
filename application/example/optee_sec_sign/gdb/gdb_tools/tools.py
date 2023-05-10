@@ -19,6 +19,8 @@ def m5setenv(key,value):
 
 def monitor(fun,to_string=False):
     return gdb.execute("monitor "+fun,to_string=to_string)
+def cache_flush():
+    monitor("flush")
 
 def goSlow():
     monitor("slow")
@@ -26,6 +28,7 @@ def goSlow():
 def goFast():
     monitor("fast")
     pass
+
 
 class LeaveGem5WhenExit():
     def __init__(self):

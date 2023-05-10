@@ -202,10 +202,15 @@ class DynamicVScan:
             for s in l[0:n]:
                 self.sort_addr_for_set(k,s[0])
             for i in range(len(l[0:n])):
+                best_addr=list(self.best_addr[k][l[i][0]].keys())
+                if len(best_addr)>0:
+                    best_addr=self.addr_print(best_addr[0])
+                else:
+                    best_addr=None
                 print(k,"(",i,")",":",
                 l[i],
                 self.hit_count[k][l[i][0]],"/",self.label_count[k],
-                self.addr_print(list(self.best_addr[k][l[i][0]].keys())[0])
+                best_addr
                 )
         print("Top Set:")   
         for k in self.label_list():
