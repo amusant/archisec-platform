@@ -198,6 +198,8 @@ class SetupBreakpoint (gdb.Breakpoint):
         self.ini=ini
         self._m5env=ini["m5env"]
         super(SetupBreakpoint,self).__init__("*"+self._addr)
+        if is_systemcall():
+            self.stop()
     def apply_env(self):
         for k in self._m5env.keys():
           m5setenv(k,str(self._m5env[k]))
@@ -209,15 +211,19 @@ class SetupBreakpoint (gdb.Breakpoint):
             input(f"<{self.label_csv}> missing. press enter")
             
         self.point_list=gen_label_list(self.label_csv)
-        vtype=self.ini["general"]["VICTIM_TYPE"]
-        if vtype=="elf":
-            self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_BIN"])
-        elif vtype=="ta":
-            self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_BIN"])
-        elif vtype=="linux":
-            self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_BIN"])
+        if is_fullsystem():
+            vtype=self.ini["general"]["VICTIM_TYPE"]
+            if vtype=="elf":
+                self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_BIN"])
+            elif vtype=="ta":
+                self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_BIN"])
+            elif vtype=="linux":
+                self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_BIN"])
+            else:
+                print("error")
         else:
-            print("error")
+            print("System Call mode")
+            self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_BIN"])
         try:
             self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi)
             self.firstBP=KEP_VictimScanBp.isolateStartBp(self.kep_bp_list)
@@ -231,7 +237,8 @@ class SetupBreakpoint (gdb.Breakpoint):
             print(e)
             traceback.print_exc(file=sys.stdout)
         cache_flush()
-        goFast()
+        if is_fullsystem():
+            goFast()
         return False #continue
 
 #function that setup tyhe first and the last BP (BP around the victim function)

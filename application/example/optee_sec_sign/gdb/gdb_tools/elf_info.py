@@ -20,6 +20,8 @@ class ElfInfo:
         self._offset=load_offset
         self._loaded=loaded
         self._thread=None#None=All (-1 no thread)
+        if self._loaded:
+            gdb_mem.add_symbol_file(self._file,self._offset)
         #list of function to call when ElfInfo state is changed
         self._notify_list=[]
     def file(self)-> str:

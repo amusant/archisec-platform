@@ -29,6 +29,8 @@ have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
 class ClusterBasedSystem():
     def is_fullsystem(self):
         return self._fullsystem
+    def num_cores(self):
+        return self._num_needed_core
     def set_caches(self,want_caches):
         self._caches = want_caches
         if self.is_fullsystem():
@@ -139,7 +141,7 @@ class ClusterBasedSystem():
         if args.trusted_mem_type=="Ramulator":
             self.realview.trusted_dram=Ramulator(
             ramulatorConfigFile=args.ramulator_config,
-            num_cpus=args.num_cores,
+            num_cpus=self.num_cores(),
             secure=True,
             range=AddrRange(0x6000000, size='32MB')
             )
@@ -245,7 +247,6 @@ class ClusterBasedSystem():
         self._num_cpus = 0
         ''' Create and configure the system object. '''
         #system = SimpleSystem(want_caches,platform=platform(),mem_mode=mem_mode,r)
-        args.num_cpus=args.num_cores
         MemConfig.config_mem(args, self)
 
         if self.is_fullsystem():
@@ -273,15 +274,16 @@ class ClusterBasedSystem():
         # Wire up the system's memory system
         self.connect()
                 # Add CPU clusters to the system
+        print("NUM_CORES=",self.num_cores())
         self.cpu_cluster = [
             CpuCluster(self,
-                           args.num_cores,
+                           self.num_cores(),
                            args.cpu_freq, "1.0V",
                            *cpu_types[args.cpu],
                            ),
         ]
         if self.is_fullsystem():
-            self.cpu_cluster[0].addPMUs([i for i in range(92,92+args.num_cores)])
+            self.cpu_cluster[0].addPMUs([i for i in range(92,92+self.num_cores())])
         # Create a cache hierarchy for the cluster. We are assuming that
         # clusters have core-private L1 caches and an L2 that's shared
         # within the cluster.
@@ -296,6 +298,7 @@ class SESystem(System,ClusterBasedSystem):
         cpu_class = cpu_types[args.cpu][0]
         mem_mode = cpu_class.memory_mode()
         mem_size=args.mem_size
+        self._num_needed_core=min(len(args.se_binary),args.num_cores)
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
         want_caches = True if mem_mode == "timing" else False
         if args.readfile and not os.path.isfile(args.readfile):
@@ -316,7 +319,7 @@ class OpteeSystem(ArmSystem,ClusterBasedSystem):
     ###*****************************************************
     def __init__(self, args, **kwargs):
         self._fullsystem=True
-                
+        self._num_needed_core=args.num_cores 
         cpu_class = cpu_types[args.cpu][0]
         mem_mode = cpu_class.memory_mode()
         # Only simulate caches when using a timing CPU (e.g., the HPI model)

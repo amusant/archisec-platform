@@ -28,8 +28,24 @@ def goSlow():
 def goFast():
     monitor("fast")
     pass
-
-
+global FS_SE
+FS_SE=None
+def is_fullsystem():
+    global FS_SE
+    if FS_SE==None:
+        FS_SE=monitor("fs_se",True)
+    if(FS_SE=="fs"):
+        return True
+    else:
+        return False
+def is_systemcall():
+    global FS_SE
+    if FS_SE==None:
+        FS_SE=monitor("fs_se",True)
+    if(FS_SE=="se"):
+        return True
+    else:
+        return False
 class LeaveGem5WhenExit():
     def __init__(self):
         print("Exiting will close gem5....")

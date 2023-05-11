@@ -4,12 +4,12 @@
 #****************************************************************
 #Build Configuration
 #****************************************************************
-HOST_LIBS = m5 #handle Manually 
+HOST_LIBS = m5 mbedtls #handle Manually 
 
 #***************************************************
 #tunable flags
 #***************************************************
-OPTI=-g -O2
+OPTI=-g -O0
 WARNING = -Wall
 ARCH= -mabi=lp64 -march=armv8.1-a
 COMMON_DEFINE=-DNAME=host_se
@@ -17,9 +17,15 @@ COMMON_DEFINE=-DNAME=host_se
 #src dir & object (HOST)
 #****************************************************************
 H_LIB_DIR:=lib/ $(TEEC_EXPORT)/ $(GEM5_PATH)/ $(GEM5_PATH)/util/m5/build/arm64/out/ \
-$(TFA_DIR)/out-br/target/usr/lib $(TFA_DIR)/out-br/target/usr/lib64
+	$(TFA_DIR)/out-br/target/usr/lib $(TFA_DIR)/out-br/target/usr/lib64\
+	$(TFA_DIR)/optee_os/out/arm/export-ta_arm64/lib/\
+	$(TFA_DIR)/optee_os/out/arm/core-lib/libmbedtls/
+	
 H_LIB_LIST=$(HOST_LIBS) 
-H_INCLUDE_DIR+=inc include/ include/host-se $(addsuffix /include,$(H_LIB_DIR)) $(addsuffix /inc,$(H_LIB_DIR)) 
+H_INCLUDE_DIR+=inc include/ include/host-se \
+	$(addsuffix /include,$(H_LIB_DIR)) $(addsuffix /inc,$(H_LIB_DIR))\
+	$(TFA_DIR)/optee_os/lib/libmbedtls/mbedtls/include/\
+	$(TFA_DIR)/optee_os/lib/libmbedtls/include/
 H_SRC_DIR=src/host-se/
 H_SRC_LIST_C=$(wildcard $(H_SRC_DIR)/*.c) $(wildcard $(H_SRC_DIR)/*/*.c) $(wildcard $(H_SRC_DIR)*/*/*.c) $(wildcard $(H_SRC_DIR)/*/*/*/*.c)
 H_SRC_LIST_CXX=$(wildcard $(H_SRC_DIR)/*.cpp) $(wildcard $(H_SRC_DIR)/*/*.cpp) $(wildcard $(H_SRC_DIR)*/*/*.cpp) $(wildcard $(H_SRC_DIR)/*/*/*/*.cpp)

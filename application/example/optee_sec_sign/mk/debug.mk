@@ -19,6 +19,7 @@ export GDB_PORT:=$(GDB_PORT)
 export TEE_ELF:=$(TFA_DIR)/optee_os/out/arm/core/tee.elf
 export OS_ELF:=$(TFA_DIR)/linux/vmlinux
 export HOST_ELF:=$(realpath $(TARGET_HOST))
+export HOST_SE_ELF:=$(realpath $(TARGET_HOST_SE))
 export ATTACK_ELF:=$(realpath $(TARGET_ATTACK))
 export HOST_TA_ELF:=$(realpath bin/$(HOST_TA_UUID).elf)
 export ATTACK_TA_ELF:=$(realpath bin/$(ATTACK_TA_UUID).elf)

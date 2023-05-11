@@ -88,7 +88,8 @@ class CpuCluster(SubSystem):
         new_cpus=self.switchedOut_cpus()
         cpu_set=[(old_cpus[idx],new_cpus[idx]) for idx in range(len(old_cpus))]
         for ncpu in new_cpus:
-            ncpu.isa[0].pmu.addArchEvents(cpu=ncpu,
+            if hasattr(ncpu.isa[0].pmu, "addArchEvents"):
+                ncpu.isa[0].pmu.addArchEvents(cpu=ncpu,
                                           itb=ncpu.mmu.itb, 
                                           dtb=ncpu.mmu.dtb)
         

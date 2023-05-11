@@ -189,3 +189,9 @@ def mon_exec(root,code,m,c):
 def gdbReason(root,code,m,c):
     r=root.system.workload.getGDBStopReason()
     root.system.workload.sendToGdb(r)
+    
+def fullsystem_systemcall(root,code,m,c):
+    if root.full_system:
+        root.system.workload.sendToGdb("fs")
+    else:
+        root.system.workload.sendToGdb("se")
