@@ -59,6 +59,8 @@ void load_key(mbedtls_rsa_context* ctx,char* key_file){
     printf("export mpi success succes=%x\n",ret);
     ret=mbedtls_rsa_import(ctx,&N, &P, &Q, &D, &E);
     printf("import mpi success succes=%x\n",ret);
+    ret=mbedtls_rsa_complete(ctx);
+    printf("auto complete success succes=%x\n",ret);
     mbedtls_pk_free(&pk);
     mbedtls_mpi_free(&N); mbedtls_mpi_free(&P); mbedtls_mpi_free(&Q);
     mbedtls_mpi_free(&D); mbedtls_mpi_free(&E); mbedtls_mpi_free(&DP);
@@ -100,6 +102,8 @@ void mbed_demo(char* key_file){
     unsigned char rsa_ciphertext[KEY_LEN];
     unsigned char rsa_decrypted[PT_LEN];
     unsigned char rsa_plaintext[PT_LEN];
+    unsigned char out_rsa_plaintext[PT_LEN];
+    unsigned out_rsa_plaintext_len;
     mbedtls_rsa_context ctx;
     mbedtls_rsa_init(&ctx,MBEDTLS_RSA_PKCS_V15,0);
     //mbedtls_rsa_gen_key(&ctx,f_rngd,NULL,1024,127);
@@ -108,7 +112,9 @@ void mbed_demo(char* key_file){
     res=mbedtls_rsa_pkcs1_encrypt( &ctx, f_rngd, NULL, MBEDTLS_RSA_PUBLIC,
                                    PT_LEN, rsa_plaintext,
                                    rsa_ciphertext ); 
-
+    res=mbedtls_rsa_pkcs1_decrypt( &ctx, f_rngd, NULL, MBEDTLS_RSA_PRIVATE,
+                                   &out_rsa_plaintext_len,rsa_ciphertext,
+                                   out_rsa_plaintext,PT_LEN); 
     printf("res=%lx\n",-res);
     return;
 }
