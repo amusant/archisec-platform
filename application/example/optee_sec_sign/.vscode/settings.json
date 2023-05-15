@@ -8,7 +8,8 @@
     "files.associations": {
         "random": "c",
         "attack_ta_session.h": "c",
-        "host_ta_session.h": "c"
+        "host_ta_session.h": "c",
+        "stdio.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/",

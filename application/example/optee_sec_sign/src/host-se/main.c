@@ -1,8 +1,8 @@
 #include<stdio.h>
 
-void demo_func();
+void mbed_demo(char* );
 int main(int argc,char** argv){
     printf("Hello world\n");
-   mbed_demo();
+   mbed_demo("mnt/private.pem");
 
 }

@@ -4,7 +4,7 @@
 #****************************************************************
 #Build Configuration
 #****************************************************************
-HOST_LIBS = m5 mbedtls #handle Manually 
+HOST_LIBS = m5 mbedtls ssl crypto#handle Manually 
 
 #***************************************************
 #tunable flags
@@ -19,6 +19,7 @@ COMMON_DEFINE=-DNAME=host_se
 H_LIB_DIR:=lib/ $(TEEC_EXPORT)/ $(GEM5_PATH)/ $(GEM5_PATH)/util/m5/build/arm64/out/ \
 	$(TFA_DIR)/out-br/target/usr/lib $(TFA_DIR)/out-br/target/usr/lib64\
 	$(TFA_DIR)/optee_os/out/arm/export-ta_arm64/lib/\
+	$(TFA_DIR)/optee_os/out/arm/ta_arm64-lib/libmbedtls/\
 	$(TFA_DIR)/optee_os/out/arm/core-lib/libmbedtls/
 	
 H_LIB_LIST=$(HOST_LIBS) 

@@ -142,7 +142,7 @@ class StepBp:
         return False #continue
     def __del__(self):
         if self.__enabled:
-            self.__disable()
+            self._disable()
 
 
 class ExampleBp(StepBp):

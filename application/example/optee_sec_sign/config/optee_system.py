@@ -173,8 +173,12 @@ class ClusterBasedSystem():
         #os.environ["LD_LIBRARY_PATH"]=f"{args.se_ld_root}/lib:{args.se_ld_root}/usr/lib"
         print("SE_BINARIES:",args.se_binary)
         print("SE_ARGS:",args.se_args)
-        self.redirect_paths=[RedirectPath()]
-        self.redirect_paths[0].host_paths=[args.se_ld_root]
+        self.redirect_paths=[]
+        for p in ["/lib64/","/etc/","/usr/"]:
+            r_p=RedirectPath()
+            r_p.app_path=p
+            r_p.host_paths=[args.se_ld_root+p]
+            self.redirect_paths.append(r_p)
         cmds=zip(args.se_binary,args.se_args)
         processes = []
         i=0
@@ -222,6 +226,8 @@ class ClusterBasedSystem():
             self.iobus = IOXBar()
             # Device DMA -> MEM
             self.iobridge = Bridge(delay='50ns')
+        else:
+            self.terminal = Terminal()
         
         #handling MEMory regions 
         self.mem_ranges = []
