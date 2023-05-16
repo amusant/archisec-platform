@@ -71,6 +71,18 @@ class LinuxHandler:
             self.pids=[]
             self._threads=[]
             self.elfinfo=None
+        def filled(self):
+            """return if the BinStatus is associated with a elfinfo
+            """
+            return self.elfinfo!=None
+        def isRunning(self):
+            """return only if the Binary is running (the associated thread are in self._threads)
+            """
+            return len(self._threads)>0
+        def isLoaded(self):
+            """return only if the Binary is loaded (the task was created with execveat)
+            """
+            return len(self.pids)>0
         def addThread(self,th):
             if not th in self._threads:
                 self._threads.append(th)
@@ -86,18 +98,18 @@ class LinuxHandler:
                     self.load()
                 elif len(self._threads)>0:
                     self._thread=self._threads[0]#All threds
-                    self.load()
+                    self.elfinfo.load()
                 else:
-                    self.unload()
+                    self.elfinfo.unload()
         def name(self):
             return self.fs_name
-            
     def __init__(self):
-        self._bin_status={}
-        self._pid_map={}
-        self._thread_map={}
+        self._bin_status={}# fs_name -> binStatus
+        self._pid_map={}# pid -> binStatus
+        self._thread_map={}# thread -> binStatus
         self._resumeBP=LinuxHandler.ResumeBP(self)
         self._execveateBP=LinuxHandler.ExecveatBP(self)
+        self.update_resumeBP()
     def resume(self,pid,thread):
         if thread in self._thread_map.keys():
             last_bin=self._thread_map[thread]
@@ -121,7 +133,14 @@ class LinuxHandler:
         #updating pid 
         self._pid_map[pid]=self._bin_status[name]
         print("exec:",name,"->",pid)
+        self.update_resumeBP()
     
+    def update_resumeBP(self):
+        for n,b in self._bin_status.items():
+            if b.filled() and b.isLoaded():
+                self._resumeBP.enabled=True
+                return 
+        self._resumeBP.enabled=False
     def update_bin_status(self,name):
         if not name in self._bin_status.keys():
             self._bin_status[name]=LinuxHandler.BinStatus(name)
@@ -136,11 +155,11 @@ class LinuxElfInfo(ElfInfo):
     def __init_handler():
         if LinuxElfInfo.HANDLER==None:
             LinuxElfInfo.HANDLER= LinuxHandler()
-    def __new__(cls,unix_file):
+    def __new__(cls,unix_file,fs_name):
         #initializing everything
         LinuxElfInfo.__init_handler()
-        LinuxElfInfo.HANDLER.update_bin_status(unix_file)
-        bin_status=LinuxElfInfo.HANDLER.get_bin_status(unix_file)
+        LinuxElfInfo.HANDLER.update_bin_status(fs_name)
+        bin_status=LinuxElfInfo.HANDLER.get_bin_status(fs_name)
         #Ta status is necessary created
         if bin_status.elfinfo==None:
             bin_status.elfinfo=super().__new__(cls)
@@ -149,10 +168,11 @@ class LinuxElfInfo(ElfInfo):
             #skiping initialization
             bin_status.elfinfo._skip_init=True
         return bin_status.elfinfo
-    def __init__(self,unix_file):
+    def __init__(self,unix_file,fs_name):
         if not hasattr(self,"_skip_init"):
-            #self._ta_status is defined at this point
+            #self._bin_status is defined at this point
             super(LinuxElfInfo,self).__init__(unix_file,0,False)
+            self._fs_name=fs_name
             self.bin_status().filename=unix_file
     def bin_status(self)->LinuxHandler.BinStatus:
         return self._bin_status
@@ -168,7 +188,19 @@ class LinuxBreakpoint(ElfBp):
     def stop(self):
         print("default Linux breakpoint")
         
-            
+class linuxBpHandlerCmd (gdb.Command):
+    """ Handler Information"""
+    def __init__ (self):
+        super (linuxBpHandlerCmd, self).__init__ (
+            "linuxBpHandler",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        if LinuxElfInfo.HANDLER!=None:
+            print("bin status:")
+            for n,b in LinuxElfInfo.HANDLER._bin_status.items():
+                print(n,":",b.pids,b._threads,"|",b.elfinfo)
+linuxBpHandlerCmd()
+
 #example for this type of breakpoints
 class LinuxExample(LinuxBreakpoint):
     def __init__(self,spec,fs_name):

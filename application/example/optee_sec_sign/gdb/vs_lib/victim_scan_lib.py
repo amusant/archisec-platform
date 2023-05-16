@@ -184,8 +184,8 @@ class KEP_BaseBp:
     #user function
     def info_stop(self):
         self.changeBin()
-        value=str(gdb.parse_and_eval(self._info))
-        print(f"?:{self._info}:{value}")
+        value=str(gdb.parse_and_eval(self.name()))
+        print(f"?:{self.name()}:{value}")
     def bp_stop(self):
         self.changeBin()
         print("BP STOP", self.kep)

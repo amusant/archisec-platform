@@ -9,7 +9,7 @@ import sys
 import random
 import datetime
 from auto_elf import *
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR
+from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
 from ini_param import IniFile
 import os
 import shutil
@@ -17,7 +17,7 @@ import re
 from vscan import DynamicVScan
 from kep import KEP,gen_label_list
 from victim_scan_lib import *
-
+import time
 
 
 first=None
@@ -111,6 +111,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
     #Start
     #*************************************
     def global_start(self):
+        self.setupBp.clock_start()
         self.changeBin()
         self.victim_th=gdb.selected_thread().num-1
         PRINT("STARTING")
@@ -152,13 +153,14 @@ class KEP_VictimScanBp(KEP_BaseBp):
     #end
     #*************************************
     def global_end(self):
+        self.setupBp.clock_end()
         self.changeBin()
         PRINT("FINISHED")
         self.m5end=LeaveGem5WhenExit()
         header=scan.print_top_score()
         with  open("system.realview.uart3.device","r") as uart3:
             print(uart3.read())
-        generateReport()
+        self.setupBp.generateReport()
         print("m5out:",M5OUT_DIR())
         print("python generateAttack() to generate the attack")
         return BP_STOP
@@ -200,6 +202,10 @@ class SetupBreakpoint (gdb.Breakpoint):
         super(SetupBreakpoint,self).__init__("*"+self._addr)
         if is_systemcall():
             self.stop()
+    def clock_start(self):
+        self.start_time=time.time()
+    def clock_end(self):
+        self.end_time=time.time()
     def apply_env(self):
         for k in self._m5env.keys():
           m5setenv(k,str(self._m5env[k]))
@@ -214,22 +220,24 @@ class SetupBreakpoint (gdb.Breakpoint):
         if is_fullsystem():
             vtype=self.ini["general"]["VICTIM_TYPE"]
             if vtype=="elf":
-                self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_BIN"])
+                self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
             elif vtype=="ta":
-                self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_BIN"])
+                self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_ELF"])
             elif vtype=="linux":
-                self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_BIN"])
+                self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_ELF"],self.ini["m5env"]["victim_fs_name"])
             else:
                 print("error")
         else:
             print("System Call mode")
-            self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_BIN"])
+            self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
         try:
             self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi)
             self.firstBP=KEP_VictimScanBp.isolateStartBp(self.kep_bp_list)
             self.endBP=KEP_VictimScanBp.isolateEndBp(self.kep_bp_list)
             self.firstBP.create()
             self.endBP.create()
+            self.firstBP.setupBp=self
+            self.endBP.setupBp=self
             self.firstBP.kep_bp_list=self.kep_bp_list
             self.endBP.kep_bp_list=self.kep_bp_list
             self.enabled=False
@@ -237,39 +245,40 @@ class SetupBreakpoint (gdb.Breakpoint):
             print(e)
             traceback.print_exc(file=sys.stdout)
         cache_flush()
-        if is_fullsystem():
-            goFast()
+        #if is_fullsystem():
+        goFast()
         return False #continue
+    def generateReport(self):
+        report_file="report.txt"
+        about=open("about","r")
+        uart3=open("system.realview.uart3.device","r")
+        about_txt=about.read()
+        terminal_txt=uart3.read()
+        addons=""
+        addons+="\n"+about_txt+"\n"
+        addons+=f"\n Time in s: \n ROI_time={self.end_time-self.start_time}\n Run_time={self.end_time-GET_CONNECT_TIME()}\n"
+        addons+=terminal_txt+"\n"
+        addons+=f"VICTIM_ELF={INI['general']['VICTIM_ELF']}\n"
+        for g in globals().items():
+            if type(g[1])!=type(gdb):
+                if len(str(g[1]))>0 and str(g[1])[0]=="<":
+                    break
+                addons+=f"{g[0]} : {g[1]}\n"
+        i=1
+        while(os.path.exists(report_file)):
+            report_file=f"report.txt.{i}.ignore"
+            i+=1
+        #renaming the last report file
+        if os.path.exists("report.txt"):
+            shutil.move("report.txt",report_file)
 
+        scan.save_report("report.txt",addons,"label.csv")
+        print("save report:","report.txt")
 #function that setup tyhe first and the last BP (BP around the victim function)
 
     
 
-def generateReport():
-    report_file="report.txt"
-    about=open("about","r")
-    uart3=open("system.realview.uart3.device","r")
-    about_txt=about.read()
-    terminal_txt=uart3.read()
-    addons=""
-    addons+="\n"+about_txt+"\n"
-    addons+=terminal_txt+"\n"
-    addons+=f"VICTIM_BIN={INI['general']['VICTIM_BIN']}\n"
-    for g in globals().items():
-        if type(g[1])!=type(gdb):
-            if len(str(g[1]))>0 and str(g[1])[0]=="<":
-                break
-            addons+=f"{g[0]} : {g[1]}\n"
-    i=1
-    while(os.path.exists(report_file)):
-        report_file=f"report{i}.txt"
-        i+=1
-    #renaming the last report file
-    if os.path.exists("report.txt"):
-        shutil.move("report.txt",report_file)
-    
-    scan.save_report("report.txt",addons,"label.csv")
-    print("save report:","report.txt")
+
     
 
 
@@ -287,12 +296,14 @@ INI.add_completing_prop("general","label","label.csv","path is relative to m5out
                         check_lambda=lambda x:os.path.exists(x))
 INI.add_completing_prop("general","DEMO_MODE","False","demo mode [y/n]",
                         check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
-INI.add_completing_prop("general","VICTIM_BIN",HOST_ELF,"victim binary file",
+INI.add_completing_prop("general","VICTIM_ELF",HOST_ELF,"victim binary file",
                         check_lambda=lambda x:os.path.exists(x))
 INI.add_completing_prop("general","VICTIM_TYPE","ta","victim type",
                         check_lambda=lambda x: x in ["ta","elf","linux"])
 #m5env
 INI.add_completing_prop("m5env","disable_attack",None,"disabling attack?[y/n]",
+            check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
+INI.add_completing_prop("m5env","dont_install_ta",None,"don't install ta?[y/n]",
             check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
 INI.add_completing_prop("m5env","victim_th",None,"victim thread [int:0-n]",
     check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT)],translate_lambda=lambda x:x)
@@ -300,7 +311,7 @@ INI.add_completing_prop("m5env","attack_th",None,"attack thread?[int:0-n]",
     check_lambda=lambda x: x in [str(a) for a in range(THREAD_COUNT) if a!=INI["m5env"]["victim_thread"]],translate_lambda=lambda x:x)
 
 INI.add_completing_prop("m5env","attack_args","","attack args")
-INI.add_completing_prop("m5env","victim_args",'1024 "test-message"',"victim args")
+INI.add_completing_prop("m5env","victim_args",'-key-size 1024 message-test -key /mnt/private.pem',"victim args")
 #victim_scan
 INI.add_completing_prop("victim_scan","NONE_RAND_MIN",'80000',"rand max [int]",
       check_lambda=lambda x: x.isnumeric(),translate_lambda=lambda x:x)                  
@@ -325,10 +336,10 @@ else:
 INI.complete("victim_scan","NONE_RAND_MIN")
 INI.complete("victim_scan","NONE_RAND_MAX")
 print("RandomBP:",INI["victim_scan"]["NONE_RAND_MIN"],INI["victim_scan"]["NONE_RAND_MAX"])
-if INI["general"]["DEMO_MODE"]:
-    INI["general"]("VICTIM_BIN")<<HOST_TA_ELF
+if INI["general"]["DEMO_MODE"]=="true":
+    INI["general"]("VICTIM_ELF")<<HOST_TA_ELF
     INI["general"]("VICTIM_TYPE")<<"ta"
-    INI["m5env"]["victim_args"]="-demo message-test"
+    INI["m5env"]["victim_args"]="-demo message-test -key /mnt/private.pem"
 INI.save("gdb.ini")
 #monitor("fast")
 
