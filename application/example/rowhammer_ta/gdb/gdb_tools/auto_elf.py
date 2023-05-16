@@ -19,7 +19,8 @@ def ADD_SYMBOL_DIR():
         print(f"dir {d}")
         gdb.execute(f"dir {d}")
 def REGISTER_ALL_SYMBOL_ELF():
-    for f in GDB_SYMBOL_DIRS.split():
+    for f in GDB_SYMBOL_ELFS.split():
+        print(f"add-symbol-file {f}")
         gdb.execute(f"add-symbol-file {f}")
 
 

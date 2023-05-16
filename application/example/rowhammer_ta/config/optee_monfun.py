@@ -35,6 +35,14 @@ import readline
 def debug_flag(root,code,m,line):
     f=m.group(1)
     on_off=m.group(2)
+    if on_off =="list":
+        root.system.workload.sendToGdb("debug_flag:")
+        for k in m5.debug.flags.keys():
+            root.system.workload.sendToGdb(k)
+            root.system.workload.sendToGdb(",")
+        root.system.workload.sendToGdb("\n")
+        return
+    
     if f in m5.debug.flags:
         if on_off=="off":
             m5.debug.flags[f].disable()

@@ -48,8 +48,11 @@ debug:$(GEM5_DBG_CL)
 	$(HOST_GDB) -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
 debug_flags_list:
 	$(GEM5_CL) --debug_help	
+
 #build gem5
 $(GEM5_CL):
 	scons -C $(GEM5_PATH) $(GEM5_CL) -j10
 $(GEM5_DBG_CL):
 	scons -C $(GEM5_PATH) $(GEM5_DBG_CL) -j10
+$(GEM5_PATH)/gem5.%:
+	scons -C $(GEM5_PATH) $@ -j10

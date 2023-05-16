@@ -4,7 +4,7 @@
 #Configuration
 #*******************************************************
 CPU_COUNT?=4
-CPU_TYPE?=atomic#O3,atomic,hpi,...
+CPU_TYPE?=O3#O3,atomic,hpi,...
 MEM_SIZE?=8GB 
 GEM5_MODE?=opt #debug (if you want to debug gem5)
 #*******************************************************

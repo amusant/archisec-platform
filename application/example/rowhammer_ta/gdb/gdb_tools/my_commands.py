@@ -52,6 +52,16 @@ class DebugFlagOff (gdb.Command):
     def invoke (self, arg, from_tty):
         monitor("debug_flag:"+arg+":off")
 DebugFlagOff()
+class DebugFlagList (gdb.Command):
+    """ debug flag Off"""
+    def __init__ (self):
+        super (DebugFlagList, self).__init__ (
+            "debugFlagList",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        monitor("debug_flag:list:list")
+DebugFlagList()
+
 
 class DumpCacheToFile(gdb.Command):
     def __init__ (self):

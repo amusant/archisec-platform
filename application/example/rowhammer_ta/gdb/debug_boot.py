@@ -22,6 +22,6 @@ import shutil
 
 
 INIT_GDB_GEM5()
-
+auto_elf.REGISTER_ALL_SYMBOL_ELF()
 TelnetHandler.open("system.terminal")
-TelnetHandler.open("system.realview.uart1.device")
+TelnetHandler.open("system.realview.uart[1].device")

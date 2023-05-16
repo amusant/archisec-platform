@@ -34,7 +34,7 @@ import code
 #fun are function like fun(root,code,match,line)
 #return True to quit
 GDB_MONITOR_FUNC=[
-    ("^debug_flag:(\w+):(on|off)",0,debug_flag),
+    ("^debug_flag:(\w+):(on|off|list)",0,debug_flag),
     ("^interact",0,interact),
     ("^i$",1,interact),
     ("^disableAttack$",0,gdbDisableAttack),
