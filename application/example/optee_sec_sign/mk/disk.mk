@@ -10,7 +10,7 @@ DISK_DEPS= $(HOST_TA) \
  	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk
 
 .default:$(TARGET_DISK)
-.PHONY: $(HOST_TA) $(TARGET_HOST) $(TARGET_ATTACK)
+.PHONY: $(HOST_TA) $(TARGET_HOST) $(TARGET_ATTACK) $(TARGET_HOST_SE)
 disk:$(TARGET_DISK)
 #***************************************************************************************************
 #Content

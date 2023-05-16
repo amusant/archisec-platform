@@ -4,6 +4,7 @@ bin
 *.ext2
 *.img
 *.log
+*.ignore
 mnt
 lib/libteec.so
 obj/

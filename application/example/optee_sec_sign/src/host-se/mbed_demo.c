@@ -8,7 +8,7 @@
 int f_rngd(void *rng_state, unsigned char *output,
 			size_t len){
                 for(int i=0;i<len;i++){
-                    output[i]=rand();
+                    output[i]=1;
                 }
     return 0;
 }
@@ -29,11 +29,9 @@ void *mempool_calloc(struct mempool *pool, size_t nmemb, size_t size){
 void *mempool_alloc(struct mempool *pool, size_t size){
     return malloc(size);
 }
-void load_key(mbedtls_rsa_context* ctx,char* key_file){
+void load_key( mbedtls_pk_context* pk,char* key_file){
     int ret;
-    mbedtls_pk_context pk;
     mbedtls_mpi N, P, Q, D, E, DP, DQ, QP;
-    mbedtls_pk_init(&pk);
     mbedtls_mpi_init(&N); mbedtls_mpi_init(&P); mbedtls_mpi_init(&Q);
     mbedtls_mpi_init(&D); mbedtls_mpi_init(&E); mbedtls_mpi_init(&DP);
     mbedtls_mpi_init(&DQ); mbedtls_mpi_init(&QP);
@@ -51,20 +49,20 @@ void load_key(mbedtls_rsa_context* ctx,char* key_file){
     char* priv_buff=calloc(1,priv_len);
     fread(priv_buff,1,priv_len,priv_file);
     fclose(priv_file);
-    ret =mbedtls_pk_parse_key(&pk, priv_buff,priv_len, NULL,0);
+    ret =mbedtls_pk_parse_key(pk, priv_buff,priv_len, NULL,0);
 
     printf("load key succes=%x\n",ret);
-    mbedtls_rsa_context *rsa = mbedtls_pk_rsa(pk);
-    ret = mbedtls_rsa_export(rsa, &N, &P, &Q, &D, &E);
-    printf("export mpi success succes=%x\n",ret);
-    ret=mbedtls_rsa_import(ctx,&N, &P, &Q, &D, &E);
-    printf("import mpi success succes=%x\n",ret);
-    ret=mbedtls_rsa_complete(ctx);
-    printf("auto complete success succes=%x\n",ret);
-    mbedtls_pk_free(&pk);
-    mbedtls_mpi_free(&N); mbedtls_mpi_free(&P); mbedtls_mpi_free(&Q);
-    mbedtls_mpi_free(&D); mbedtls_mpi_free(&E); mbedtls_mpi_free(&DP);
-    mbedtls_mpi_free(&DQ); mbedtls_mpi_free(&QP);
+    //mbedtls_rsa_context *rsa = mbedtls_pk_rsa(pk);
+    //ret = mbedtls_rsa_export(rsa, &N, &P, &Q, &D, &E);
+    //printf("export mpi success succes=%x\n",ret);
+    //ret=mbedtls_rsa_import(ctx,&N, &P, &Q, &D, &E);
+    //printf("import mpi success succes=%x\n",ret);
+    //ret=mbedtls_rsa_complete(ctx);
+    //printf("auto complete success succes=%x\n",ret);
+    //mbedtls_pk_free(&pk);
+    //mbedtls_mpi_free(&N); mbedtls_mpi_free(&P); mbedtls_mpi_free(&Q);
+    //mbedtls_mpi_free(&D); mbedtls_mpi_free(&E); mbedtls_mpi_free(&DP);
+    //mbedtls_mpi_free(&DQ); mbedtls_mpi_free(&QP);
     /*int res;
     /*FILE* priv_file=fopen(key_file,"r");
     /*RSA* rsa_priv = PEM_read_RSAPrivateKey(priv_file, NULL, NULL, NULL);
@@ -98,21 +96,24 @@ void load_key(mbedtls_rsa_context* ctx,char* key_file){
     /*printf("load key succes=%x\n");*/
 }
 void mbed_demo(char* key_file){
+
     int res;
     unsigned char rsa_ciphertext[KEY_LEN];
     unsigned char rsa_decrypted[PT_LEN];
     unsigned char rsa_plaintext[PT_LEN];
     unsigned char out_rsa_plaintext[PT_LEN];
     unsigned out_rsa_plaintext_len;
-    mbedtls_rsa_context ctx;
-    mbedtls_rsa_init(&ctx,MBEDTLS_RSA_PKCS_V15,0);
+    mbedtls_pk_context pk;
+    mbedtls_pk_init(&pk);
     //mbedtls_rsa_gen_key(&ctx,f_rngd,NULL,1024,127);
-    load_key(&ctx,key_file);
+    load_key(&pk,key_file);
+    mbedtls_rsa_context *ctx = mbedtls_pk_rsa(pk);
     memcpy( rsa_plaintext, RSA_PT, PT_LEN );
-    res=mbedtls_rsa_pkcs1_encrypt( &ctx, f_rngd, NULL, MBEDTLS_RSA_PUBLIC,
+    res=mbedtls_rsa_pkcs1_encrypt( ctx, f_rngd, NULL, MBEDTLS_RSA_PUBLIC,
                                    PT_LEN, rsa_plaintext,
                                    rsa_ciphertext ); 
-    res=mbedtls_rsa_pkcs1_decrypt( &ctx, f_rngd, NULL, MBEDTLS_RSA_PRIVATE,
+    printf("res=%lx\n",-res);
+    res=mbedtls_rsa_pkcs1_decrypt( ctx, f_rngd, NULL, MBEDTLS_RSA_PRIVATE,
                                    &out_rsa_plaintext_len,rsa_ciphertext,
                                    out_rsa_plaintext,PT_LEN); 
     printf("res=%lx\n",-res);

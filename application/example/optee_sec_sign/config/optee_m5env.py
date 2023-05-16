@@ -8,5 +8,6 @@ m5env={
     "attack_th":"1",
     "attack_args":"",
     "victim_args":"-demo message-test",
+    "victim_fs_name":"/mnt/main"
 }
 
