@@ -104,9 +104,40 @@ Most of the configuration has to be done in ``Makefile`` they are however other 
 - The ``TA_BINARY`` From the ``Makefile`` have to agree with the ``TA_UUID`` define from ``ta_mk/****_ta_header_defines.h`` 
 
 ## Debuging Attack
+ ddddd
+
+## Victim scan
+List of victim scan demo in ``m5out_ll``
+### SE_mode
+
+Launching gem5 in SE mode:
+
+    make gem5_w8gdb SIM_MODE=se GEM5_MODE=opt  DEBUG_FLAGS=SyscallVerbose M5OUT_DIR=m5out_ll/scan-se
+
+And then using victim-scan:
+
+     make gdb-source SOURCE=victim_scan_v2.py GDB_PORT=7000  
 
 
+### FS_mode
 
+Launching gem5 in FS mode using the SE binary:
+
+    make gem5_w8gdb SIM_MODE=fs GEM5_MODE=opt  M5OUT_DIR=m5out_ll/scan-fs-linux
+
+And then using victim-scan:
+
+     make gdb-source SOURCE=victim_scan_v2.py GDB_PORT=7000  
+
+### TA_mode
+
+Launching gem5 in FS mode using the TA victim that uses OP-TEE crypto-services:
+
+    make gem5_w8gdb SIM_MODE=fs GEM5_MODE=opt  M5OUT_DIR=m5out_ll/scan-fs-ta
+
+And then using victim-scan:
+
+     make gdb-source SOURCE=victim_scan_v2.py GDB_PORT=7000  
 
 # Contact
 > Quentin Forcioli : <quentin.forcioli@telecom-paris.fr>
