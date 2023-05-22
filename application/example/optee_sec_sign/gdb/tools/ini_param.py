@@ -3,6 +3,12 @@
 import re
 import traceback,sys,os
 class IniFile:
+    """Ini file handler
+        [] can return None
+        () Can't
+    Returns:
+        _type_: _description_
+    """
     class IniProp:
         def __init__(self,name):
             self.name=name
@@ -88,6 +94,8 @@ class IniFile:
         if name!=None:
             if os.path.exists(name):
                 self.open_file(name)
+            else:
+                print("INI:",name,"doesn't exist")
     def group(self,group):
         if not group in self.prop_map.keys():
             self.prop_map[group]=IniFile.IniGroup()
@@ -112,8 +120,15 @@ class IniFile:
             self.group(group)
             return self.prop_map[group](prop)
     
-    #return group without enforcing it existence
+    #
     def __getitem__(self,group) -> IniGroup:
+        """return group without enforcing it existence
+        Args:
+            group (str): ini group you want to get
+
+        Returns:
+            IniGroup: return the corresponding IniGroup or False otherwise
+        """
         if not group in self.prop_map.keys():
             return None
         return self.prop_map[group]
@@ -138,7 +153,16 @@ class IniFile:
                     self(g,p).set(v,"ini")
                     if c!=None:
                         self(g,p).comment=c[1:]
-    def save(self,file,force=False):
+    def save(self,file:str,force=False):
+        """Save to file.
+
+        Args:
+            file (str): filename
+            force (bool, optional): Save only if the ini propeties are complete. Defaults to False.
+
+        Returns:
+            _type_: return True if sucessful, False otherwise.
+        """
         if not self.check_complete() and not force:
             print("incomplete not saving")
             return False
@@ -173,9 +197,14 @@ class IniFile:
         self(group,prop).default=default
 
     def check_complete(self):
+        """
+            Check if there is a undefined property
+        Returns:
+            _type_: True if the ini is complete, False otherwise
+        """
         for gname,g in self.prop_map.items():
             for p,v in g.items():
-                if p==None:
+                if v==None:
                     return False
         return True
     

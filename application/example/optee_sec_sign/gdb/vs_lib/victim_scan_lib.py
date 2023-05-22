@@ -11,7 +11,7 @@ from elf_info import ElfInfo
 from random_bp import StepBp
 from TA_bp import TABreakpoint,TAElfInfo
 from linux_bp import LinuxBreakpoint,LinuxElfInfo
-from tools import tick
+from tools import tick,monitor
 import traceback
 import sys
 class KEPElfBp(ElfBp):
@@ -96,15 +96,20 @@ class KEP_BaseBp:
         self.kep=kep
         self.elfi=elfi
         self.ELFINFO_CLASS=type(self.elfi)
+        self._additional_ctx=[]
+        for i in self.kep.info:
+            self.register_additional_ctx(i)
         if self.ELFINFO_CLASS==TAElfInfo:
           self.BP_CLASS=KEPTABp
         elif self.ELFINFO_CLASS==LinuxElfInfo:
           self.BP_CLASS=KEPLinuxBp
+    def register_additional_ctx(self,var):
+        self._additional_ctx.append(var)
     @classmethod
-    def init_KEP_list(cls,kep_list,elfi):
+    def init_KEP_list(cls,kep_list,elfi,*args):
         l=[]
         for k in kep_list:
-            b=cls(k,elfi)
+            b=cls(k,elfi,*args)
             l.append(b)
         return l
     @classmethod
@@ -169,6 +174,10 @@ class KEP_BaseBp:
             print("not implemented")
         else:
             print("type not implemented")
+    def remove(self):
+        if hasattr(self,"bp"):
+            self.bp.__del__()
+            del self.bp
     def delay_create(self):
         if self.kep.isDelayed() or self.kep.isRestricted():
             delay=self.getDelay()
@@ -182,6 +191,11 @@ class KEP_BaseBp:
             else:
                 self.delay_bp=self.new_step_bp(delay,self.delay_stop)
     #user function
+    def info_print(self):
+        info=self.kep.info
+        if len(info)>0:
+            value=str(gdb.parse_and_eval(info))
+            print(f"?:{info}:{value}")
     def info_stop(self):
         self.changeBin()
         value=str(gdb.parse_and_eval(self.name()))
@@ -203,3 +217,101 @@ class KEP_BaseBp:
         self.changeBin()
         print("GLOBAL END", self.kep)
         pass
+
+
+class AttackHandler:
+    BP_CLASS=LinuxBreakpoint
+
+    class AttackStartBreakpoint():
+        def __init__(self,handler):
+            self.handler=handler
+            super(AttackHandler.AttackStartBreakpoint,self).__init__(
+                self.handler.start,
+                self.handler.elfi,
+                True,
+            )
+        def stop(self):
+            try:
+                return self.handler.start_stop()
+            except BaseException as e:
+                print(e)
+                traceback.print_exc(file=sys.stdout)
+                return BP_STOP
+            
+    class AttackEndBreakpoint():
+        def __init__(self,handler):
+            self.handler=handler
+            super(AttackHandler.AttackEndBreakpoint,self).__init__(
+                self.handler.end,
+                self.handler.elfi,
+                True,
+            )
+        def stop(self):
+            try:
+                return self.handler.end_stop()
+            except BaseException as e:
+                print(e)
+                traceback.print_exc(file=sys.stdout)
+                return BP_STOP
+            
+    #LINUX
+    class AttackLinuxStartBP(AttackStartBreakpoint,LinuxBreakpoint):
+        def __init__(self,handler):
+            super(AttackHandler.AttackLinuxStartBP,self).__init__(handler)
+    class AttackLinuxEndBP(AttackEndBreakpoint,LinuxBreakpoint):
+        def __init__(self,handler):
+            super(AttackHandler.AttackLinuxEndBP,self).__init__(handler)
+    
+    #Trusted Application
+    class AttackTAStartBP(AttackStartBreakpoint,TABreakpoint):
+        def __init__(self,handler):
+            super(AttackHandler.AttackTAStartBP,self).__init__(handler)
+    class AttackTAEndBP(AttackEndBreakpoint,TABreakpoint):
+        def __init__(self,handler):
+            super(AttackHandler.AttackTAEndBP,self).__init__(handler)
+            
+    #ELFI
+    class AttackElfStartBP(AttackStartBreakpoint,ElfBp):
+        def __init__(self,handler):
+            super(AttackHandler.AttackElfStartBP,self).__init__(handler)
+    class AttackElfEndBP(AttackEndBreakpoint,ElfBp):
+        def __init__(self,handler):
+            super(AttackHandler.AttackElfEndBP,self).__init__(handler)
+        
+    def __init__(self,elfi:ElfInfo,start_pos,end_pos):
+        self.elfi=elfi
+        self.start=start_pos
+        self.end=end_pos
+        self.attack_thread=None
+        
+    def getCNT(self):
+        if self.attack_thread!=None:
+            pmc=monitor("PMCCNTR:0,"+str(self.attack_thread),to_string=True)
+            return pmc
+    def create_bps(self):
+        if type(self.elfi)==TAElfInfo:
+            self.start_bp=AttackHandler.AttackTAStartBP(self)
+            self.end_bp=AttackHandler.AttackTAEndBP(self)
+        elif type(self.elfi)==LinuxElfInfo:
+            self.start_bp=AttackHandler.AttackLinuxStartBP(self)
+            self.end_bp=AttackHandler.AttackLinuxEndBP(self)
+        else:
+            self.start_bp=AttackHandler.AttackElfStartBP(self)
+            self.end_bp=AttackHandler.AttackElfEndBP(self)
+    def start_stop(self):
+        print("default start stop")
+        return BP_CONTINUE
+    def end_stop(self):
+        print("default end stop")
+        return BP_CONTINUE
+    
+    
+    
+    
+def PRINT(message):
+    stars=['*']*os.get_terminal_size().columns
+    s=(len(stars)-len(message))//2
+    e=s+len(message)
+    print(''.join(stars))
+    print(''.join(stars[0:s])+message.upper()+''.join(stars[e:]))
+    print(''.join(stars))

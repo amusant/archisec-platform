@@ -2,7 +2,8 @@
 
 
 #include <array>
-#include <array>
+#include <vector>
+#include <stddef.h>
 template<typename T,size_t set_size=1024,size_t offset=0>
 struct QuietCacheAccess{
     char set_alloc[set_size];
@@ -19,3 +20,5 @@ extern volatile bool USR_READY;
 
 //notifies that the victim has finished
 extern volatile bool USR_FINISH;
+
+extern std::vector<size_t>  victim_list;

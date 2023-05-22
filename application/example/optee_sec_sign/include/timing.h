@@ -15,7 +15,7 @@
 #define ARMV8_PMUSERENR_ER      (1 << 3) /* Event counter read enable */
 
 #define ARMV8_PMCNTENSET_EL0_EN (1 << 31) /* Performance Monitors Count Enable Set register */
-
+#define asm __asm
 inline uint64_t
 arm_v8_get_timing(void)
 {

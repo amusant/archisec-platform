@@ -22,6 +22,7 @@ from optee_cluster import *
 from contextlib import redirect_stderr
 from optee_cpu import *
 from optee_m5env import m5env
+from optee_platform import SEPlatform
 have_kvm = "ArmV8KvmCPU" in ObjectList.cpu_list.get_names()
 have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
 
@@ -184,10 +185,10 @@ class ClusterBasedSystem():
         i=0
         for b,a in cmds:
             p=optee_workloads.init_process(b,a,100+i)
-            p.env
             processes.append(p)
             i+=1
         
+            
         self.workload = ArmEmuLinux.init_compatible(processes[0].executable)
         print("SE_WORKLOAD:",str(type(self.workload)))
         self.workload.wait_for_remote_gdb = args.wait_for_gdb
@@ -215,7 +216,8 @@ class ClusterBasedSystem():
             if hasattr(self.realview.gic, 'cpu_addr'):
                 self.gic_cpu_addr = self.realview.gic.cpu_addr
             self.optee=OPTEE_firmware()
-            
+        else:
+            self.platform=SEPlatform(self)
         self.membus = MemBus()
 
         
@@ -289,7 +291,13 @@ class ClusterBasedSystem():
                            ),
         ]
         if self.is_fullsystem():
-            self.cpu_cluster[0].addPMUs([i for i in range(92,92+self.num_cores())])
+            interupts=[i for i in range(92,92+self.num_cores())]
+            for c in self.cpu_cluster:
+                c.addPMUs(interupts)
+        else:
+            interupts=[i for i in range(92,92+self.num_cores())]
+            for c in self.cpu_cluster:
+                c.addPMUs(None)
         # Create a cache hierarchy for the cluster. We are assuming that
         # clusters have core-private L1 caches and an L2 that's shared
         # within the cluster.

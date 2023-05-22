@@ -23,7 +23,9 @@ volatile bool USR_READY=false;
 volatile bool USR_FINISH=false;
 
 
+std::vector<size_t> victim_list;
 void init_attack(std::vector<size_t> victim_list);
+void attack_wait_loop();
 void attack_loop();
 void output_function();
 
@@ -41,6 +43,8 @@ static void user_signal2(int no){
     USR_FINISH=true;
 }
 #define VICTIM_COUNT 16
+
+void get_args(int argc, char *argv[]);
 int main(int argc, char* argv[]) {
     
     if(signal(SIGUSR1, user_signal1) == SIG_ERR){
@@ -50,24 +54,20 @@ int main(int argc, char* argv[]) {
         printf("signal error\n");
     }
    arm_v8_timing_init();
-   printf("hello i'm an attack @ %lx\n",ppVirt_to_Phys((void*)0x0000000000400000));
-  std::vector<size_t> victim_list;
+   printf("hello i'm an attack @ %lx, va=%lx\n", ppVirt_to_Phys((void*) main),(size_t)main);
+    
   size_t tmp;
-  for(int i=1;i<argc;i++){
-    if(strcmp(argv[i],"-null")==0){
-        nullify=true;
-        tmp=(i+1<argc)?atol(argv[i+1]):0;
-        size_t count=(i+2<argc)?atol(argv[i+2]):0;
-        for(size_t j=0;j<count;j++)
-            victim_list.push_back(tmp);
-        break;
-    }else if((tmp=strtoll(argv[i],0,0))!=0){
-        victim_list.push_back(tmp);
-    }
-  }
   //attack init zone
+  get_args(argc,argv);
+    for(int i=0;i<victim_list.size();i++){
+        printf("vic[%i]=%llx\n",i,victim_list[i]);
+    }
+  if(victim_list.size()==0){
+    exit(1);
+  }
   init_attack(victim_list);
-  while(!USR_READY);
+
+  if(!USR_READY)attack_wait_loop();
   attack_loop();
   output_function();
   m5_exit(0);

@@ -240,6 +240,7 @@ class SetupBreakpoint (gdb.Breakpoint):
             self.endBP.setupBp=self
             self.firstBP.kep_bp_list=self.kep_bp_list
             self.endBP.kep_bp_list=self.kep_bp_list
+            self.ini.save("gdb.ini")
             self.enabled=False
         except BaseException as e:
             print(e)

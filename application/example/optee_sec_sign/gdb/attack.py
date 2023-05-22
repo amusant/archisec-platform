@@ -168,6 +168,8 @@ class DynamicExtractBP(BinIndpBP):
             f.write(out+"\n")
         return BP_CONTINUE
         return BP_STOP
+    
+    
 class FirstBreakpoint (BinIndpBP):
       def __init__(self,csv_file,output_file,*args,victim_bin=VICTIM_BIN,sym_offset=0,**kwargs):
           self.point_list=gen_label_list(csv_file)

@@ -3,6 +3,7 @@
 #include <string.h>
 #include <mbedtls/pk.h>
 #include <stdio.h>
+#include <signal.h>
 #define MBEDTLS_PK_PARSE_C 
 #define MBEDTLS_FS_IO
 int f_rngd(void *rng_state, unsigned char *output,
@@ -52,48 +53,6 @@ void load_key( mbedtls_pk_context* pk,char* key_file){
     ret =mbedtls_pk_parse_key(pk, priv_buff,priv_len, NULL,0);
 
     printf("load key succes=%x\n",ret);
-    //mbedtls_rsa_context *rsa = mbedtls_pk_rsa(pk);
-    //ret = mbedtls_rsa_export(rsa, &N, &P, &Q, &D, &E);
-    //printf("export mpi success succes=%x\n",ret);
-    //ret=mbedtls_rsa_import(ctx,&N, &P, &Q, &D, &E);
-    //printf("import mpi success succes=%x\n",ret);
-    //ret=mbedtls_rsa_complete(ctx);
-    //printf("auto complete success succes=%x\n",ret);
-    //mbedtls_pk_free(&pk);
-    //mbedtls_mpi_free(&N); mbedtls_mpi_free(&P); mbedtls_mpi_free(&Q);
-    //mbedtls_mpi_free(&D); mbedtls_mpi_free(&E); mbedtls_mpi_free(&DP);
-    //mbedtls_mpi_free(&DQ); mbedtls_mpi_free(&QP);
-    /*int res;
-    /*FILE* priv_file=fopen(key_file,"r");
-    /*RSA* rsa_priv = PEM_read_RSAPrivateKey(priv_file, NULL, NULL, NULL);
-    /*printf("file_read:%li>%li\n",(size_t)priv_file,(size_t)rsa_priv);
-    /*const BIGNUM* mod_bn=NULL,*priv_bn=NULL,*pub_bn=NULL;
-    /*fclose(priv_file);
-	/*e is public,d is private
-	/*RSA_get0_key(rsa_priv, &mod_bn,&pub_bn,&priv_bn);
-	/*size_t modulus_size=BN_num_bytes(mod_bn);
-	/*size_t public_size=BN_num_bytes(pub_bn);
-	/*size_t private_size=BN_num_bytes(priv_bn);
-	/*printf("keys_extracted:\n") ;
-	/*printf("mod_bn=%li,private_bn=%li,public_bn=%li\n",(size_t)mod_bn,(size_t)priv_bn,(size_t)pub_bn);
-	/*printf("mod_size=%li,private_size=%li,public_size=%li\n",modulus_size,private_size,public_size);
-	/*char* modulus= malloc(modulus_size+1);
-	/*char* public_key=malloc(public_size+1);
-	/*char* private_key= malloc(private_size+1);
-	/*BN_bn2bin(mod_bn, (unsigned char *)modulus);
-	/*BN_bn2bin(pub_bn, (unsigned char *)public_key);
-	/*BN_bn2bin(priv_bn, (unsigned char *)private_key);
-	/*modulus[modulus_size]=0;
-	/*public_key[public_size]=0;
-	/*private_key[private_size]=0;
-    /*res=mbedtls_rsa_import_raw(
-    /*    ctx,modulus,modulus_size,
-    /*    NULL,NULL,//P
-    /*    NULL,NULL,//Q
-    /*    private_key,private_size,
-    /*    public_key,public_size
-    /*    );
-    /*printf("load key succes=%x\n");*/
 }
 void mbed_demo(char* key_file){
 
@@ -112,10 +71,12 @@ void mbed_demo(char* key_file){
     res=mbedtls_rsa_pkcs1_encrypt( ctx, f_rngd, NULL, MBEDTLS_RSA_PUBLIC,
                                    PT_LEN, rsa_plaintext,
                                    rsa_ciphertext ); 
-    printf("res=%lx\n",-res);
+    printf("mbedtls_rsa_pkcs1_encrypt=-%lx\n",-res);
+    kill(101,SIGUSR1);
     res=mbedtls_rsa_pkcs1_decrypt( ctx, f_rngd, NULL, MBEDTLS_RSA_PRIVATE,
                                    &out_rsa_plaintext_len,rsa_ciphertext,
                                    out_rsa_plaintext,PT_LEN); 
-    printf("res=%lx\n",-res);
+    printf("mbedtls_rsa_pkcs1_decrypt=-%lx\n",-res);
+    kill(101,SIGUSR2);
     return;
 }

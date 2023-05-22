@@ -56,6 +56,9 @@ def get_processes(cmd):
     return multiprocesses
 def init_process(bin,args,pid):
     cwd = os.getcwd()
-    process = Process(pid=pid, cwd=cwd, cmd=" ".join([bin,args]), executable=bin)
+    argv=shlex.split(args)
+    process = Process(pid=pid, cwd=cwd, cmd=[bin]+argv, executable=bin)
+    process.output = f"process{pid}.cout"
+    process.output = f"process{pid}.cout"
     print("info: %d. command and arguments: %s" % (pid, process.cmd))
     return process

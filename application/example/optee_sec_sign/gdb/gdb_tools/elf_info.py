@@ -23,7 +23,8 @@ class ElfInfo:
         if self._loaded:
             gdb_mem.add_symbol_file(self._file,self._offset)
         #list of function to call when ElfInfo state is changed
-        self._notify_list=[]
+        self._notify_list={}
+        self._new_id=0
     def file(self)-> str:
         return self._file
     def offset(self):
@@ -56,8 +57,10 @@ class ElfInfo:
         Returns:
             int : notification_id (is used to unregister a function)
         """
-        self._notify_list.append(f)
-        return len(self._notify_list)-1
+        id=self._new_id
+        self._new_id+=1
+        self._notify_list[id]=f
+        return id
     def unregister_notify(self,notify_id):
         del self._notify_list[notify_id]
     def thread(self):

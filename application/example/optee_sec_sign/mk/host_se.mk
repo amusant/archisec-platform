@@ -9,7 +9,7 @@ HOST_LIBS = m5 mbedtls ssl crypto#handle Manually
 #***************************************************
 #tunable flags
 #***************************************************
-OPTI=-g -O0
+OPTI=-g -O1
 WARNING = -Wall
 ARCH= -mabi=lp64 -march=armv8.1-a
 COMMON_DEFINE=-DNAME=host_se

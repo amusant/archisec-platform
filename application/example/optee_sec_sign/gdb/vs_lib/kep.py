@@ -18,6 +18,11 @@ class KEP:
         8-> Ponctual (normal KEP)
         9-> Delayed KEP (Cumulative with a delay)
     """
+    type:int
+    info :list
+    pos:str
+    length:int
+    
     _activeZone=set()
     @staticmethod
     def zoneReset():

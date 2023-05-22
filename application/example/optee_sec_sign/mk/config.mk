@@ -14,8 +14,10 @@ M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 #******************************************************
 #SYSTEM CALL MODE
 #******************************************************
-SE_WORKLOADS=$(TARGET_HOST_SE)
-SE_ARGS=--standalone
+SE_WORKLOAD=$(TARGET_HOST_SE)
+SE_ARGS?=--standalone
+SE_ATTACK=$(TARGET_ATTACK)
+SE_ATTACK_ARGS?=0x614c0 0x6840 --no-signal
 SE_LD_ROOT=$(TFA_TARGETROOT)
 #*******************************************************
 #Automatic Variable
@@ -28,7 +30,7 @@ CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8  --mem-size 8GB
 CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
 						--rowhammer-rand-seed 0 --rowhammer-enable-corruption
-CONFIG_SE_OPTIONS=--se-ld-root $(SE_LD_ROOT) --se-binary $(SE_WORKLOADS) --se-args='$(SE_ARGS)'
+CONFIG_SE_OPTIONS=--se-ld-root $(SE_LD_ROOT) --se-binary $(SE_WORKLOAD) --se-args='$(SE_ARGS)' --se-binary $(SE_ATTACK) --se-args='$(SE_ATTACK_ARGS)'
 CONFIG_SEMIHOSTING_OPTIONS=--semi-enable --semi-path system/semihosting/
 CONFIG_DISK_OPTIONS=--disk-image=$(ROOT_DISK) --secondary-disk=$(TARGET_DISK)
 
