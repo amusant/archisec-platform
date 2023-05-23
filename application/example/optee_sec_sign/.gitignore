@@ -10,4 +10,4 @@ lib/libteec.so
 obj/
 res/
 core
-m5out_ll
+m5out
