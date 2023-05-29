@@ -69,27 +69,27 @@ class ClusterBasedSystem():
 
     def numCpus(self):
         return self._num_cpus
-    def addCaches(self, need_caches, last_cache_level):
+    def addCaches(self, need_caches, args):
         if not need_caches:
             # connect each cluster to the memory hierarchy
             for cluster in self._clusters:
                 cluster.connectMemSide(self.membus)
             return
         cluster_mem_bus = self.membus
-        assert last_cache_level >= 1 and last_cache_level <= 3
-        #for cluster in self._clusters:
-        #    cluster.addL1()
-        if last_cache_level > 1:
+        if args.add_l1:
+            for cluster in self._clusters:
+                cluster.addL1()
+        if args.add_l2:
             for cluster in self._clusters:
                 cluster.addL2(cluster.clk_domain)
-        if last_cache_level > 2:
-            max_clock_cluster = max(self._clusters,
-                                    key=lambda c: c.clk_domain.clock[0])
-            self.l3 = L3(clk_domain=max_clock_cluster.clk_domain)
-            self.toL3Bus = L2XBar(width=64)
-            self.toL3Bus.mem_side_ports = self.l3.cpu_side
-            self.l3.mem_side = self.membus.cpu_side_ports
-            cluster_mem_bus = self.toL3Bus
+        #if args.add_l3:
+        #    max_clock_cluster = max(self._clusters,
+        #                            key=lambda c: c.clk_domain.clock[0])
+        #    self.l3 = L3(clk_domain=max_clock_cluster.clk_domain)
+        #    self.toL3Bus = L2XBar(width=64)
+        #    self.toL3Bus.mem_side_ports = self.l3.cpu_side
+        #    self.l3.mem_side = self.membus.cpu_side_ports
+        #    cluster_mem_bus = self.toL3Bus
         # connect each cluster to the memory hierarchy
         for cluster in self._clusters:
             cluster.connectMemSide(cluster_mem_bus)
@@ -301,8 +301,7 @@ class ClusterBasedSystem():
         # Create a cache hierarchy for the cluster. We are assuming that
         # clusters have core-private L1 caches and an L2 that's shared
         # within the cluster.
-        for cluster in self.cpu_cluster:
-            self.addCaches(want_caches, last_cache_level=2)
+        self.addCaches(want_caches, args)
 
 class SESystem(System,ClusterBasedSystem):
     cache_line_size = 64
