@@ -2,6 +2,18 @@
 #include "attack/main.hh"
 #include <vector>
 #include <string.h>
+#include "gem5/m5ops.h"
+#define M5ENV_ATTACK_ARGS "attack_args"
+void extract_m5_env(){
+    char* buffer=NULL;size_t len=0;
+    len=m5_env(buffer, len,M5ENV_ATTACK_ARGS);
+    buffer=(char*)malloc(len);
+    len=m5_env(buffer, len,M5ENV_ATTACK_ARGS);
+    std::string m5args(buffer,len);
+    free(buffer);
+    std::cout<< m5args << std::endl;
+}
+
 
 #define INCR_ARG(i,argc) i++; if(i>=argc) break;
 void get_args(int argc, char *argv[])
@@ -23,4 +35,7 @@ void get_args(int argc, char *argv[])
         }
        
     }	
+    if(victim_list.size()==0){
+        extract_m5_env();
+    }
 }

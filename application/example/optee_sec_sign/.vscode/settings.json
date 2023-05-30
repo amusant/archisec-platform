@@ -3,7 +3,7 @@
         "../../lib/optee_tf-a/optee_os/out/arm/export-ta_arm64/include/",
         "../../lib/optee_tf-a/optee_os/out/arm/export-ta_arm64/host_include/",
         "../../lib/optee_tf-a/out-br/host/aarch64-buildroot-linux-gnu/sysroot/usr/include/",
-        "include/","../../../../../include/"
+        "include/","../../../../include/"
     ],
     "files.associations": {
         "random": "c",

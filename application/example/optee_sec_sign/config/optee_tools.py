@@ -75,12 +75,17 @@ def change_debug_flags(flags,turn_off=False):
         else:
             m5.debug.flags[flag].enable()
 
-def checkpoint_restore(ckpt_dir):
+def checkpoint_restore(root,ckpt_dir):
+    m5.drain()
+    m5.drain_manager.resume()
+    print(m5.drain_manager.state())
     ckpt = _m5.core.getCheckpoint(ckpt_dir)
+    m5.drain_manager.preCheckpointRestore()
     for obj in root.descendants(): 
-        m5._drain_manager.preCheckpointRestore()
         obj.loadState(ckpt)
     print("Checkpoint restored")
+    for obj in root.descendants():
+            obj.startup()
 def disableAttack():
     file=open(m5.options.outdir+"/readfile","r")
     lines=file.readlines()

@@ -127,7 +127,7 @@ def gdbexit(root,code,m,c):
 def restore(root,code,m,c):
     name=m.group(1)
     cpt_dir = os.path.join(m5.options.outdir, name)
-    checkpoint_restore(cpt_dir)
+    checkpoint_restore(root,cpt_dir)
 
 def flush(root,code,m,c):
     m5.memWriteback(root)
