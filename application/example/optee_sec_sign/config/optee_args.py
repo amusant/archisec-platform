@@ -53,6 +53,10 @@ def main_args():
     parser.add_argument("--cpu-freq", type=str, default="4GHz")
     parser.add_argument("--num-cores", type=int, default=1,
                         help="Number of CPU cores")
+    parser.add_argument("--add-l1", action="store_true",
+                        help="add L1 caches to the machine")
+    parser.add_argument("--add-l2", action="store_true",
+                        help="add a L2 caches to the machine")
     #MEMORY CONFIG
     parser.add_argument("--mem-type", default="DDR3_1600_8x8",
                         choices=ObjectList.mem_list.get_names(),
