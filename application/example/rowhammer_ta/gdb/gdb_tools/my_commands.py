@@ -9,10 +9,7 @@ import random_bp
 import signal
 from tools import *
 from IPython import embed
-def monitor(fun):
-    gdb.execute("monitor "+fun)
-def tick():
-    return int(gdb.execute("monitor tick",to_string=True))
+
 
 
 
@@ -52,16 +49,6 @@ class DebugFlagOff (gdb.Command):
     def invoke (self, arg, from_tty):
         monitor("debug_flag:"+arg+":off")
 DebugFlagOff()
-class DebugFlagList (gdb.Command):
-    """ debug flag Off"""
-    def __init__ (self):
-        super (DebugFlagList, self).__init__ (
-            "debugFlagList",gdb.COMMAND_USER
-            )
-    def invoke (self, arg, from_tty):
-        monitor("debug_flag:list:list")
-DebugFlagList()
-
 
 class DumpCacheToFile(gdb.Command):
     def __init__ (self):
@@ -108,17 +95,22 @@ class StepCommand(gdb.Command):
         def stop(self):
             self.enabled=False
             return random_bp.BP_STOP
-    def __init__ (self):
-        super (StepCommand, self).__init__ ("hwstep",gdb.COMMAND_USER)
+    def __init__ (self,cmd):
+        super (StepCommand, self).__init__ (cmd,gdb.COMMAND_USER)
     def invoke (self, arg, from_tty):
         try:
-            step=int(arg)
+            step=0
+            try:
+                step=int(arg)
+            except:
+                pass
             StepCommand.ExampleBp(step)
             gdb.post_event(Executor("c"))
         except BaseException as e:
                 print(e)
                 traceback.print_exc(file=sys.stdout)
-StepCommand()    
+StepCommand("hwstep")
+StepCommand("hwsi") 
 
 class pythonInterpreter(gdb.Command):
     def __init__ (self,):

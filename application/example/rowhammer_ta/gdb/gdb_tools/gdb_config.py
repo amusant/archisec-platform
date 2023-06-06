@@ -4,9 +4,17 @@ import sys
 import os
 import tools
 import auto_elf
+import time
+gdb.execute("set pagination off")
+def M5OUT_DIR():
+    global M5OUT_DIR
+    return M5OUT_DIR
+def GET_CONNECT_TIME():
+    global  CONNECT_TIME
+    return CONNECT_TIME
 def INIT_GDB_GEM5():
     
-    global M5OUT_DIR,GDB_PORT
+    global M5OUT_DIR,GDB_PORT,CONNECT_TIME
     GDB_PORT=os.environ["GDB_PORT"]
     print("GDB_PORT:",GDB_PORT)
 
@@ -23,3 +31,4 @@ def INIT_GDB_GEM5():
     M5OUT_DIR=tools.m5out()
     os.chdir(M5OUT_DIR)
     print("m5out",M5OUT_DIR)
+    CONNECT_TIME=time.time()

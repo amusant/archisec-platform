@@ -77,10 +77,10 @@ def change_debug_flags(flags,turn_off=False):
 
 def checkpoint_restore(root,ckpt_dir):
     m5.drain()
-    m5.drain_manager.resume()
+    #m5.drain_manager.resume()
     print(m5.drain_manager.state())
     ckpt = _m5.core.getCheckpoint(ckpt_dir)
-    m5.drain_manager.preCheckpointRestore()
+    #m5.drain_manager.preCheckpointRestore()
     for obj in root.descendants(): 
         obj.loadState(ckpt)
     print("Checkpoint restored")

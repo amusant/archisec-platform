@@ -14,6 +14,7 @@ TFA_PRODUCTS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_D
 TFA_HOSTROOT=$(TFA_DIR)/out-br/host
 TOOLCHAIN_PATH=$(TFA_HOSTROOT)/bin:$(TFA_HOSTROOT)/usr/bin:$(TFA_HOSTROOT)/usr/sbin:$(TFA_DIR)/toolchain/local/bin
 TOOLCHAIN_LIB_PATH=$(TFA_DIR)/toolchain/local/lib:$(TFA_HOSTROOT)/usr/lib:$(TFA_HOSTROOT)/lib
+TFA_TARGETROOT=$(TFA_DIR)/out-br/target/
 #****************************************************************
 #targets
 #****************************************************************

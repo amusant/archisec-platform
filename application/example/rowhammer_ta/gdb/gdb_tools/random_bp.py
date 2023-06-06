@@ -80,6 +80,9 @@ class StepBpHandler:
         gdb.events.stop.connect(stop_handler)
 
 class StepBp:
+    step=0
+    thread=0
+    enabled=False
     def _init_master_handler(self):
         if not hasattr(StepBp,"MASTER_HANDLER"):
             StepBp.MASTER_HANDLER=StepBpHandler()
@@ -139,7 +142,7 @@ class StepBp:
         return False #continue
     def __del__(self):
         if self.__enabled:
-            self.__disable()
+            self._disable()
 
 
 class ExampleBp(StepBp):
