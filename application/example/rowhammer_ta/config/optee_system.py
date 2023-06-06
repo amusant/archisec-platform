@@ -141,12 +141,12 @@ class ClusterBasedSystem():
         #Only init for Ramulator for the moment
         if args.trusted_mem_type=="Ramulator":
             self.realview.trusted_dram=Ramulator(
-            ramulatorConfigFile=args.ramulator_config,
+            ramulatorConfigFile=args.trusted_ramulator_config,
             num_cpus=self.num_cores(),
             secure=True,
             range=AddrRange(0x6000000, size='32MB')
             )
-            self.realview.trusted_dram.memory_corruption=MemoryCorruption(
+            self.realview.trusted_dram.memoryCorruption=MemoryCorruption(
                 hammer_threshold = args.rowhammer_threshold,
                 rand_seed = args.rowhammer_rand_seed,
                 enable_corruption = args.rowhammer_trusted_corruption,
@@ -154,7 +154,9 @@ class ClusterBasedSystem():
                 flip_polynomial = tuple(float(x) for x in args.rowhammer_polynomial.split(',')),
                 mitigation = m5.objects.NULL
             )
-            
+            print("SECURE MEMORY: RAMULATOR")
+        else:
+            print("SECURE MEMORY: simplemem")
     def fs_init(self,args):
         # Setup gem5's minimal Linux boot loader.
         self.auto_reset_addr = True

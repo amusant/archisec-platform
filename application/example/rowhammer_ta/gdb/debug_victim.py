@@ -9,37 +9,18 @@ import random
 import datetime
 #import ta_bootstrap
 from auto_elf import *
-from ta_bp import TABreakpoint
+from TA_bp import TABreakpoint,TAElfInfo
 from binary_inv import *
-import linux_gdb
+import linux_bp
 from tools import *
 import shutil
 import traceback
 
-first=None
-NEXTI_ADDRESS=0
-ATTACK_THREAD=0
-
-
-
-def gdb_continue():
-    gdb.execute("continue")
-
-def monitor(fun,to_string=False):
-    return gdb.execute("monitor "+fun,to_string=to_string)
-
-
-def goSlow():
-    monitor("slow")
-    
-def goFast():
-    monitor("fast")
-    pass
 
 
 class FirstVictimBreakpoint(TABreakpoint):
     def __init__(self,spec):
-          super(FirstVictimBreakpoint,self).__init__(spec,TA_BIN)
+          super(FirstVictimBreakpoint,self).__init__(spec,TAElfInfo(HOST_TA_ELF))
           self.enabled = True
     def main(self):
         self.thread=gdb.selected_thread().num-1
@@ -67,7 +48,7 @@ class SetupBreakpoint (BinIndpBP):
     def __init__(self,spec):
         self.attack_th=2
         self.victim_th=1
-        super(SetupBreakpoint,self).__init__(spec,bin_master.OS_BIN)
+        super(SetupBreakpoint,self).__init__(spec,OS_ELF)
         
     def stop(self):
         self.changeBin()
@@ -92,9 +73,10 @@ class SetupBreakpoint (BinIndpBP):
         #goFast()
         return BP_CONTINUE
 
-class HostBP(linux_gdb.LinuxBinBP):
+class HostBP(linux_bp.LinuxBreakpoint):
     def __init__(self,spec):
-        super(HostBP,self).__init__(spec,HOST_BIN,"/mnt/main")
+        elfi=linux_bp.LinuxElfInfo(HOST_ELF,"/mnt/main")
+        super(HostBP,self).__init__(spec,elfi)
     def stop(self):
         self.changeBin()
         return BP_STOP
@@ -103,9 +85,6 @@ class HostBP(linux_gdb.LinuxBinBP):
 
 
 INIT_GDB_GEM5()
-
-gdb.execute("symbol-file")
-gdb.execute("symbol-file "+HOST_BIN)
 
 setupBp=SetupBreakpoint("*0xffff80001000782c")
 

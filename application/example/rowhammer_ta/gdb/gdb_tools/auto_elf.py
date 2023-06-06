@@ -7,7 +7,6 @@ import gdb
 TEE_ELF=os.environ["TEE_ELF"]
 OS_ELF=os.environ["OS_ELF"]
 HOST_ELF=os.environ["HOST_ELF"]
-HOST_SE_ELF=os.environ["HOST_SE_ELF"]
 ATTACK_ELF=os.environ["ATTACK_ELF"]
 ATTACK_TA_ELF=os.environ["ATTACK_TA_ELF"]
 HOST_TA_ELF=os.environ["HOST_TA_ELF"]
@@ -20,7 +19,7 @@ def ADD_SYMBOL_DIR():
         print(f"dir {d}")
         gdb.execute(f"dir {d}")
 def REGISTER_ALL_SYMBOL_ELF():
-    for f in GDB_SYMBOL_DIRS.split():
+    for f in GDB_SYMBOL_ELFS.split():
         gdb.execute(f"add-symbol-file {f}")
 
 

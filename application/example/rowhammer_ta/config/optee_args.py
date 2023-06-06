@@ -39,12 +39,12 @@ def main_args():
                         help = "File to return with the m5 readfile command")
     
     #WORKLOAD (SE)
-    parser.add_argument("--se-binary", type=str, action="append",default=[],
-                        help = "binary to run in se")
-    parser.add_argument("--se-args", type=str,action="append",default=[],
-                        help = "argument associated with that binary")
-    parser.add_argument("--se-ld-root", type=str,default="",
-                        help = "LD_ROOT for SE mode")
+    #parser.add_argument("--se-binary", type=str, action="append",default=[],
+    #                    help = "binary to run in se")
+    #parser.add_argument("--se-args", type=str,action="append",default=[],
+    #                    help = "argument associated with that binary")
+    #parser.add_argument("--se-ld-root", type=str,default="",
+    #                    help = "LD_ROOT for SE mode")
     
     #MACHINE CONFIG
     parser.add_argument("--cpu", type=str, choices=list(cpu_types.keys()),
@@ -102,9 +102,17 @@ def main_args():
                         default="",
                         help=('Search path for files to be loaded through '
                               'Arm Semihosting'))
+    #Trusted Memory option
+    parser.add_argument("--rowhammer-trusted-corruption", default=False,
+        action="store_true",dest="rowhammer_trusted_corruption",
+        help="Enable corruption on trusted memory",
+    )
+    parser.add_argument("--trusted-ramulator-config", type=str,
+                      dest="trusted_ramulator_config",
+                      help="Specify the Ramulator configuration file")
     
-    parser.add_argument("--trusted-mem-type", default="DDR3_1600_8x8",
-                        choices=ObjectList.mem_list.get_names(),
+    parser.add_argument("--trusted-mem-type", default="SimpleMemory",
+                        choices=["SimpleMemory","Ramulator"],
                         help = "type of memory to use")
     #RowHammer options
     parser.add_argument(

@@ -36,13 +36,14 @@ if [ "$dont_install_ta" != true ] ; then
     ls /mnt/ta
     xtest --install-ta /mnt/ta
 fi
-
+ls /mnt/
 #ATTACK ZONE
 #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 if [ "$disable_attack" != true ] ; then
     #ensure consitent result for the attack
     echo "launching attack on /dev/ttyAMA2"
     echo taskset $((1<<$attack_th)) /mnt/attack $attack_args
+    /mnt/attack $attack_args
     taskset $((1<<$attack_th)) /mnt/attack $attack_args > /dev/ttyAMA2 &
 fi
 

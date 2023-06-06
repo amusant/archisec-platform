@@ -2,7 +2,7 @@
 #default configuration for variables
 m5env={
     "dont_install_ta": "false",
-    "disable_attack": "true",
+    "disable_attack": "false",
     "disable_victim": "false",
     "victim_th":"0",
     "attack_th":"1",

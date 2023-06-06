@@ -98,13 +98,27 @@ You can also debug everything that is not dynamically loaded: Trusted firmware, 
 To debug the attack binary you can use, :
 
     make gdb-attack
+
+
 # Trusted application
 Most of the configuration has to be done in ``Makefile`` they are however other file that can't prevent a built TA from working :
 - ``ta_mk/***_ta_header_defines.h`` contains information that are stored inside the application header and describe how the TA is loaded.
 - The ``TA_BINARY`` From the ``Makefile`` have to agree with the ``TA_UUID`` define from ``ta_mk/****_ta_header_defines.h`` 
 
-## Debuging Attack
 
+# Detailed command line
+## TA_mode
+
+Launching gem5 in FS mode:
+
+    make gem5_w8gdb SIM_MODE=fs GEM5_MODE=opt  M5OUT_DIR=m5out/ta-debug/
+
+And then using the debug script in gdb:
+
+     make gdb-source SOURCE=debug_attack.py GDB_PORT=7001  
+
+
+##
 
 
 

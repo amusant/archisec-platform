@@ -8,10 +8,10 @@ import random
 import datetime
 from auto_elf import *
 from binary_inv import *
-from ta_bp import TABreakpoint
+from TA_bp import TABreakpoint,TAElfInfo
 from tools import *
 from gdb_config import INIT_GDB_GEM5
-from linux_gdb import LinuxBreakpoint
+from linux_bp import LinuxBreakpoint,LinuxElfInfo
 import shutil
 
 
@@ -20,11 +20,13 @@ first=None
 
 class AttackBreakpoint(LinuxBreakpoint):
     def __init__(self,spec,fs_name,elf):
-        super(AttackBreakpoint,self).__init__(spec,fs_name,elf)
+        elfi=LinuxElfInfo(elf,fs_name)
+        super(AttackBreakpoint,self).__init__(spec,elfi)
         self.enabled=True
     def stop(self):
         print("example")
         return BP_STOP
+    
 class SetupBreakpoint (BinIndpBP):  
     def __init__(self,spec):
         self.attack_th=2
@@ -40,7 +42,7 @@ class SetupBreakpoint (BinIndpBP):
         m5setenv("attack_args","")
         m5setenv("victim_args",'')
         self.attack_bp=AttackBreakpoint("main","/mnt/attack",ATTACK_ELF)
-        self.ta_init_cmd_bp=TABreakpoint("cmd_init",ATTACK_TA_ELF,True)
+        self.ta_init_cmd_bp=TABreakpoint("cmd_init",TAElfInfo(ATTACK_TA_ELF),True)
         return BP_CONTINUE
 
         
