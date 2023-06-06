@@ -29,12 +29,13 @@ from contextlib import redirect_stderr
 from optee_cachecheck import *
 from optee_monfun import *
 import code
+import readline
 
 #(match,code,fun)
 #fun are function like fun(root,code,match,line)
 #return True to quit
 GDB_MONITOR_FUNC=[
-    ("^debug_flag:(\w+):(on|off|list)",0,debug_flag),
+    ("^debug_flag:(\w+):(on|off)",0,debug_flag),
     ("^interact",0,interact),
     ("^i$",1,interact),
     ("^disableAttack$",0,gdbDisableAttack),
@@ -58,8 +59,8 @@ GDB_MONITOR_FUNC=[
     ("^translate:(\d+),(\d+)",0,translate),
     ("^phyWp:(.+)",0,setPhysicalWp),
     ("^setenv:(.+),(.*)",0,setenv),
-    ("exec:(.+)",0,mon_exec)
-    
+    ("exec:(.+)",0,mon_exec),
+    ("^fs_se",0,fullsystem_systemcall)
 ]
 
 def handle_GBD_MONITOR(message,root,args):

@@ -35,14 +35,6 @@ import readline
 def debug_flag(root,code,m,line):
     f=m.group(1)
     on_off=m.group(2)
-    if on_off =="list":
-        root.system.workload.sendToGdb("debug_flag:")
-        for k in m5.debug.flags.keys():
-            root.system.workload.sendToGdb(k)
-            root.system.workload.sendToGdb(",")
-        root.system.workload.sendToGdb("\n")
-        return
-    
     if f in m5.debug.flags:
         if on_off=="off":
             m5.debug.flags[f].disable()
@@ -135,7 +127,7 @@ def gdbexit(root,code,m,c):
 def restore(root,code,m,c):
     name=m.group(1)
     cpt_dir = os.path.join(m5.options.outdir, name)
-    checkpoint_restore(cpt_dir)
+    checkpoint_restore(root,cpt_dir)
 
 def flush(root,code,m,c):
     m5.memWriteback(root)
@@ -197,3 +189,9 @@ def mon_exec(root,code,m,c):
 def gdbReason(root,code,m,c):
     r=root.system.workload.getGDBStopReason()
     root.system.workload.sendToGdb(r)
+    
+def fullsystem_systemcall(root,code,m,c):
+    if root.full_system:
+        root.system.workload.sendToGdb("fs")
+    else:
+        root.system.workload.sendToGdb("se")

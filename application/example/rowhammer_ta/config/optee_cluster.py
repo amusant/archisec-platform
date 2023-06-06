@@ -47,6 +47,8 @@ class CpuCluster(SubSystem):
                       for idx in range(num_cpus) ]
         self.cpus=self._slow_cpus+self._fast_cpus
         self._cpus_set=[]
+        
+        
         for cpu in self.active_cpus():
             cpu.eventq_index=0#cpu.cpu_id
             cpu.createThreads()
@@ -73,7 +75,8 @@ class CpuCluster(SubSystem):
             return self._fast_cpus
         else:
             return self._slow_cpus
-            
+    def cpu_count(self):
+        return len(self.active_cpus()) 
         
     def switchedOut_cpus(self):
         if self._fast_mode:
@@ -86,7 +89,8 @@ class CpuCluster(SubSystem):
         new_cpus=self.switchedOut_cpus()
         cpu_set=[(old_cpus[idx],new_cpus[idx]) for idx in range(len(old_cpus))]
         for ncpu in new_cpus:
-            ncpu.isa[0].pmu.addArchEvents(cpu=ncpu,
+            if hasattr(ncpu.isa[0].pmu, "addArchEvents"):
+                ncpu.isa[0].pmu.addArchEvents(cpu=ncpu,
                                           itb=ncpu.mmu.itb, 
                                           dtb=ncpu.mmu.dtb)
         
@@ -142,27 +146,42 @@ class CpuCluster(SubSystem):
         :type events: List[Union[ProbeEvent, SoftwareIncrement]]
         """
         cpus=self.active_cpus()
-        assert len(ints) == len(cpus)
-        for idx, pint in zip(range(len(self._slow_cpus)), ints):
-            slow_cpu=self._slow_cpus[idx]
-            fast_cpu=self._fast_cpus[idx]
-            int_cls = ArmPPI if pint < 32 else ArmSPI
-            for cpu in [slow_cpu]:
-                for isa_id in range(len(cpu.isa)):
-                    isa=cpu.isa[isa_id]
-                    isa.pmu = ArmPMU(interrupt=int_cls(num=pint))
-                    isa.pmu.eventq_index=0
-                    isa.pmu.addArchEvents(cpu=cpu,
-                                          itb=cpu.mmu.itb, dtb=cpu.mmu.dtb,
-                                          icache=getattr(cpu, 'icache', None),
-                                          dcache=getattr(cpu, 'dcache', None),
-                                          l2cache=getattr(self, 'l2', None))
-                    for ev in events:
-                        isa.pmu.addEvent(ev)
-                    fast_cpu.isa[isa_id].pmu=isa.pmu
-                    
-                    
+        if ints!=None:
         
+            assert len(ints) == len(cpus)
+            for idx, pint in zip(range(len(self._slow_cpus)), ints):
+                slow_cpu=self._slow_cpus[idx]
+                fast_cpu=self._fast_cpus[idx]
+                int_cls = ArmPPI if pint < 32 else ArmSPI
+                for cpu in [slow_cpu]:
+                    for isa_id in range(len(cpu.isa)):
+                        isa=cpu.isa[isa_id]
+                        isa.pmu = ArmPMU(interrupt=int_cls(num=pint))
+                        isa.pmu.eventq_index=0
+                        isa.pmu.addArchEvents(cpu=cpu,
+                                              itb=cpu.mmu.itb, dtb=cpu.mmu.dtb,
+                                              icache=getattr(cpu, 'icache', None),
+                                              dcache=getattr(cpu, 'dcache', None),
+                                              l2cache=getattr(self, 'l2', None))
+                        for ev in events:
+                            isa.pmu.addEvent(ev)
+                        fast_cpu.isa[isa_id].pmu=isa.pmu
+
+        else:
+            for idx in range(len(cpus)):
+                slow_cpu=self._slow_cpus[idx]
+                fast_cpu=self._fast_cpus[idx]
+                for cpu in [slow_cpu]:
+                    for isa_id in range(len(cpu.isa)):
+                        isa=cpu.isa[isa_id]
+                        isa.pmu = ArmPMU(interrupt=NULL)
+                        isa.pmu.eventq_index=0
+                        isa.pmu.addArchEvents(cpu=cpu,
+                                              itb=cpu.mmu.itb, dtb=cpu.mmu.dtb,
+                                              icache=getattr(cpu, 'icache', None),
+                                              dcache=getattr(cpu, 'dcache', None),
+                                              l2cache=getattr(self, 'l2', None))
+                        fast_cpu.isa[isa_id].pmu=isa.pmu
     def connectMemSide(self, bus):
         try:
                 self.l2.mem_side = bus.cpu_side_ports

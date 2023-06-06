@@ -1,11 +1,13 @@
 
+#default configuration for variables
 m5env={
     "dont_install_ta": "false",
-    "disable_attack": "false",
-    "disable_victim": "true",
+    "disable_attack": "true",
+    "disable_victim": "false",
     "victim_th":"0",
     "attack_th":"1",
     "attack_args":"",
-    "victim_args":"",
+    "victim_args":"-demo message-test",
+    "victim_fs_name":"/mnt/main"
 }
 
