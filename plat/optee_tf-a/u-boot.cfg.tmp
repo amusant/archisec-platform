@@ -1,0 +1,15 @@
+
+-Wall
+-Wstrict-prototypes
+-Wno-format-security
+-fno-builtin
+-ffreestanding
+-fshort-wchar
+-fno-strict-aliasing
+-O2
+-g
+-pipe
+-nostdinc
+-isystem
+-dM
+./include/common.h

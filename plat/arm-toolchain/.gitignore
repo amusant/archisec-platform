@@ -1,0 +1,6 @@
+env.sh
+bin/
+local/
+stamps/
+Python-*/
+gcc-*/
