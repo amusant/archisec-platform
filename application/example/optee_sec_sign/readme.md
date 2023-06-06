@@ -52,11 +52,12 @@ Sources are located in ``src/`` or ``include/`` :
 
 - ``src/host `` : Source for building Host on Linux
 - ``src/attack `` : Source for building the Attack
-- ``src/host_ta `` : Source for building the host Trusted application
-- ``src/attack_ta `` : Source for building the attack Trusted application
+- ``src/host-ta `` : Source for building the host Trusted application
+- ``src/host-se `` : Source for building the host on SystemCall Emulation
 - ``include/`` : Common include files (included in the 3 targets)
 - ``include/attack`` : Include files for the attack.
 - ``include/host`` : Include files for the host/victim
+
 
 # Cleanup
 To clean the repository you can use :

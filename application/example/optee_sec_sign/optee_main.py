@@ -86,6 +86,8 @@ def main():
         args.readfile=m5.options.outdir+"/readfile"
     
     root = Root(full_system=True,sim_quantum=1)
+    if args.dtb_gen:
+        root.system = OpteeSystem(args)
     if args.mode=="se":
         root.system = SESystem(args)
     elif args.mode=="fs":

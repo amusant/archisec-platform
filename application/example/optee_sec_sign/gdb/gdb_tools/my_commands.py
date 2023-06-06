@@ -95,17 +95,22 @@ class StepCommand(gdb.Command):
         def stop(self):
             self.enabled=False
             return random_bp.BP_STOP
-    def __init__ (self):
-        super (StepCommand, self).__init__ ("hwstep",gdb.COMMAND_USER)
+    def __init__ (self,cmd):
+        super (StepCommand, self).__init__ (cmd,gdb.COMMAND_USER)
     def invoke (self, arg, from_tty):
         try:
-            step=int(arg)
+            step=0
+            try:
+                step=int(arg)
+            except:
+                pass
             StepCommand.ExampleBp(step)
             gdb.post_event(Executor("c"))
         except BaseException as e:
                 print(e)
                 traceback.print_exc(file=sys.stdout)
-StepCommand()    
+StepCommand("hwstep")
+StepCommand("hwsi") 
 
 class pythonInterpreter(gdb.Command):
     def __init__ (self,):

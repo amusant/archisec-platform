@@ -41,7 +41,7 @@ class ElfInfo:
         self._loaded=False
         self.notify()
     def notify(self):
-        for f in self._notify_list:
+        for id,f in self._notify_list.items():
             try:
                 f()
             except BaseException as e:
