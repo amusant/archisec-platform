@@ -86,7 +86,10 @@ def main():
         args.readfile=m5.options.outdir+"/readfile"
     
     root = Root(full_system=True,sim_quantum=1)
-    if args.mode=="se":
+    
+    if args.dtb_gen:
+        root.system = OpteeSystem(args)
+    elif args.mode=="se":
         root.system = SESystem(args)
     elif args.mode=="fs":
         root.system = OpteeSystem(args)
@@ -115,6 +118,7 @@ def main():
             root.system.post_instantiation_init()
         #INSTANTIATED
         if args.dtb_gen:
+            print("DTB_GEN")
             # No run, autogenerate DTB and exit
             root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
         else:

@@ -57,9 +57,9 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
 #PREREQUISITES (FULL SYSTEM)
 #*******************************************************
-system/semihosting/devtree.dtb: $(TFA_PRODUCTS) $(GEM5_CL) #mk/config.mk
+system/semihosting/devtree.dtb: $(TFA_PRODUCTS) $(GEM5_CL) mk/config.mk
 	$(MKDIR) -p system/semihosting
-	$(GEM5_CL) -v --outdir=m5out/tmp/ $(CONFIG_FILE) $(CONFIG_ALL_SYSTEM_OPTION) --dtb-gen 
+	$(GEM5_CL) -v --outdir=m5out/tmp/ $(CONFIG_FILE) $(CONFIG_ALL_SYSTEM_OPTIONS) --dtb-gen 
 	$(MV) m5out/tmp/system.dtb system/semihosting/devtree.dtb
 system/semihosting/Image: 
 	$(MKDIR) -p system/semihosting
@@ -69,7 +69,7 @@ system/semihosting/Image:
 #BOOTPOINT (quiet boot)
 #***********************************************
 bootpoint :$(BOOTPOINT) 
-$(BOOTPOINT):  |system/semihosting/devtree.dtb system/semihosting/Image
+$(BOOTPOINT):  system/semihosting/devtree.dtb| system/semihosting/Image
 	make -f mk/gem5.mk opt CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
