@@ -1,0 +1,2 @@
+export PATH=/home/users/forcioli/HomeUsers/dev_gem5/building-archisec/gem5/archisec-platform/application/lib/arm-toolchain/local/bin:$(PATH) 
+export LD_LIBRARY_PATH=/home/users/forcioli/HomeUsers/dev_gem5/building-archisec/gem5/archisec-platform/application/lib/arm-toolchain/local/lib/:/home/users/forcioli/HomeUsers/dev_gem5/building-archisec/gem5/archisec-platform/application/lib/arm-toolchain/local/lib64/

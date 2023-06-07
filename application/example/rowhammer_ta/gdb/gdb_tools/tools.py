@@ -9,8 +9,7 @@ class Executor:
         
 def tick():
     return int(gdb.execute("monitor tick",to_string=True))
-BP_CONTINUE=False
-BP_STOP=True
+
 def m5out():
     return gdb.execute("monitor m5out",to_string=True)
 

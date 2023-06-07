@@ -1,0 +1,142 @@
+import ta_bootstrap
+import gdb
+import re
+import os
+import traceback,sys
+from elf_info import ElfInfo
+from elf_bp import ElfBp
+sys.setrecursionlimit(500)
+
+
+class TALoadingHander:
+    class TALoader(ta_bootstrap.TAEntryBreakpoint):
+        def __init__(self,handler):
+            self.handler=handler
+            super(TALoadingHander.TALoader,self).__init__(handler._tee_bin)
+        def main(self,args):
+            #gdb.execute("monitor debug_flag:Exec:on")
+            self.handler.ta_entry(self._uuid,self._entry_func)
+            return ta_bootstrap.BP_CONTINUE
+    class TAUnloader(ta_bootstrap.TAExitBreakpoint):
+        def __init__(self,handler):
+            self.handler=handler
+            super(TALoadingHander.TAUnloader,self).__init__(handler._tee_bin)
+        def main(self,args):
+            #gdb.execute("monitor debug_flag:Exec:off")
+            self.handler.ta_exit(self._uuid)
+            return ta_bootstrap.BP_CONTINUE
+
+    class TAStatus:
+        """This is a Tool class to hold uuid and state of running TA
+        As they are notified by the the TEE (we may lack the elf associated with them)
+        """
+        def __init__(self,uuid):
+            self.uuid=uuid
+            self.filename=uuid+".ta"
+            self._executing=False
+            self.entry_func=0
+            self.elfinfo=None
+        def offset(self):
+            entry_ta=0
+            with open(self.filename.replace(".ta",".map"),"r") as f:
+                for l in f.readlines():
+                    m=re.match(".+ (0x[a-f\d]+) +__ta_entry",l)
+                    if m:
+                        entry_ta=int(m.group(1),16)
+            return self.entry_fun-entry_ta
+        def update_elfinfo(self):
+            if self.elfinfo!=None:
+                #this with automatically notified related
+                #Breakpoint
+                self.elfinfo._thread=self._thread
+                if self._executing:
+                    self.elfinfo.load(self.offset())
+                else:
+                    self.elfinfo.unload()   
+        def setExecuting(self,val,thread=None):
+            self._executing=val
+            self._thread=thread
+            self.update_elfinfo()
+    #Handler init
+    def __init__(self):
+        TEE_ELF=os.environ["TEE_ELF"]
+        if TEE_ELF==None:
+            print("Error please define environment variable TEE_ELF")
+        self._tee_bin=TEE_ELF
+        self._ta_status={}
+        self._loader=TALoadingHander.TALoader(self)
+        self._unloader=TALoadingHander.TAUnloader(self)
+    def update_ta_status(self,uuid):
+        if not uuid in self._ta_status.keys():
+            self._ta_status[uuid]=TALoadingHander.TAStatus(uuid)
+    def ta_entry(self,uuid,entry_func):
+        self.update_ta_status(uuid)
+        self._ta_status[uuid].entry_fun=entry_func
+        self._ta_status[uuid].setExecuting(True)
+    def ta_exit(self,uuid):
+        self.update_ta_status(uuid)
+        self._ta_status[uuid].setExecuting(False)
+    def get_ta_status(self,uuid):
+        #return None if not found
+        if not uuid in self._ta_status.keys():
+            return None
+        return self._ta_status[uuid]
+   
+class TAElfInfo(ElfInfo):
+    HANDLER=None
+    @staticmethod
+    def __init_handler():
+        if TAElfInfo.HANDLER==None:
+            TAElfInfo.HANDLER=TALoadingHander()
+    def __new__(cls,ta_file):
+        res=os.path.basename(ta_file).split(".")
+        uuid=res[0]
+        #initializing everything
+        TAElfInfo.__init_handler()
+        TAElfInfo.HANDLER.update_ta_status(uuid)
+        ta_status=TAElfInfo.HANDLER.get_ta_status(uuid)
+        #Ta status is necessary created
+        if ta_status.elfinfo==None:
+            ta_status.elfinfo=super().__new__(cls)
+            ta_status.elfinfo._ta_status=ta_status
+        else:
+            #skiping initialization
+            ta_status.elfinfo._skip_init=True
+        return ta_status.elfinfo
+    def __init__(self,ta_file):
+        if not hasattr(self,"_skip_init"):
+            #self._ta_status is defined at this point
+            file=ta_file.split(".")[0]+".elf"
+            super(TAElfInfo,self).__init__(file,0,False)
+            self._ta_status.filename=self.ta_file()
+    def __del__(self):
+        self.ta_status.elfinfo=None
+        super(TAElfInfo,self).__del__()
+    def ta_status(self)->TALoadingHander.TAStatus:
+        return self._ta_status
+    def uuid(self)->str:
+        return self.ta_status().uuid
+    def ta_file(self):
+        return self.file().split(".")[0]+".ta"
+
+class TABreakpoint(ElfBp):
+    """
+    This is the class from which Trusted Application Breakpoint have to be inherited
+    """
+    def __init__(self,spec,taelf:TAElfInfo,enabled=True):
+        if type(taelf)!=TAElfInfo:
+            print("Bad taelf type:",type(taelf))
+        super(TABreakpoint,self).__init__(spec,taelf,enabled)
+    def uuid(self):
+        return self._elfi.uuid()
+    def stop(self):
+        print("default user function")
+        return ta_bootstrap.BP_STOP
+   
+
+
+class TAExemple(TABreakpoint):
+    def __init__(self,spec,taelf:TAElfInfo):
+         super(TAExemple,self).__init__(spec,taelf,False)
+    def stop(self):
+        print("example")

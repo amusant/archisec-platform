@@ -1,0 +1,13 @@
+diff --git a/include/configs/vexpress_aemv8a.h b/include/configs/vexpress_aemv8a.h
+index 09cdd3dab5..21b38908c0 100644
+--- a/include/configs/vexpress_aemv8a.h
++++ b/include/configs/vexpress_aemv8a.h
+@@ -166,7 +166,7 @@
+ 				"initrd_name=ramdisk.img\0"	\
+ 				"initrd_addr=0x88000000\0"	\
+ 				"fdtfile=devtree.dtb\0"		\
+-				"fdt_addr=0x83000000\0"		\
++				"fdt_addr=0x86000000\0"		\
+ 				"boot_name=boot.img\0"		\
+ 				"boot_addr=0x8007f800\0"
+ 
