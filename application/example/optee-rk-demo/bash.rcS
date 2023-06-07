@@ -1,0 +1,73 @@
+#!/bin/sh
+
+
+alias roi="m5 fail 3"
+if [ "$SCRIPT_CALLED" != "1" ]; then
+    echo "first script call : loading m5 readfile";
+    #m5 checkpoint ;
+    export SCRIPT_CALLED=1
+    m5 readfile | sh;
+else
+echo "second script call";
+
+#*********************************************
+echo "mounting /dev/vdb on /mnt"
+mount /dev/vdb /mnt -o sync
+#*********************************************
+#preparating victim
+
+
+cd /mnt/
+dont_install_ta=$(m5 env dont_install_ta) #true or false
+disable_victim=$(m5 env disable_victim) #true or false
+disable_attack=$(m5 env disable_attack) #true or false
+victim_th=$(m5 env victim_th) #0x4
+attack_th=$(m5 env attack_th) #0x2 #0x2/0x4/0x8
+attack_args=$(m5 env attack_args) #-null
+victim_args=$(m5 env victim_args) #1024 "test message"
+victim_fs_name=$(m5 env victim_fs_name) #/mnt/main
+echo victim on thread $victim_th > /dev/ttyAMA3
+echo attack on thread $attack_th > /dev/ttyAMA3
+set > /dev/ttyAMA3
+
+
+
+#ATTACK ZONE
+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+if [ "$disable_attack" != true ] ; then
+    #ensure consitent result for the attack
+    echo "launching attack on /dev/ttyAMA2"
+    echo taskset $((1<<$attack_th)) /mnt/attack $attack_args
+    taskset $((1<<$attack_th)) /mnt/attack $attack_args > /dev/ttyAMA2 &
+fi
+
+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+#only victim uses tas
+if [ "$dont_install_ta" != true ] ; then
+    echo 'installing TAs'
+    ls /mnt/ta
+    xtest --install-ta /mnt/ta
+fi
+
+if [ "$disable_victim" != true ] ; then
+    #launching victim
+    echo taskset $((1<<$victim_th)) $victim_fs_name $victim_args
+    taskset $((1<<$victim_th)) $victim_fs_name $victim_args &
+    #roi
+fi
+while true
+do
+	echo "Press [CTRL+C] to stop.."
+	sleep 1
+    if [ "$disable_attack" == true ] ; then
+        if [ "$disable_victim" == true ] ; then
+            m5 exit
+        fi
+        if ! pgrep -x $victim_fs_name > /dev/null ; then
+            m5 exit
+        fi
+    fi
+done
+m5 exit
+fi;

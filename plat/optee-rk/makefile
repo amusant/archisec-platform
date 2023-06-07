@@ -23,7 +23,8 @@ TOOLCHAIN_SET= PATH=$(realpath toolchain/local/bin):$$PATH \
 MAKE_TOOLCHAIN=$(TOOLCHAIN_SET) $(MAKE)
 MAKE_TOOLCHAIN_NO_LIB=PATH=$(realpath toolchain/local/bin):$$PATH $(MAKE)
 CMAKE_TOOLCHAIN=$(TOOLCHAIN_SET) cmake
-export PATH:=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+#export PATH:=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+#export LD_LIBRARY_PATH:=$(realpath toolchain/aarch64/aarch64-none-linux-gnu/lib64):$(LD_LIBRARY_PATH)
 default:all
 #VERSIONS
 BUILDROOT_VERSION=2022.08
@@ -58,7 +59,7 @@ REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_exa
 
 all:|build 
 	make -C build -f rockpi4.mk toolchains
-	make -C build -f rockpi4.mk -j6
+	make -C build -f rockpi4.mk -j1
 flash:
 	make -C build -f rockpi4.mk flash 
 #install repo
