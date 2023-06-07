@@ -13,7 +13,7 @@ $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2/bl2.elf \
   $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl31/bl31.elf \
   $(TFA_DIR)/trusted-firmware-a/build/fvp/debug/bl2u/bl2u.elf $(TFA_DIR)/linux/vmlinux $(TFA_DIR)/u-boot/u-boot
 
-PY_SOURCE_DIR= gdb gdb/gdb_tools gdb/tools gdb/label_lib gdb/vs_lib
+PY_SOURCE_DIR= gdb gdb/gdb_tools gdb/tools gdb/label_lib gdb/vs_lib gdb/common
 #****************************************************************************************************
 export GDB_PORT:=$(GDB_PORT)
 export TEE_ELF:=$(TFA_DIR)/optee_os/out/arm/core/tee.elf

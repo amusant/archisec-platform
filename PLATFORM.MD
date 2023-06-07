@@ -6,9 +6,18 @@ This folder can be placed in any gem5 folder to use its simulator has base for a
 Inside the application folder you can find 3 things :
 * ``example`` : These are examples that woks on gem5 to demonstrate somethings (attack functionality ...). They are supposed to have a readme to explain how they work.
 * ``template`` : These are template project you can use to build your own example. You should copy them directly inside the example folder to build your example, please don't modify them directly.
-* ``lib`` (library) : These are the source codes that allow you to build library(static or dynamic) for the template/example. If the template you are developing needs a consequent amount of codes to works, you should consider making a library that will be shared by all the examples that will be built upon your template.
 
 
+
+# Platform:
+
+In ``plat`` you can find typical package that allow to build a software platform. They are used by the template/example.
+  If the template you are developing needs a consequent amount of codes to works, you should consider making a library that will be shared by all the examples that will be built upon your template.
+## Content
+* ``arm-toolchain``: automatically import and build the needed tool to build ARM binaries.
+* ``optee_tf-a``: a ground up build of OP-TEE for the default implementation in gem5 (using Trusted Firmware A)
+* ``optee-rke``: a build of OP-TEE for the rk3399 more specifically the rock pi 4.
+* ``basic_kernel``: a basic kernel
 # Configs
 The common configs are stored inside the ``common/configs``.
 

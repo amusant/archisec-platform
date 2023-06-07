@@ -1,5 +1,4 @@
 import gdb
-import auto_elf
 from binary_inv import BinIndpBP,BP_STOP,BP_CONTINUE
 import re
 import traceback
@@ -16,7 +15,7 @@ def compute_uuid(session):#session is a struct ts_session
         )
     return uuid
 class TAEntryBreakpoint(BinIndpBP):
-    def __init__(self,args,tee_bin=auto_elf.TEE_ELF):
+    def __init__(self,args,tee_bin):
           super(TAEntryBreakpoint,self).__init__("thread_enter_user_mode",tee_bin)
           self.enabled = True
           self.args=args
@@ -71,7 +70,7 @@ class TAEntryBreakpoint(BinIndpBP):
         
 
 class TAExitBreakpoint(BinIndpBP):
-    def __init__(self,args,tee_bin=auto_elf.TEE_ELF):
+    def __init__(self,args,tee_bin):
           super(TAExitBreakpoint,self).__init__("setup_unwind_user_mode",tee_bin)
           self.enabled = True
           self.args=args

@@ -1,4 +1,3 @@
-import auto_elf
 from binary_inv import BP_STOP, BP_CONTINUE,BinIndpBP
 import gdb
 from tools import *
@@ -12,7 +11,10 @@ def thread():
     return gdb.selected_thread().num-1
 class LinuxOSBP(BinIndpBP):
     def __init__(self,spec):
-        super(LinuxOSBP,self).__init__(spec,auto_elf.OS_ELF)
+        OS_ELF=os.environ["OS_ELF"]
+        if OS_ELF==None:
+            print("Error please define environment variable OS_ELF")
+        super(LinuxOSBP,self).__init__(spec,OS_ELF)
     def stop(self):
         self.changeBin()
         return self.main()  

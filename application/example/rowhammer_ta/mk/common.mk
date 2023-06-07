@@ -6,7 +6,7 @@ GEM5_PATH?=$(realpath $(PWD)/../../../../)
 #****************************************************************
 #OPTEE-TF-A
 #****************************************************************
-TFA_DIR:= $(realpath ../../lib/optee_tf-a/)
+TFA_DIR:= $(realpath ../../plat/optee_tf-a/)
 export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
 TEEC_EXPORT=$(TFA_DIR)//out-br/staging/usr
 TFA_PRODUCTS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_DIR)/semihosting/Image \

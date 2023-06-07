@@ -3,7 +3,8 @@ import gdb
 import sys
 import os
 import tools
-import auto_elf
+
+
 import time
 gdb.execute("set pagination off")
 def M5OUT_DIR():
@@ -12,6 +13,13 @@ def M5OUT_DIR():
 def GET_CONNECT_TIME():
     global  CONNECT_TIME
     return CONNECT_TIME
+
+GDB_SYMBOL_DIRS=os.environ["GDB_SYMBOL_DIRS"]
+def ADD_SYMBOL_DIR():
+    for d in GDB_SYMBOL_DIRS.split():
+        print(f"dir {d}")
+        gdb.execute(f"dir {d}")
+        
 def INIT_GDB_GEM5():
     
     global M5OUT_DIR,GDB_PORT,CONNECT_TIME
@@ -25,7 +33,7 @@ def INIT_GDB_GEM5():
     gdb.execute("set max-value-size unlimited")
     #connect
     gdb.execute(f"target remote localhost:{GDB_PORT}")
-    auto_elf.ADD_SYMBOL_DIR()
+    ADD_SYMBOL_DIR()
     
     gdb.execute("")
     M5OUT_DIR=tools.m5out()

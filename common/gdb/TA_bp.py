@@ -1,6 +1,5 @@
 import ta_bootstrap
 import gdb
-import auto_elf
 import re
 import os
 import traceback,sys
@@ -58,9 +57,12 @@ class TALoadingHander:
             self._executing=val
             self._thread=thread
             self.update_elfinfo()
-            
-    def __init__(self,tee_bin=auto_elf.TEE_ELF):
-        self._tee_bin=tee_bin
+    #Handler init
+    def __init__(self):
+        TEE_ELF=os.environ["TEE_ELF"]
+        if TEE_ELF==None:
+            print("Error please define environment variable TEE_ELF")
+        self._tee_bin=TEE_ELF
         self._ta_status={}
         self._loader=TALoadingHander.TALoader(self)
         self._unloader=TALoadingHander.TAUnloader(self)
@@ -85,7 +87,7 @@ class TAElfInfo(ElfInfo):
     @staticmethod
     def __init_handler():
         if TAElfInfo.HANDLER==None:
-            TAElfInfo.HANDLER=TALoadingHander(auto_elf.TEE_ELF)
+            TAElfInfo.HANDLER=TALoadingHander()
     def __new__(cls,ta_file):
         res=os.path.basename(ta_file).split(".")
         uuid=res[0]

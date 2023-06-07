@@ -1,6 +1,7 @@
 import gdb
-from tools import *
 import gdb_mem
+BP_CONTINUE=False
+BP_STOP=True
 
 class BinIndpBP(gdb.Breakpoint):
     #Binary independent Breakpoint: the breakpoint contains the binary 
