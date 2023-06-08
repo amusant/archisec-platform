@@ -56,6 +56,8 @@ from m5.object.RealView import ParentMem
 #FVP?
 from m5.object.RealView import FVPBasePwrCtrl,GenericMHU
 
+class testPioDevice(fakePioDevice):
+    pass
 class Rk_RealView(RealView):
     _mem_regions = [AddrRange(0, size="256MiB")]
     _num_pci_dev = 0
@@ -63,14 +65,10 @@ class Rk_RealView(RealView):
     def _on_chip_devices(self):
         return []
 
-    def _off_chip_devices(self):
-        return []
 
     def _on_chip_memory(self):
         return []
 
-    def _off_chip_memory(self):
-        return []
 
     _off_chip_ranges = []
 
@@ -112,18 +110,11 @@ class Rk_RealView(RealView):
     def onChipIOClkDomain(self, clkdomain):
         self._attach_clk(self._on_chip_devices(), clkdomain)
 
-    def offChipIOClkDomain(self, clkdomain):
-        self._attach_clk(self._off_chip_devices(), clkdomain)
-
     def attachOnChipIO(self, bus, bridge=None, dma_ports=None, mem_ports=None):
         self._attach_mem(self._on_chip_memory(), bus, mem_ports)
         self._attach_io(self._on_chip_devices(), bus, dma_ports)
         if bridge:
             bridge.ranges = self._off_chip_ranges
-
-    def attachIO(self, bus, dma_ports=None, mem_ports=None):
-        self._attach_mem(self._off_chip_memory(), bus, mem_ports)
-        self._attach_io(self._off_chip_devices(), bus, dma_ports)
 
     def setupBootLoader(self, cur_sys, boot_loader, dtb_addr, load_offset):
         cur_sys.workload.boot_loader = boot_loader
