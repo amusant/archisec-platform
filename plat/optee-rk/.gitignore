@@ -9,7 +9,6 @@ optee_client
 optee_examples
 optee_os
 optee_test
-out
 out-br
 .repo
 repo

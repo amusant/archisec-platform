@@ -21,7 +21,7 @@ from common import ObjectList
 from optee_misc import *
 from optee_cluster import *
 from optee_args import *
-from optee_system import *
+from rk_system import *
 from optee_tools import *
 import optee_gdbmon
 from contextlib import redirect_stderr
