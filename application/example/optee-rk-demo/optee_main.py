@@ -18,22 +18,18 @@ import m5.debug
 import m5.core
 from common.Caches import *
 from common import ObjectList
-from optee_misc import *
-from optee_cluster import *
 from optee_args import *
 from rk_system import *
 from optee_tools import *
 import optee_gdbmon
 from contextlib import redirect_stderr
 
-have_kvm = "ArmV8KvmCPU" in ObjectList.cpu_list.get_names()
-have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
+
+
 root=None
 def run(args):
     global root
     print("M5OUT:",m5.options.outdir)
-    root.system.setM5env("test","1234")
-    cptdir = m5.options.outdir
     while True:   
             event = m5.simulate()
             exit_msg = event.getCause()
@@ -55,10 +51,6 @@ def run(args):
                 msg=exit_msg.split(":",1)[1]
                 if optee_gdbmon.handle_GBD_MONITOR(msg,root,args):
                     sys.exit(event.getCode())
-            elif "CacheFilter" in exit_msg:
-                print(exit_msg)
-                root.system.workload.sendToGdb(exit_msg+"\n")
-                root.system.workload.triggerGDB(0,0,"",0);
             else:
                 print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
                 sys.exit(event.getCode())
@@ -86,46 +78,34 @@ def main():
         args.readfile=m5.options.outdir+"/readfile"
     
     root = Root(full_system=True,sim_quantum=1)
-    if args.dtb_gen:
-        root.system = OpteeSystem(args)
-    if args.mode=="se":
-        root.system = SESystem(args)
-    elif args.mode=="fs":
-        root.system = OpteeSystem(args)
-    else:
-        exit(0)
-    root.full_system=root.system.is_fullsystem()
+    root.system = RkSystem(args)
     root.apply_config(args.param)
 
-    if root.system.is_fullsystem():
-        if args.build_bootpoint:
-            print("BOOT MODE")
-            m5.instantiate()
-            root.system.post_instantiation_init()
-        elif args.from_bootpoint:
-            if os.path.exists("m5out/boot/bootpoint"):
-                m5.instantiate("m5out/boot/bootpoint")
-                root.system.post_instantiation_init()
-            else:
-                print("bootpoint missing")
-                sys.exit(1)
-        elif args.restore is not None:
-            m5.instantiate(args.restore)
-            root.system.post_instantiation_init()
-        else:
-            m5.instantiate()
-            root.system.post_instantiation_init()
-        #INSTANTIATED
-        if args.dtb_gen:
-            # No run, autogenerate DTB and exit
-            root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
-        else:
-            run(args)
-    else:
-        print("SE MODE")
+    if args.build_bootpoint:
+        print("BOOT MODE")
         m5.instantiate()
         root.system.post_instantiation_init()
+    elif args.from_bootpoint:
+        if os.path.exists("m5out/boot/bootpoint"):
+            m5.instantiate("m5out/boot/bootpoint")
+            root.system.post_instantiation_init()
+        else:
+            print("bootpoint missing")
+            sys.exit(1)
+    elif args.restore is not None:
+        m5.instantiate(args.restore)
+        root.system.post_instantiation_init()
+    else:
+        m5.instantiate()
+        root.system.post_instantiation_init()
+    
+    #INSTANTIATED
+    if args.dtb_gen:
+        # No run, autogenerate DTB and exit
+        root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
+    else:
         run(args)
+
 
 if __name__ == "__m5_main__":
     main()

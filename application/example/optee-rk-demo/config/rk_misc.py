@@ -17,9 +17,9 @@ from contextlib import redirect_stderr
 have_kvm = "ArmV8KvmCPU" in ObjectList.cpu_list.get_names()
 have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
 
-class RK3399_A53(ex5_LITTLE):
+class RK3399_A53(ex5_LITTLE.ex5_LITTLE):
     pass
-class RK3399_A72(ex5_big):
+class RK3399_A72(ex5_big.ex5_big):
     pass
 
 

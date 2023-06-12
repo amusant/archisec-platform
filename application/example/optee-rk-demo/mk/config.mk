@@ -4,44 +4,33 @@
 #Configuration
 #*******************************************************
 CPU_COUNT?=4
-CPU_TYPE?=hpi#O3,atomic,hpi,...
+CPU_TYPE?=fast#O3,atomic,hpi,...
 MEM_SIZE?=8GB 
 GEM5_MODE?=opt #debug (if you want to debug gem5)
-SIM_MODE?=fs #se or fs
 #*******************************************************
 M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 
-#******************************************************
-#SYSTEM CALL MODE
-#******************************************************
-SE_WORKLOAD=$(TARGET_HOST_SE)
-SE_ARGS?=--standalone
-SE_ATTACK=$(TARGET_ATTACK)
-SE_ATTACK_ARGS?=0x614c0 0x6840 --no-signal
-SE_LD_ROOT=$(TFA_TARGETROOT)
 #*******************************************************
 #Automatic Variable
 #*******************************************************
 CONFIG_FILE=optee_main.py
 
 
-CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE) --add-l1 --add-l2
-CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8  --mem-size 8GB 
+CONFIG_CPUS_OPTIONS= --cpu $(CPU_TYPE) --add-l1 --add-l2
+CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 
 CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
 						--rowhammer-rand-seed 0 --rowhammer-enable-corruption
-CONFIG_SE_OPTIONS=--se-ld-root $(SE_LD_ROOT) --se-binary $(SE_WORKLOAD) --se-args='$(SE_ARGS)' --se-binary $(SE_ATTACK) --se-args='$(SE_ATTACK_ARGS)'
 CONFIG_SEMIHOSTING_OPTIONS=--semi-enable --semi-path system/semihosting/
-CONFIG_DISK_OPTIONS=--disk-image=$(ROOT_DISK) --secondary-disk=$(TARGET_DISK)
+CONFIG_DISK_OPTIONS=--secondary-disk=$(TARGET_DISK) --root-img=$(ROOT_IMAGE)
 
 #--dram-layout :DRAM row placement file for adjacency computatio (not needed)
 
 CONFIG_ALL_SYSTEM_OPTIONS=$(CONFIG_TRUSTED_MEM_OPTIONS) $(CONFIG_ROWHAMMER_OPTIONS) \
-				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS)\
-				$(CONFIG_SE_OPTIONS) $(CONFIG_DISK_OPTIONS)\
+				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS) $(CONFIG_DISK_OPTIONS)\
 				$(CONFIG_SEMIHOSTING_OPTIONS)
 
-CONFIG_OPTIONS= --fast_mode --readfile=bash.rcS --mode $(SIM_MODE) \
+CONFIG_OPTIONS= --fast_mode --readfile=bash.rcS  \
 				$(CONFIG_ALL_SYSTEM_OPTIONS)
 				
 BOOTPOINT=m5out/boot/bootpoint/m5.cpt
@@ -57,26 +46,28 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
 #PREREQUISITES (FULL SYSTEM)
 #*******************************************************
-system/semihosting/devtree.dtb: $(TFA_PRODUCTS) $(GEM5_CL) #mk/config.mk
+
+DEPS=system/binaries/rk3399_loader_v1.20.119.bin system/semihosting/rockpi4.img
+system/semihosting/rockpi4.img: $(RK_PRODUCTS)
 	$(MKDIR) -p system/semihosting
-	$(GEM5_CL) -v --outdir=m5out/tmp/ $(CONFIG_FILE) $(CONFIG_ALL_SYSTEM_OPTION) --dtb-gen 
-	$(MV) m5out/tmp/system.dtb system/semihosting/devtree.dtb
-system/semihosting/Image: $(TFA_PRODUCTS)
-	$(MKDIR) -p system/semihosting
-	rm -f system/semihosting/Image 
-	ln -s $(TFA_DIR)/semihosting/Image system/semihosting/Image 
+	rm -f $@
+	ln -s $(ROOT_IMAGE) $@
+system/binaries/rk3399_loader_v1.20.119.bin: $(RK_PRODUCTS)
+	$(MKDIR) -p system/binaries/
+	rm -f $@
+	ln -s $(BOOTLOADER) $@
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************
 bootpoint :$(BOOTPOINT) 
-$(BOOTPOINT): system/semihosting/Image |system/semihosting/devtree.dtb 
+$(BOOTPOINT): |$(DEPS)
 	make -f mk/gem5.mk opt CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
 #*******************************************************
 gem5: $(BOOTPOINT) 
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint"
-gem5_boot: 
+gem5_boot: $(DEPS)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS)"
 gem5_w8gdb: $(BOOTPOINT)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint --wait_for_gdb"

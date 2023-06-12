@@ -21,9 +21,9 @@ HPI_WalkCacheI=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 HPI_WalkCacheD=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 
 class RKCpuClass:
-    A72_cpu_voltage=1.15
+    A72_cpu_voltage="1.15V"
     A72_cpu_clock="1.5GHz"
-    A53_cpu_voltage=0.975
+    A53_cpu_voltage="0.975V"
     A53_cpu_clock="1.0GHz"
     A53_cpu_count=4
     A72_cpu_count=2
@@ -35,14 +35,15 @@ class RKCpuClass:
     A53_dcache_type=A53_RK3399_L1D
     A72_l2cache_type=A72_RK3399_L2
     A53_l2cache_type=A53_RK3399_L2
+    @classmethod
+    def memory_mode(cls):
+        return cls.A72_slowCPU_type.memory_mode()
 
 class FastCPUClass(RKCpuClass):
 
     fastCPU_type=AtomicSimpleCPU
     A72_slowCPU_type=AtomicSimpleCPU
     A53_slowCPU_type=AtomicSimpleCPU
-    A72_slowCPU_type=None
-    A53_slowCPU_type=None
     A72_icache_type=None
     A72_dcache_type=None
     A53_icache_type=None

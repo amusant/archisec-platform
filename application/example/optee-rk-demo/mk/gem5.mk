@@ -24,6 +24,7 @@ export PYTHONPATH:=$(PYTHONPATH):$(PWD)/:$(PWD)/configs/:$(DEFAULT_PYTHONPATH):$
 
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
 EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
+export M5_PATH:=$(realpath $(PWD)/system/)
 
 COMMON_DEFINE = 
 CC_DEFINE =			

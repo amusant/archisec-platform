@@ -52,12 +52,17 @@ from m5.objects.RealView import Pl050
 #Display
 from m5.objects.RealView import Pl111,HDLcd
 #MEM tools
-from m5.object.RealView import ParentMem
+from m5.objects.RealView import ParentMem
 #FVP?
-from m5.object.RealView import FVPBasePwrCtrl,GenericMHU
+from m5.objects.RealView import FVPBasePwrCtrl,GenericMHU
 
-class testPioDevice(fakePioDevice):
-    pass
+from m5.objects.TestPioDevice import *
+
+class fakePioDevice(TestPioDevice):
+    def __init__(self, **kwargs):
+        super(fakePioDevice,self).__init__(**kwargs)
+
+        
 class Rk_RealView(RealView):
     _mem_regions = [AddrRange(0, size="256MiB")]
     _num_pci_dev = 0

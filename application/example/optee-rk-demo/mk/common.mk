@@ -4,17 +4,18 @@
 #****************************************************************
 GEM5_PATH?=$(realpath $(PWD)/../../../../)
 #****************************************************************
-#OPTEE-TF-A
+#OPTEE-RK
 #****************************************************************
-TFA_DIR:= $(realpath ../../plat/optee_tf-a/)
-export M5_PATH = $(TFA_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
-TEEC_EXPORT=$(TFA_DIR)//out-br/staging/usr
-TFA_PRODUCTS = $(TFA_DIR)/binaries/fip.bin  $(TFA_DIR)/disks/rootfs.ext2 $(TFA_DIR)/semihosting/Image \
+RK_DIR:= $(realpath ../../../plat/optee-rk/)
+export M5_PATH = $(RL_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
+TEEC_EXPORT=$(RK_DIR)/out-br/staging/usr
+ROOT_IMAGE = $(RK_DIR)/out/rockpi4.img
+BOOTLOADER= $(RK_DIR)/out/rk3399_loader_v1.20.119.bin 
+RK_PRODUCTS =  $(RK_DIR)/linux/vmlinux $(ROOT_IMAGE) $(BOOTLOADER)\
                $(TEEC_EXPORT)/lib/libteec.so 
-TFA_HOSTROOT=$(TFA_DIR)/out-br/host
-TOOLCHAIN_PATH=$(TFA_HOSTROOT)/bin:$(TFA_HOSTROOT)/usr/bin:$(TFA_HOSTROOT)/usr/sbin:$(TFA_DIR)/toolchain/local/bin
-TOOLCHAIN_LIB_PATH=$(TFA_DIR)/toolchain/local/lib:$(TFA_HOSTROOT)/usr/lib:$(TFA_HOSTROOT)/lib
-TFA_TARGETROOT=$(TFA_DIR)/out-br/target/
+RK_HOSTROOT=$(RK_DIR)/out-br/host
+TOOLCHAIN_PATH=$(RK_HOSTROOT)/bin:$(RK_HOSTROOT)/usr/bin:$(RK_HOSTROOT)/usr/sbin
+TOOLCHAIN_LIB_PATH=$(RK_DIR)/toolchain/local/lib:$(RK_HOSTROOT)/usr/lib:$(RK_HOSTROOT)/lib
 #****************************************************************
 #targets
 #****************************************************************
@@ -28,7 +29,6 @@ TARGET_HOST_SE=bin/main_se
 #****************************************************************
 TARGET_DISK=mounted_disk.ext2
 TARGET_DISKS_DIR=mnt
-ROOT_DISK = $(TFA_DIR)/disks/rootfs.ext2
 #****************************************************************
 #Tools
 #****************************************************************
@@ -44,4 +44,4 @@ MKDIR= mkdir
 #Export
 #****************************************************************
 export GEM5_PATH:=$(GEM5_PATH)
-export TFA_DIR:=$(TFA_DIR)
+export RK_DIR:=$(RK_DIR)

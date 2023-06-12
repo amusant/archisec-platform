@@ -16,7 +16,7 @@ class RKPiFirmware(ArmFsWorkload):
 
         self.extras = [binary("rk3399_loader_v1.20.119.bin")]
         self.extras_addrs = [
-            system.realview.intmem0_bootrom.range.start,
+            system.realview.bootrom.range.start,
         ]
 
         # Arm Trusted Firmware will provide a PSCI implementation

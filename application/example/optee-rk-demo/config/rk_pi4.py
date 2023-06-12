@@ -126,18 +126,18 @@ Memory map:
         
     D    0xFF9A_0000-0xFF9B_0000: GPU (64K)
     R    0xFF9B_0000-0xFFA5_0000: Reserved(640K)
-    D    0xFFA5_0000-0xFFA8_0000: Service NoC (192K)
+    D    0xFFA5_0000-0xFFA8_0000: Service NoC1 (192K)
     P    0xFFA8_0000-0xFFA8_4000: DDRC0 (64K)
-    D    0xFFA8_4000-0xFFA8_8000: Service NoC (16K)
+    D    0xFFA8_4000-0xFFA8_8000: Service NoC2 (16K)
     P    0xFFA8_8000-0xFFA8_C000: DDRC1 (16K)
-    D    0xFFA8_C000-0xFFA9_0000: Service NoC (64K)
-    D    0xFFA9_0000-0xFFB0_0000: Service NoC (448K)
+    D    0xFFA8_C000-0xFFA9_0000: Service NoC3 (64K)
+    D    0xFFA9_0000-0xFFB0_0000: Service NoC4 (448K)
         
     D    0xFFB0_0000-0xFFC0_0000: CCI500 (1M) core link
     R    0xFFC0_0000-0xFFFA_0000: Reserved (3712KB)
         
     P    0xFFFA_0000-0xFFFB_0000: EFUSE1 (64K)
-    D    0xFFA5_0000-0xFFA8_0000: SDMAC0 (64K)
+    D    0xFFFB_0000-0xFFFC_0000: SDMAC0 (64K)
     D    0xFFFC_0000-0xFFFD_0000: SDMAC1 (64K)
     M    0xFFFD_0000-0xFFFE_0000: BOOTROM (64K)
     R    0xFFFE_0000-0xFFFF_0000: Reserved (64K)
@@ -154,7 +154,7 @@ if __name__ == "__main__":
     with open("rk_pi4.py") as f:
         for l in f:
             #print(l,end='')
-            m=re.search("(.)[ ]+0x([a-fA-F\d_]+)-0x([a-fA-F\d_]+): (.+) \(\d+.\)",l)
+            m=re.search("(.)[ ]+(0x[a-fA-F\d_]+)-(0x[a-fA-F\d_]+): (.+) \(\d+.\)",l)
             if m:
                 c=m.group(1)
                 st=m.group(2).replace("_","")
@@ -163,10 +163,11 @@ if __name__ == "__main__":
                 if name !="reserved":
                     if c=="M":
                         memories.append(name)
-                        print(f"{name}=SimpleMemory(AddrRange(start=0x{st},end=0x{end}),conf_table_reported=False)")
+                        print(f"{name}=SimpleMemory(range=AddrRange(start={st},end={end}),conf_table_reported=False)")
                     else:
                         devices.append(name)
-                        print(f"{name}=testPioDevice(AddrRange(start=0x{st},end=0x{end}))")
+                        size=int(end,16)-int(st,16)
+                        print(f"{name}=fakePioDevice(pio_addr={st},pio_size={hex(size)})")
     print("mem",memories)
     print("dev",end=' ')
     for d in devices:
@@ -178,19 +179,17 @@ class Rk_pi4_RealView(Rk_RealView):
                     AddrRange(0x00000000, 0xf8000000),
                     AddrRange(0x100000000, size='510GiB')
                     ]
-    
-    pcie=testPioDevice(AddrRange(start=0xF8000000,end=0xFE000000))
-    gmac=testPioDevice(AddrRange(start=0xFE300000,end=0xFE310000))
-    sdmmc=testPioDevice(AddrRange(start=0xFE320000,end=0xFE330000))
-    emmc=testPioDevice(AddrRange(start=0xFE330000,end=0xFE340000))
-    hsic=testPioDevice(AddrRange(start=0xFE340000,end=0xFE370000))
-    hsic_phy=testPioDevice(AddrRange(start=0xFE370000,end=0xFE380000))
-    usb2_0_host0=testPioDevice(AddrRange(start=0xFE380000,end=0xFE3C0000))
-    usb2_0_host1=testPioDevice(AddrRange(start=0xFE3C0000,end=0xFE400000))
-    usb3_0_2_0_otg0=testPioDevice(AddrRange(start=0xFE800000,end=0xFE900000))
-    usb3_0_2_0_otg1=testPioDevice(AddrRange(start=0xFE900000,end=0xFEA00000))
-    dp=testPioDevice(AddrRange(start=0xFEC00000,end=0xFED00000))
-    
+    pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
+    gmac=fakePioDevice(pio_addr=0xFE300000,pio_size=0x10000)
+    sdmmc=fakePioDevice(pio_addr=0xFE320000,pio_size=0x10000)
+    emmc=fakePioDevice(pio_addr=0xFE330000,pio_size=0x10000)
+    hsic=fakePioDevice(pio_addr=0xFE340000,pio_size=0x30000)
+    hsic_phy=fakePioDevice(pio_addr=0xFE370000,pio_size=0x10000)
+    usb2_0_host0=fakePioDevice(pio_addr=0xFE380000,pio_size=0x40000)
+    usb2_0_host1=fakePioDevice(pio_addr=0xFE3C0000,pio_size=0x40000)
+    usb3_0_2_0_otg0=fakePioDevice(pio_addr=0xFE800000,pio_size=0x100000)
+    usb3_0_2_0_otg1=fakePioDevice(pio_addr=0xFE900000,pio_size=0x100000)
+    dp=fakePioDevice(pio_addr=0xFEC00000,pio_size=0x100000)
     gics500=Gicv3(
         dist_addr=0xFEE00000,
         redist_addr=0xFEF00000,
@@ -198,97 +197,98 @@ class Rk_pi4_RealView(Rk_RealView):
         gicv4=False,
         its=NULL,
     )
-    sar_adc=testPioDevice(AddrRange(start=0xFF100000,end=0xFF110000))
-    i2c1=testPioDevice(AddrRange(start=0xFF110000,end=0xFF120000))
-    i2c2=testPioDevice(AddrRange(start=0xFF120000,end=0xFF130000))
-    i2c3=testPioDevice(AddrRange(start=0xFF130000,end=0xFF140000))
-    i2c5=testPioDevice(AddrRange(start=0xFF140000,end=0xFF150000))
-    i2c6=testPioDevice(AddrRange(start=0xFF150000,end=0xFF160000))
-    i2c7=testPioDevice(AddrRange(start=0xFF160000,end=0xFF170000))
-    uart0=testPioDevice(AddrRange(start=0xFF180000,end=0xFF190000))
-    uart1=testPioDevice(AddrRange(start=0xFF190000,end=0xFF1A0000))
-    uart2=testPioDevice(AddrRange(start=0xFF1A0000,end=0xFF1B0000))
-    uart3=testPioDevice(AddrRange(start=0xFF1B0000,end=0xFF1C0000))
-    spi0=testPioDevice(AddrRange(start=0xFF1C0000,end=0xFF1D0000))
-    spi1=testPioDevice(AddrRange(start=0xFF1D0000,end=0xFF1E0000))
-    spi2=testPioDevice(AddrRange(start=0xFF1E0000,end=0xFF1F0000))
-    spi4=testPioDevice(AddrRange(start=0xFF1F0000,end=0xFF200000))
-    spi5=testPioDevice(AddrRange(start=0xFF200000,end=0xFF210000))
-    ts_adc=testPioDevice(AddrRange(start=0xFF260000,end=0xFF270000))
-    pmu=testPioDevice(AddrRange(start=0xFF310000,end=0xFF320000))
-    pmugrf=testPioDevice(AddrRange(start=0xFF320000,end=0xFF330000))
-    pmusgrf=testPioDevice(AddrRange(start=0xFF330000,end=0xFF340000))
-    spi3=testPioDevice(AddrRange(start=0xFF350000,end=0xFF360000))
-    pmutimer0_1=testPioDevice(AddrRange(start=0xFF360000,end=0xFF370000))
-    uart4=testPioDevice(AddrRange(start=0xFF370000,end=0xFF380000))
-    wdt2=testPioDevice(AddrRange(start=0xFF380000,end=0xFF390000))
-    mailbox1=testPioDevice(AddrRange(start=0xFF390000,end=0xFF3A0000))
-    intmem1=SimpleMemory(AddrRange(start=0xFF3B0000,end=0xFF3C0000),conf_table_reported=False)
-    i2c0=testPioDevice(AddrRange(start=0xFF3C0000,end=0xFF3D0000))
-    i2c4=testPioDevice(AddrRange(start=0xFF3D0000,end=0xFF3E0000))
-    i2c8=testPioDevice(AddrRange(start=0xFF3E0000,end=0xFF3F0000))
-    pwm_4ch=testPioDevice(AddrRange(start=0xFF420000,end=0xFF430000))
-    cic=testPioDevice(AddrRange(start=0xFF620000,end=0xFF630000))
-    dfi_monitor=testPioDevice(AddrRange(start=0xFF630000,end=0xFF640000))
-    video_encoder=testPioDevice(AddrRange(start=0xFF650000,end=0xFF660000))
-    video_decoder=testPioDevice(AddrRange(start=0xFF660000,end=0xFF670000))
-    iep=testPioDevice(AddrRange(start=0xFF670000,end=0xFF680000))
-    rga=testPioDevice(AddrRange(start=0xFF680000,end=0xFF690000))
-    efuse=testPioDevice(AddrRange(start=0xFF690000,end=0xFF6A0000))
-    dcf=testPioDevice(AddrRange(start=0xFF6A0000,end=0xFF6B0000))
-    mailbox0=testPioDevice(AddrRange(start=0xFF6B0000,end=0xFF6C0000))
-    dmac0=testPioDevice(AddrRange(start=0xFF6D0000,end=0xFF6E0000))
-    dmac1=testPioDevice(AddrRange(start=0xFF6E0000,end=0xFF6F0000))
-    gpio0=testPioDevice(AddrRange(start=0xFF720000,end=0xFF730000))
-    gpio1=testPioDevice(AddrRange(start=0xFF730000,end=0xFF740000))
-    pmucru=testPioDevice(AddrRange(start=0xFF750000,end=0xFF760000))
-    cru=testPioDevice(AddrRange(start=0xFF760000,end=0xFF770000))
-    grf=testPioDevice(AddrRange(start=0xFF770000,end=0xFF780000))
-    gpio2=testPioDevice(AddrRange(start=0xFF780000,end=0xFF788000))
-    gpio3=testPioDevice(AddrRange(start=0xFF788000,end=0xFF790000))
-    gpio4=testPioDevice(AddrRange(start=0xFF790000,end=0xFF798000))
-    intr_arb0=testPioDevice(AddrRange(start=0xFF798000,end=0xFF79C000))
-    intr_arb1=testPioDevice(AddrRange(start=0xFF79C000,end=0xFF7A0000))
-    tcpd0=testPioDevice(AddrRange(start=0xFF7A0000,end=0xFF7B0000))
-    tcpd1=testPioDevice(AddrRange(start=0xFF7B0000,end=0xFF7C0000))
-    typec_phy0=testPioDevice(AddrRange(start=0xFF7C0000,end=0xFF800000))
-    typec_phy1=testPioDevice(AddrRange(start=0xFF800000,end=0xFF840000))
-    wdt1=testPioDevice(AddrRange(start=0xFF840000,end=0xFF848000))
-    wdt0=testPioDevice(AddrRange(start=0xFF848000,end=0xFF850000))
-    timer0_5_6ch=testPioDevice(AddrRange(start=0xFF850000,end=0xFF858000))
-    timer6_11_6ch=testPioDevice(AddrRange(start=0xFF858000,end=0xFF860000))
-    stimer0_5_6ch=testPioDevice(AddrRange(start=0xFF860000,end=0xFF868000))
-    stimer6_11_6ch=testPioDevice(AddrRange(start=0xFF868000,end=0xFF870000))
-    spdif=testPioDevice(AddrRange(start=0xFF870000,end=0xFF880000))
-    i2s0_8ch=testPioDevice(AddrRange(start=0xFF880000,end=0xFF890000))
-    i2s1_8ch=testPioDevice(AddrRange(start=0xFF890000,end=0xFF8A0000))
-    i2s2_8ch=testPioDevice(AddrRange(start=0xFF8A0000,end=0xFF8B0000))
-    crypto0=testPioDevice(AddrRange(start=0xFF8B0000,end=0xFF8B8000))
-    crypto1=testPioDevice(AddrRange(start=0xFF8B8000,end=0xFF8C0000))
-    intmem0=SimpleMemory(AddrRange(start=0xFF8C0000,end=0xFF8F0000),conf_table_reported=False)
-    vop_lit=testPioDevice(AddrRange(start=0xFF8F0000,end=0xFF900000))
-    vop_big=testPioDevice(AddrRange(start=0xFF900000,end=0xFF910000))
-    isp0=testPioDevice(AddrRange(start=0xFF910000,end=0xFF920000))
-    isp1=testPioDevice(AddrRange(start=0xFF920000,end=0xFF930000))
-    hdcpmmu=testPioDevice(AddrRange(start=0xFF930000,end=0xFF940000))
-    hdmi=testPioDevice(AddrRange(start=0xFF940000,end=0xFF960000))
-    dsi_host0=testPioDevice(AddrRange(start=0xFF960000,end=0xFF968000))
-    dsi_host1=testPioDevice(AddrRange(start=0xFF968000,end=0xFF970000))
-    edp=testPioDevice(AddrRange(start=0xFF970000,end=0xFF978000))
-    hdcp2_2=testPioDevice(AddrRange(start=0xFF988000,end=0xFF990000))
-    gpu=testPioDevice(AddrRange(start=0xFF9A0000,end=0xFF9B0000))
-    service_noc=testPioDevice(AddrRange(start=0xFFA50000,end=0xFFA80000))
-    ddrc0=testPioDevice(AddrRange(start=0xFFA80000,end=0xFFA84000))
-    service_noc=testPioDevice(AddrRange(start=0xFFA84000,end=0xFFA88000))
-    ddrc1=testPioDevice(AddrRange(start=0xFFA88000,end=0xFFA8C000))
-    service_noc=testPioDevice(AddrRange(start=0xFFA8C000,end=0xFFA90000))
-    service_noc=testPioDevice(AddrRange(start=0xFFA90000,end=0xFFB00000))
-    cci500=testPioDevice(AddrRange(start=0xFFB00000,end=0xFFC00000))
-    efuse1=testPioDevice(AddrRange(start=0xFFFA0000,end=0xFFFB0000))
-    sdmac0=testPioDevice(AddrRange(start=0xFFA50000,end=0xFFA80000))
-    sdmac1=testPioDevice(AddrRange(start=0xFFFC0000,end=0xFFFD0000))
-    bootrom=SimpleMemory(AddrRange(start=0xFFFD0000,end=0xFFFE0000),conf_table_reported=False)
-    intmem0_bootrom=SimpleMemory(AddrRange(start=0xFFFF0000,end=0xFFFFFFFF),conf_table_reported=False)
+    sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
+    i2c1=fakePioDevice(pio_addr=0xFF110000,pio_size=0x10000)
+    i2c2=fakePioDevice(pio_addr=0xFF120000,pio_size=0x10000)
+    i2c3=fakePioDevice(pio_addr=0xFF130000,pio_size=0x10000)
+    i2c5=fakePioDevice(pio_addr=0xFF140000,pio_size=0x10000)
+    i2c6=fakePioDevice(pio_addr=0xFF150000,pio_size=0x10000)
+    i2c7=fakePioDevice(pio_addr=0xFF160000,pio_size=0x10000)
+    uart0=fakePioDevice(pio_addr=0xFF180000,pio_size=0x10000)
+    uart1=fakePioDevice(pio_addr=0xFF190000,pio_size=0x10000)
+    uart2=fakePioDevice(pio_addr=0xFF1A0000,pio_size=0x10000)
+    uart3=fakePioDevice(pio_addr=0xFF1B0000,pio_size=0x10000)
+    spi0=fakePioDevice(pio_addr=0xFF1C0000,pio_size=0x10000)
+    spi1=fakePioDevice(pio_addr=0xFF1D0000,pio_size=0x10000)
+    spi2=fakePioDevice(pio_addr=0xFF1E0000,pio_size=0x10000)
+    spi4=fakePioDevice(pio_addr=0xFF1F0000,pio_size=0x10000)
+    spi5=fakePioDevice(pio_addr=0xFF200000,pio_size=0x10000)
+    ts_adc=fakePioDevice(pio_addr=0xFF260000,pio_size=0x10000)
+    pmu=fakePioDevice(pio_addr=0xFF310000,pio_size=0x10000)
+    pmugrf=fakePioDevice(pio_addr=0xFF320000,pio_size=0x10000)
+    pmusgrf=fakePioDevice(pio_addr=0xFF330000,pio_size=0x10000)
+    spi3=fakePioDevice(pio_addr=0xFF350000,pio_size=0x10000)
+    pmutimer0_1=fakePioDevice(pio_addr=0xFF360000,pio_size=0x10000)
+    uart4=fakePioDevice(pio_addr=0xFF370000,pio_size=0x10000)
+    wdt2=fakePioDevice(pio_addr=0xFF380000,pio_size=0x10000)
+    mailbox1=fakePioDevice(pio_addr=0xFF390000,pio_size=0x10000)
+    intmem1=SimpleMemory(range=AddrRange(start=0xFF3B0000,end=0xFF3C0000),conf_table_reported=False)
+    i2c0=fakePioDevice(pio_addr=0xFF3C0000,pio_size=0x10000)
+    i2c4=fakePioDevice(pio_addr=0xFF3D0000,pio_size=0x10000)
+    i2c8=fakePioDevice(pio_addr=0xFF3E0000,pio_size=0x10000)
+    pwm_4ch=fakePioDevice(pio_addr=0xFF420000,pio_size=0x10000)
+    cic=fakePioDevice(pio_addr=0xFF620000,pio_size=0x10000)
+    dfi_monitor=fakePioDevice(pio_addr=0xFF630000,pio_size=0x10000)
+    video_encoder=fakePioDevice(pio_addr=0xFF650000,pio_size=0x10000)
+    video_decoder=fakePioDevice(pio_addr=0xFF660000,pio_size=0x10000)
+    iep=fakePioDevice(pio_addr=0xFF670000,pio_size=0x10000)
+    rga=fakePioDevice(pio_addr=0xFF680000,pio_size=0x10000)
+    efuse=fakePioDevice(pio_addr=0xFF690000,pio_size=0x10000)
+    dcf=fakePioDevice(pio_addr=0xFF6A0000,pio_size=0x10000)
+    mailbox0=fakePioDevice(pio_addr=0xFF6B0000,pio_size=0x10000)
+    dmac0=fakePioDevice(pio_addr=0xFF6D0000,pio_size=0x10000)
+    dmac1=fakePioDevice(pio_addr=0xFF6E0000,pio_size=0x10000)
+    gpio0=fakePioDevice(pio_addr=0xFF720000,pio_size=0x10000)
+    gpio1=fakePioDevice(pio_addr=0xFF730000,pio_size=0x10000)
+    pmucru=fakePioDevice(pio_addr=0xFF750000,pio_size=0x10000)
+    cru=fakePioDevice(pio_addr=0xFF760000,pio_size=0x10000)
+    grf=fakePioDevice(pio_addr=0xFF770000,pio_size=0x10000)
+    gpio2=fakePioDevice(pio_addr=0xFF780000,pio_size=0x8000)
+    gpio3=fakePioDevice(pio_addr=0xFF788000,pio_size=0x8000)
+    gpio4=fakePioDevice(pio_addr=0xFF790000,pio_size=0x8000)
+    intr_arb0=fakePioDevice(pio_addr=0xFF798000,pio_size=0x4000)
+    intr_arb1=fakePioDevice(pio_addr=0xFF79C000,pio_size=0x4000)
+    tcpd0=fakePioDevice(pio_addr=0xFF7A0000,pio_size=0x10000)
+    tcpd1=fakePioDevice(pio_addr=0xFF7B0000,pio_size=0x10000)
+    typec_phy0=fakePioDevice(pio_addr=0xFF7C0000,pio_size=0x40000)
+    typec_phy1=fakePioDevice(pio_addr=0xFF800000,pio_size=0x40000)
+    wdt1=fakePioDevice(pio_addr=0xFF840000,pio_size=0x8000)
+    wdt0=fakePioDevice(pio_addr=0xFF848000,pio_size=0x8000)
+    timer0_5_6ch=fakePioDevice(pio_addr=0xFF850000,pio_size=0x8000)
+    timer6_11_6ch=fakePioDevice(pio_addr=0xFF858000,pio_size=0x8000)
+    stimer0_5_6ch=fakePioDevice(pio_addr=0xFF860000,pio_size=0x8000)
+    stimer6_11_6ch=fakePioDevice(pio_addr=0xFF868000,pio_size=0x8000)
+    spdif=fakePioDevice(pio_addr=0xFF870000,pio_size=0x10000)
+    i2s0_8ch=fakePioDevice(pio_addr=0xFF880000,pio_size=0x10000)
+    i2s1_8ch=fakePioDevice(pio_addr=0xFF890000,pio_size=0x10000)
+    i2s2_8ch=fakePioDevice(pio_addr=0xFF8A0000,pio_size=0x10000)
+    crypto0=fakePioDevice(pio_addr=0xFF8B0000,pio_size=0x8000)
+    crypto1=fakePioDevice(pio_addr=0xFF8B8000,pio_size=0x8000)
+    intmem0=SimpleMemory(range=AddrRange(start=0xFF8C0000,end=0xFF8F0000),conf_table_reported=False)
+    vop_lit=fakePioDevice(pio_addr=0xFF8F0000,pio_size=0x10000)
+    vop_big=fakePioDevice(pio_addr=0xFF900000,pio_size=0x10000)
+    isp0=fakePioDevice(pio_addr=0xFF910000,pio_size=0x10000)
+    isp1=fakePioDevice(pio_addr=0xFF920000,pio_size=0x10000)
+    hdcpmmu=fakePioDevice(pio_addr=0xFF930000,pio_size=0x10000)
+    hdmi=fakePioDevice(pio_addr=0xFF940000,pio_size=0x20000)
+    dsi_host0=fakePioDevice(pio_addr=0xFF960000,pio_size=0x8000)
+    dsi_host1=fakePioDevice(pio_addr=0xFF968000,pio_size=0x8000)
+    edp=fakePioDevice(pio_addr=0xFF970000,pio_size=0x8000)
+    hdcp2_2=fakePioDevice(pio_addr=0xFF988000,pio_size=0x8000)
+    gpu=fakePioDevice(pio_addr=0xFF9A0000,pio_size=0x10000)
+    service_noc1=fakePioDevice(pio_addr=0xFFA50000,pio_size=0x30000)
+    ddrc0=fakePioDevice(pio_addr=0xFFA80000,pio_size=0x4000)
+    service_noc2=fakePioDevice(pio_addr=0xFFA84000,pio_size=0x4000)
+    ddrc1=fakePioDevice(pio_addr=0xFFA88000,pio_size=0x4000)
+    service_noc3=fakePioDevice(pio_addr=0xFFA8C000,pio_size=0x4000)
+    service_noc4=fakePioDevice(pio_addr=0xFFA90000,pio_size=0x70000)
+    cci500=fakePioDevice(pio_addr=0xFFB00000,pio_size=0x100000)
+    efuse1=fakePioDevice(pio_addr=0xFFFA0000,pio_size=0x10000)
+    sdmac0=fakePioDevice(pio_addr=0xFFFB0000,pio_size=0x10000)
+    sdmac1=fakePioDevice(pio_addr=0xFFFC0000,pio_size=0x10000)
+    bootrom=SimpleMemory(range=AddrRange(start=0xFFFD0000,end=0xFFFF0000),conf_table_reported=False)
+    intmem0_bootrom=SimpleMemory(range=AddrRange(start=0xFFFF0000,end=0x100000000),conf_table_reported=False)
+    
 
 
     def setupBootLoader(self, cur_sys, loc, boot_loader=None):
@@ -299,13 +299,13 @@ class Rk_pi4_RealView(Rk_RealView):
 
 
 
-    def _on_chip_devices(self):
+    def _on_chip_memory(self):
         return [
             self.intmem1, self.intmem0, self.bootrom, self.intmem0_bootrom
         ] 
 
-    def _on_chip_memory(self):
-        memories = [self.pcie,
+    def _on_chip_devices(self):
+        devices = [self.pcie,
 self.gmac,
 self.sdmmc,
 self.emmc,
@@ -394,18 +394,18 @@ self.dsi_host1,
 self.edp,
 self.hdcp2_2,
 self.gpu,
-self.service_noc,
+self.service_noc1,
 self.ddrc0,
-self.service_noc,
+self.service_noc2,
 self.ddrc1,
-self.service_noc,
-self.service_noc,
+self.service_noc3,
+self.service_noc4,
 self.cci500,
 self.efuse1,
 self.sdmac0,
 self.sdmac1
         ]
-        return memories
+        return devices
 
     ### Off-chip devices ###
     io_voltage = VoltageDomain(voltage="3.3V")
@@ -416,7 +416,8 @@ self.sdmac1
 
 
     def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+        super(Rk_pi4_RealView,self).__init__()
+        
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
