@@ -63,14 +63,14 @@
         "typeinfo": "cpp"
     },
     "python.autoComplete.extraPaths": [
-        "gdb","gdb/gdb_tools","gdb/tools","config/",
+        "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",
         "gdb/vs_lib",
         "../../../../configs",
         "../../../../configs/example",
         "../../../../src/python/"
     ],
     "python.analysis.extraPaths": [
-        "gdb","gdb/gdb_tools/","gdb/tools","config/",
+        "gdb","gdb/gdb_tools/","gdb/tools","config/","gdb/common",
         "gdb/vs_lib/",
         "../../../../configs",
         "../../../../configs/example",

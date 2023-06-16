@@ -63,7 +63,7 @@ def main():
     
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
-        args.cpu="atomic"
+        args.cpu="fast"
         if not os.path.exists("m5out/boot"):
             os.mkdir("m5out/boot")
         f=open("m5out/boot/readfile","w")
@@ -84,20 +84,18 @@ def main():
     if args.build_bootpoint:
         print("BOOT MODE")
         m5.instantiate()
-        root.system.post_instantiation_init()
     elif args.from_bootpoint:
         if os.path.exists("m5out/boot/bootpoint"):
             m5.instantiate("m5out/boot/bootpoint")
-            root.system.post_instantiation_init()
         else:
             print("bootpoint missing")
             sys.exit(1)
     elif args.restore is not None:
         m5.instantiate(args.restore)
-        root.system.post_instantiation_init()
     else:
         m5.instantiate()
-        root.system.post_instantiation_init()
+        
+    root.system.post_instantiation_init()
     
     #INSTANTIATED
     if args.dtb_gen:

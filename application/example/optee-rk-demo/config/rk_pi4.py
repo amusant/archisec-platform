@@ -177,7 +177,7 @@ from rk_realview import *
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, 0xf8000000),
-                    AddrRange(0x100000000, size='510GiB')
+                    AddrRange(0x200000000, size='510GiB')
                     ]
     pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
     gmac=fakePioDevice(pio_addr=0xFE300000,pio_size=0x10000)
@@ -287,7 +287,7 @@ class Rk_pi4_RealView(Rk_RealView):
     sdmac0=fakePioDevice(pio_addr=0xFFFB0000,pio_size=0x10000)
     sdmac1=fakePioDevice(pio_addr=0xFFFC0000,pio_size=0x10000)
     bootrom=SimpleMemory(range=AddrRange(start=0xFFFD0000,end=0xFFFF0000),conf_table_reported=False)
-    intmem0_bootrom=SimpleMemory(range=AddrRange(start=0xFFFF0000,end=0x100000000),conf_table_reported=False)
+    intmem0_bootrom=SimpleMemory(range=AddrRange(start=0xFFFF0000,end=0x100020000),conf_table_reported=False)
     
 
 
