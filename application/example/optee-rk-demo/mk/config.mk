@@ -47,7 +47,7 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #PREREQUISITES (FULL SYSTEM)
 #*******************************************************
 
-DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img
+DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img system/binaries/FlashData
 system/semihosting/rockpi4.img: |$(RK_PRODUCTS)
 	$(MKDIR) -p system/semihosting
 	rm -f $@
@@ -56,6 +56,10 @@ system/binaries/FlashBoot: |$(RK_PRODUCTS)
 	$(MKDIR) -p system/binaries/
 	rm -f $@
 	ln -s  $(RK_DIR)/out/FlashBoot $@
+system/binaries/FlashData: |$(RK_PRODUCTS)
+	$(MKDIR) -p system/binaries/
+	rm -f $@
+	ln -s  $(RK_DIR)/out/FlashData $@
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************

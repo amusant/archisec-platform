@@ -59,8 +59,31 @@ from m5.objects.RealView import FVPBasePwrCtrl,GenericMHU
 from m5.objects.TestPioDevice import *
 
 class fakePioDevice(TestPioDevice):
-    def __init__(self, **kwargs):
+    class Packet:
+        def __init__(self,addr,data,size,write):
+            self.daddr=addr
+            self.data=data
+            self.size=size
+            self.write=write
+        def isRead(self):
+            return not self.write
+        def isWrite(self):
+            return self.write
+        def __str__(self):
+            return f" {'W'if self.write else 'R'}@:{hex(self.daddr)}, d:{[hex(d) for d in self.data]}, s:{hex(self.size)}"
+    @staticmethod
+    def _defaut_function(dev,p:Packet):
+        print(str(dev),str(p))
+    def __init__(self,function=_defaut_function.__func__, **kwargs):
+        self._function=function
         super(fakePioDevice,self).__init__(**kwargs)
+        
+
+
+    def handlePacket(self,p):
+        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
+        self._function(self,p2)
+        
 
         
 class Rk_RealView(RealView):

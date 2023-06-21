@@ -174,6 +174,7 @@ if __name__ == "__main__":
         print(f"self.{d}",end=',\n')
     exit(0)
 from rk_realview import *
+from rk_device_impl import *
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, 0xf8000000),
@@ -287,10 +288,12 @@ class Rk_pi4_RealView(Rk_RealView):
     sdmac0=fakePioDevice(pio_addr=0xFFFB0000,pio_size=0x10000)
     sdmac1=fakePioDevice(pio_addr=0xFFFC0000,pio_size=0x10000)
     bootrom=SimpleMemory(range=AddrRange(start=0xFFFD0000,end=0xFFFF0000),conf_table_reported=False)
-    intmem0_bootrom=SimpleMemory(range=AddrRange(start=0xFFFF0000,end=0x100020000),conf_table_reported=False)
+    intmem0_bootrom=SimpleMemory(range=AddrRange(start=0xFFFF0000,end=0x100000000),conf_table_reported=False)
     
 
-
+    #Reserved
+    reserved=[fakePioDevice(pio_addr=0xFFC00000,pio_size=0x3A0000)
+    ]
     def setupBootLoader(self, cur_sys, loc, boot_loader=None):
         if boot_loader is None:
             boot_loader = [loc("boot_foundation.arm64")]
@@ -403,7 +406,8 @@ self.service_noc4,
 self.cci500,
 self.efuse1,
 self.sdmac0,
-self.sdmac1
+self.sdmac1,
+self.reserved[0]
         ]
         return devices
 
@@ -417,7 +421,13 @@ self.sdmac1
 
     def __init__(self, **kwargs):
         super(Rk_pi4_RealView,self).__init__()
-        
+        self.uart2._function=uartPacket
+        self.timer0_5_6ch._function=timerPacket
+        self.timer6_11_6ch._function=timerPacket
+        self.reserved[0]._function=packetTriggerGdb
+        self.sdmmc._function=userPacket
+        self.emmc._function=emmcPacket
+        self.grf._function=grfPacket
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
