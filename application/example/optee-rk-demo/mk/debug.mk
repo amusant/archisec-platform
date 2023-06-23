@@ -1,5 +1,15 @@
--include mk/gcc.mk
-GDB 		= $(CROSS_COMPILE)gdb$(SUFFIX)
+-include mk/common.mk
+ARM_TOOLCHAIN=$(realpath ../../../plat/arm-toolchain/)
+
+export PATH:=$(ARM_TOOLCHAIN)/local/bin/:$(PATH)
+
+ifdef LD_LIBRARY_PATH
+export LD_LIBRARY_PATH:=$(ARM_TOOLCHAIN)/local/lib:$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
+else
+export LD_LIBRARY_PATH:=$(ARM_TOOLCHAIN)/local/lib:$(TOOLCHAIN_LIB_PATH)
+endif
+
+GDB 		= aarch64-none-linux-gnu-gdb
 
 #****************************************************************************************************
 #GDB

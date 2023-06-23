@@ -47,15 +47,19 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #PREREQUISITES (FULL SYSTEM)
 #*******************************************************
 
-DEPS=system/binaries/rk3399_loader_v1.20.119.bin system/semihosting/rockpi4.img
-system/semihosting/rockpi4.img: $(RK_PRODUCTS)
+DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img system/binaries/FlashData
+system/semihosting/rockpi4.img: |$(RK_PRODUCTS)
 	$(MKDIR) -p system/semihosting
 	rm -f $@
 	ln -s $(ROOT_IMAGE) $@
-system/binaries/rk3399_loader_v1.20.119.bin: $(RK_PRODUCTS)
+system/binaries/FlashBoot: |$(RK_PRODUCTS)
 	$(MKDIR) -p system/binaries/
 	rm -f $@
-	ln -s $(BOOTLOADER) $@
+	ln -s  $(RK_DIR)/out/FlashBoot $@
+system/binaries/FlashData: |$(RK_PRODUCTS)
+	$(MKDIR) -p system/binaries/
+	rm -f $@
+	ln -s  $(RK_DIR)/out/FlashData $@
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************
@@ -69,6 +73,8 @@ gem5: $(BOOTPOINT)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint"
 gem5_boot: $(DEPS)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS)"
+gem5_bootgdb: $(DEPS)
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb "
 gem5_w8gdb: $(BOOTPOINT)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint --wait_for_gdb"
 gem5_boot_w8gdb: 

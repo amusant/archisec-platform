@@ -58,10 +58,24 @@ class SlowCPUClass(RKCpuClass):
 
     #l3cache_type=RK3399_L3
 
+class DebugCPUClass(RKCpuClass):
+    fastCPU_type=AtomicSimpleCPU
+    A72_slowCPU_type=AtomicSimpleCPU
+    A53_slowCPU_type=AtomicSimpleCPU
+    A72_icache_type=None
+    A72_dcache_type=None
+    A53_icache_type=None
+    A53_dcache_type=None
+    A72_l2cache_type=None
+    A53_l2cache_type=None
+    A53_cpu_count=1
+    A72_cpu_count=0
 
+    #l3cache_type=RK3399_L3
 
 
 cpu_types = {
+    "debug" :DebugCPUClass,
     "fast" : FastCPUClass,
     "slow" : SlowCPUClass
 }
