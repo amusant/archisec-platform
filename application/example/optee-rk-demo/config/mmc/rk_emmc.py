@@ -2,9 +2,11 @@ from m5.defines import buildEnv
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPioDevice import *
+from m5.objects.TestPio import *
+from m5.objects.TestAmba import *
 from rk_realview import fakePioDevice
-class RK_MMC(TestPioDevice):
+class RK_eMMC(TestAmbaDevice):
+    
     _REG_NAMES={
         0x0000:"MMC_SADDR", # System address/ Argument 2 register , default: 0x00000000
         0x0004:"MMC_BLKSIZ", # Block size register , default: 0x0000
@@ -145,7 +147,7 @@ class RK_MMC(TestPioDevice):
         "MMC_CQCRA":0x00000000,
     }
     def __init__(self, **kwargs):
-        super(RK_MMC,self).__init__(**kwargs)
+        super(RK_eMMC,self).__init__(**kwargs)
         self._regs=self._REG_DEFAULT.copy()
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
@@ -171,10 +173,11 @@ class RK_MMC(TestPioDevice):
         elif reg=="MMC_NORINTSTS":
             if p.isRead():
                 p.set_int(self._regs[reg])
-            self._regs["MMC_NORINTSTS"]=0x0
+            #self._regs["MMC_NORINTSTS"]=0x0
         elif reg=="MMC_SWRST":
             if p.isRead():
                 p.set_int(0x0)#everything is ready
+                #p.set_int(0xffff)#failure
             else:
                 pass
         elif reg=="MMC_PRESTS":
@@ -186,20 +189,24 @@ class RK_MMC(TestPioDevice):
                 p.set_int(self._regs[reg]|0x2)
             else:
                 self._regs[reg]=p.to_int()
-        elif reg=="MMC_HOSTCTRL1":
+        elif reg=="MMC_HOSTCTRL1":#8bit
             if p.isRead():
-                #4bit, Hight speced 64-bit ADMA2
-                p.set_int(0b00011110)
+                p.set_int(0b00000000)
             else:
                 pass   
+        elif reg == "MMC_NORINTSTSENA":
+            if p.isWrite() and p.to_int()!=0:
+                self.triggerInt()
+                self._regs["MMC_NORINTSTS"]=0x8
+                #self.triggerGdb()
         else:
             if p.isRead():
                 p.set_int(self._regs[reg])
             else:
                 self._regs[reg]=p.to_int()
             
-            self.triggerGdb()
-        self.sendToGdb(f"{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
+            #self.triggerGdb()
+        self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         self.sendToGdb(f"{reg}={self._regs[reg]:x}\n")
         return True
     

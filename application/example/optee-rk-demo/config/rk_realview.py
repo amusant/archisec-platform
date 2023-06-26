@@ -56,7 +56,7 @@ from m5.objects.RealView import ParentMem
 #FVP?
 from m5.objects.RealView import FVPBasePwrCtrl,GenericMHU
 
-from m5.objects.TestPioDevice import *
+from m5.objects.TestPio import *
 
 class fakePioDevice(TestPioDevice):
     class Packet:
@@ -129,6 +129,11 @@ class Rk_RealView(RealView):
                 device.dma = bus.cpu_side_ports
             else:
                 dma_ports.append(device.dma)
+        if hasattr(device, "ma"):
+            if dma_ports is None:
+                device.ma = bus.cpu_side_ports
+            else:
+                dma_ports.append(device.ma)
 
     def _attach_io(self, devices, *args, **kwargs):
         for d in devices:

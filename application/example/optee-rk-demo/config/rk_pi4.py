@@ -175,7 +175,8 @@ if __name__ == "__main__":
     exit(0)
 from rk_realview import *
 from rk_device_impl import *
-from mmc.rk_mmc import RK_MMC
+from mmc.rk_emmc import RK_eMMC
+from mmc.rk_sdmmc import RK_sdMMC
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, 0xf8000000),
@@ -183,8 +184,8 @@ class Rk_pi4_RealView(Rk_RealView):
                     ]
     pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
     gmac=fakePioDevice(pio_addr=0xFE300000,pio_size=0x10000)
-    sdmmc=RK_MMC(pio_addr=0xFE320000,pio_size=0x10000)
-    emmc=RK_MMC(pio_addr=0xFE330000,pio_size=0x10000)
+    sdmmc=RK_sdMMC(pio_addr=0xFE320000,pio_size=0x10000,interrupt=ArmSPI(num=97),amba_id=0x0)
+    emmc=RK_eMMC(pio_addr=0xFE330000,pio_size=0x10000,interrupt=ArmSPI(num=43),amba_id=0x0)
     hsic=fakePioDevice(pio_addr=0xFE340000,pio_size=0x30000)
     hsic_phy=fakePioDevice(pio_addr=0xFE370000,pio_size=0x10000)
     usb2_0_host0=fakePioDevice(pio_addr=0xFE380000,pio_size=0x40000)
@@ -194,10 +195,10 @@ class Rk_pi4_RealView(Rk_RealView):
     dp=fakePioDevice(pio_addr=0xFEC00000,pio_size=0x100000)
     gics500=Gicv3(
         dist_addr=0xFEE00000,
-        redist_addr=0xFEF00000,
+        redist_addr=0xFEE10000,
         maint_int=ArmPPI(num=25),
         gicv4=False,
-        its=NULL,
+        its=Gicv3Its(pio_addr=0xFEE30000),
     )
     sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
     i2c1=fakePioDevice(pio_addr=0xFF110000,pio_size=0x10000)
@@ -320,7 +321,7 @@ self.usb2_0_host1,
 self.usb3_0_2_0_otg0,
 self.usb3_0_2_0_otg1,
 self.dp,
-self.gics500,
+self.gics500,self.gics500.its,
 self.sar_adc,
 self.i2c1,
 self.i2c2,
