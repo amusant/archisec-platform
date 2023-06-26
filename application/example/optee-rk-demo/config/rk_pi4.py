@@ -175,6 +175,7 @@ if __name__ == "__main__":
     exit(0)
 from rk_realview import *
 from rk_device_impl import *
+from mmc.rk_mmc import RK_MMC
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, 0xf8000000),
@@ -182,8 +183,8 @@ class Rk_pi4_RealView(Rk_RealView):
                     ]
     pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
     gmac=fakePioDevice(pio_addr=0xFE300000,pio_size=0x10000)
-    sdmmc=fakePioDevice(pio_addr=0xFE320000,pio_size=0x10000)
-    emmc=fakePioDevice(pio_addr=0xFE330000,pio_size=0x10000)
+    sdmmc=RK_MMC(pio_addr=0xFE320000,pio_size=0x10000)
+    emmc=RK_MMC(pio_addr=0xFE330000,pio_size=0x10000)
     hsic=fakePioDevice(pio_addr=0xFE340000,pio_size=0x30000)
     hsic_phy=fakePioDevice(pio_addr=0xFE370000,pio_size=0x10000)
     usb2_0_host0=fakePioDevice(pio_addr=0xFE380000,pio_size=0x40000)

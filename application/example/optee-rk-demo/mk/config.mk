@@ -48,15 +48,15 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
 
 DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img system/binaries/FlashData
-system/semihosting/rockpi4.img: |$(RK_PRODUCTS)
+system/semihosting/rockpi4.img: 
 	$(MKDIR) -p system/semihosting
 	rm -f $@
 	ln -s $(ROOT_IMAGE) $@
-system/binaries/FlashBoot: |$(RK_PRODUCTS)
+system/binaries/FlashBoot: 
 	$(MKDIR) -p system/binaries/
 	rm -f $@
 	ln -s  $(RK_DIR)/out/FlashBoot $@
-system/binaries/FlashData: |$(RK_PRODUCTS)
+system/binaries/FlashData: 
 	$(MKDIR) -p system/binaries/
 	rm -f $@
 	ln -s  $(RK_DIR)/out/FlashData $@

@@ -69,6 +69,20 @@ class fakePioDevice(TestPioDevice):
             return not self.write
         def isWrite(self):
             return self.write
+        def RorW(self):
+            return 'W'if self.write else 'R'
+        def to_int(self):
+            """return int"""
+            out=0
+            for j in range(self.size):
+                out+=self.data[j]*1<<(j*8)
+            return out
+        def set_int(self,i):
+            """set data to int"""
+            m_i=i&((1<<(self.size*8))-1)
+            by=m_i.to_bytes(self.size,"little")
+            for j in range(self.size):
+                self.data[j]=by[j]
         def __str__(self):
             return f" {'W'if self.write else 'R'}@:{hex(self.daddr)}, d:{[hex(d) for d in self.data]}, s:{hex(self.size)}"
     @staticmethod
