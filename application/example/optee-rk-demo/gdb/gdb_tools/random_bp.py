@@ -65,15 +65,13 @@ class StepBpHandler:
         def stop_handler(event):
             try:
                 if hasattr(event,"stop_signal"):
-                    print(type(event),event,event.stop_signal)
                     if event.stop_signal == "SIGHUP": #HUP
                         if not self.hup_handler():
                             gdb.post_event(Executor("c"))
                         else:
                             print("SIGHUP:stopped")
-                else:
-                    print(type(event),event)
             except BaseException as e:
+                print(type(event),event,event.stop_signal)
                 print(e)
                 traceback.print_exc(file=sys.stdout)
         print("registering StepBpHandler")

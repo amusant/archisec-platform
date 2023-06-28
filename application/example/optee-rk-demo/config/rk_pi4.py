@@ -426,9 +426,7 @@ self.reserved[0]
         self.uart2._function=uartPacket
         self.timer0_5_6ch._function=timerPacket
         self.timer6_11_6ch._function=timerPacket
-        self.reserved[0]._function=packetTriggerGdb
-        self.sdmmc._function=userPacket
-        self.emmc._function=emmcPacket
+        #self.reserved[0]._function=packetTriggerGdb
         self.grf._function=grfPacket
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage

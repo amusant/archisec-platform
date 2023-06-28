@@ -1,6 +1,8 @@
 from m5.defines import buildEnv
 from m5.params import *
 from m5.proxy import *
+import m5
+import os
 from m5.util.fdthelper import *
 from m5.objects.TestPio import *
 from m5.objects.TestAmba import *
@@ -70,7 +72,7 @@ class RK_sdMMC(TestAmbaDevice):
         "SDMMC_RESP3": 0x00000000,
         "SDMMC_MINTSTS": 0x00000000,
         "SDMMC_RINTSTS": 0x00000000,
-        "SDMMC_STATUS": 0x00000406,
+        "SDMMC_STATUS": 0x00000506,#adding card present
         "SDMMC_FIFOTH": 0x00000000,
         "SDMMC_CDETECT": 0x00000000,
         "SDMMC_WRTPRT": 0x00000000,
@@ -94,10 +96,25 @@ class RK_sdMMC(TestAmbaDevice):
         "SDMMC_EMMC_DDR_REG": 0x00000000,
         "SDMMC_FIFO_BASE": 0x00000000,
     }
-    
     def __init__(self, **kwargs):
         super(RK_sdMMC,self).__init__(**kwargs)
         self._regs=self._REG_DEFAULT.copy()
+        self._file=None
+    def writeToFile(self, string):
+        if self._file==None:
+            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        self._file.write(string)
+        self._file.flush()
+    def resetFifo(self):
+        #fifo is not empty
+        self._regs["SDMMC_STATUS"]=self._regs["SDMMC_STATUS"]|0x4
+        #fifo is full
+        self._regs["SDMMC_STATUS"]=self._regs["SDMMC_STATUS"]&~0x8
+    def fillFifo(self):
+        #fifo is not empty
+        self._regs["SDMMC_STATUS"]=self._regs["SDMMC_STATUS"]&~0x4
+        #fifo is full
+        self._regs["SDMMC_STATUS"]=self._regs["SDMMC_STATUS"]|0x8
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)
@@ -115,9 +132,14 @@ class RK_sdMMC(TestAmbaDevice):
             print("error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
+        if reg=="SDMMC_STATUS":
+            self.triggerGdb()
+
         if reg=="SDMMC_CTRL":
             if p.isRead():
                 p.set_int(0x0)
+            if p.isWrite():
+               self.resetFifo()
         elif reg=="SDMMC_BMOD":
             if p.isRead():
                 p.set_int(self._regs[reg]&0xffffffff)
@@ -131,25 +153,75 @@ class RK_sdMMC(TestAmbaDevice):
                     self._regs[reg]=self._regs[reg]&~0x80000000
             else:
                 p.set_int(self._regs[reg])
+        elif reg =="SDMMC_RINTSTS":
+            if p.isRead():
+                p.set_int(self._regs[reg])
+                #self._regs[reg]=0x00004006
+                #self._regs[reg]=0x00000
+            else:
+                self._regs[reg]=self._regs[reg]&~(p.to_int()&~0xf)
         else:
             if p.isRead():
                 p.set_int(self._regs[reg])
             else:
                 self._regs[reg]=p.to_int()
             
-            self.triggerGdb()
         self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         self.sendToGdb(f"{reg}={self._regs[reg]:x}\n")
+        self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
+        self.writeToFile(f"{reg}={self._regs[reg]:x}\n")
         return True
     
     def HandleCmd(self):
         raw_cmd=self._regs["SDMMC_CMD"]&0xffffffff
         arg=self._regs["SDMMC_CMDARG"]
         cmd=raw_cmd&0x03f
-        cmd_type=(raw_cmd>>(7))&0x3
-        self._regs["SDMMC_RESP0"]=0x0
+        cmd_type=""
+        if raw_cmd&0x800:
+            cmd_type+="t-"
+        if raw_cmd&0x1000:
+            cmd_type+="auto-"
+        if raw_cmd&0x400:
+            cmd_type+="W"
+        else:
+            cmd_type+="R"
+        self._regs["SDMMC_RESP0"]=0x1
         self._regs["SDMMC_RESP1"]=0x0
         self._regs["SDMMC_RESP2"]=0x0
         self._regs["SDMMC_RESP3"]=0x0
+        self._regs["SDMMC_RINTSTS"]=0x00004006
+        if cmd==2:
+            self._regs["SDMMC_RESP0"]=0xdeadbeef
+            self._regs["SDMMC_RESP1"]=0xdeadbeef
+            self._regs["SDMMC_RESP2"]=0xdeadbeef
+            self._regs["SDMMC_RESP3"]=0xdeadbeef
+        elif cmd==3:
+            self._regs["SDMMC_RESP0"]=0xdeadbeef
+        elif cmd==5:
+            self._regs["SDMMC_RESP0"]= 0x88ffff00
+        elif cmd==55:
+            self._regs["SDMMC_CMD"]
+            self._regs["SDMMC_RESP0"]=0xdeadbeef#why does this work ?
+        elif cmd==41:
+            self._regs["SDMMC_RESP0"]=0xc0ff8080
+        elif cmd==51:
+            self._regs["SDMMC_RINTSTS"]=0xa288
+            base=self._regs["SDMMC_FIFO_BASE"]
+            blk_count=self._regs["SDMMC_BYTCNT"]
+            blk_size=self._regs["SDMMC_BLKSIZ"]
+            self.maWrite(base,blk_count*blk_size*[0xea])
+            self.fillFifo()
+            self._regs["SDMMC_CMD"]=self._regs["SDMMC_CMD"]|(1<<14)
+        
+        elif cmd==12:
+            self._regs["SDMMC_RINTSTS"]=0x00400f
+            self._regs["SDMMC_RESP0"]= 0x88ffff00
+        else:
+            pass
+        
+        self.triggerGdb()
         resp=self._regs["SDMMC_RESP0"]
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",resp)
+        msg=f"{str(self)}: 0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):{arg:x}->{resp:x}\n"
+        self.sendToGdb(msg)
+        self.writeToFile(msg)
