@@ -1,4 +1,5 @@
 from m5.defines import buildEnv
+import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
@@ -149,12 +150,18 @@ class RK_eMMC(TestAmbaDevice):
     def __init__(self, **kwargs):
         super(RK_eMMC,self).__init__(**kwargs)
         self._regs=self._REG_DEFAULT.copy()
+        self._file=None
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)
     def triggerGdb(self): 
         root=self._parent._parent._parent
         root.system.workload.triggerGDB(7,0,"",0)
+    def writeToFile(self, string):
+        if self._file==None:
+            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        self._file.write(string)
+        self._file.flush()
     def handlePacket(self,p):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
@@ -182,7 +189,8 @@ class RK_eMMC(TestAmbaDevice):
                 pass
         elif reg=="MMC_PRESTS":
             if p.isRead():
-                p.set_int(0x000b0000)
+                self.triggerGdb()
+                p.set_int(0xfffffffe)
         elif reg=="MMC_CLKCTRL":
             if p.isRead():
                 #clock is stable
@@ -208,6 +216,7 @@ class RK_eMMC(TestAmbaDevice):
             #self.triggerGdb()
         self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         self.sendToGdb(f"{reg}={self._regs[reg]:x}\n")
+        self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         return True
     
     def HandleCmd(self):
@@ -215,7 +224,9 @@ class RK_eMMC(TestAmbaDevice):
         arg=self._regs["MMC_ARG"]
         cmd=raw_cmd&0x03f
         cmd_type=(raw_cmd>>(7))&0x3
-        self._regs["MMC_RESP0"]=0x0
+        self._regs["MMC_RESP0"]=0x01
+        self._regs["MMC_NORINTSTS"]=0x000060f3
+        return
         #
         if cmd_type==0:
             if cmd==0:

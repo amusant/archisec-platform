@@ -130,3 +130,13 @@ class pythonInterpreter(gdb.Command):
 
 
 pythonInterpreter()
+
+class GhidraCmd(gdb.Command):
+    """ disable Attack """
+    def __init__ (self):
+        super (GhidraCmd, self).__init__ ("ghidra",gdb.COMMAND_USER)
+
+    def invoke (self, arg, from_tty):
+        gdb.execute(f"new-ui mi2 /dev/pts/{arg}")
+
+GhidraCmd()
