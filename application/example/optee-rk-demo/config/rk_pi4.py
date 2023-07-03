@@ -198,7 +198,7 @@ class Rk_pi4_RealView(Rk_RealView):
         redist_addr=0xFEE10000,
         maint_int=ArmPPI(num=25),
         gicv4=False,
-        its=Gicv3Its(pio_addr=0xFEE30000),
+        its=Gicv3Its(pio_addr=0xFFC00000),
     )
     sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
     i2c1=fakePioDevice(pio_addr=0xFF110000,pio_size=0x10000)
@@ -294,7 +294,7 @@ class Rk_pi4_RealView(Rk_RealView):
     
 
     #Reserved
-    reserved=[fakePioDevice(pio_addr=0xFFC00000,pio_size=0x3A0000)
+    reserved=[fakePioDevice(pio_addr=0xFFF00000,pio_size=0x0A0000)
     ]
     def setupBootLoader(self, cur_sys, loc, boot_loader=None):
         if boot_loader is None:

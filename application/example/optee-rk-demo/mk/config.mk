@@ -47,19 +47,15 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #PREREQUISITES (FULL SYSTEM)
 #*******************************************************
 
-DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img system/binaries/FlashData
-system/semihosting/rockpi4.img: 
-	$(MKDIR) -p system/semihosting
-	rm -f $@
-	ln -s $(ROOT_IMAGE) $@
-system/binaries/FlashBoot: 
+DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img system/binaries/FlashData \
+ system/binaries/rk3399_usbplug_v1.1 system/binaries/rk3399_ddr_800MHz_v 
+
+system/binaries/%: |$(RK_DIR)/out/$(notdir $@)
 	$(MKDIR) -p system/binaries/
 	rm -f $@
-	ln -s  $(RK_DIR)/out/FlashBoot $@
-system/binaries/FlashData: 
-	$(MKDIR) -p system/binaries/
-	rm -f $@
-	ln -s  $(RK_DIR)/out/FlashData $@
+	ln -s  $(RK_DIR)/out/$(notdir $@) $@
+
+
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************

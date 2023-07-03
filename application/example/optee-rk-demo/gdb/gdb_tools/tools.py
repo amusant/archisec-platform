@@ -6,6 +6,8 @@ class Executor:
 
     def __call__(self):
         gdb.execute(self.__cmd)
+    def post(self):
+        gdb.post_event(self)
         
 def tick():
     return int(gdb.execute("monitor tick",to_string=True))

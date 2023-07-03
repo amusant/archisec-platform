@@ -68,8 +68,8 @@ class DebugCPUClass(RKCpuClass):
     A53_dcache_type=None
     A72_l2cache_type=None
     A53_l2cache_type=None
-    A53_cpu_count=1
-    A72_cpu_count=0
+    A53_cpu_count=0
+    A72_cpu_count=1
 
     #l3cache_type=RK3399_L3
 

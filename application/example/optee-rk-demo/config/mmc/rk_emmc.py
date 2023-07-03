@@ -173,7 +173,13 @@ class RK_eMMC(TestAmbaDevice):
             print("error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
-        if reg=="MMC_CMD":
+        if reg=="MMC_CAP":
+            if p.isRead():
+                p.set_int(0x0)
+        elif reg=="MMC_VERSION":
+            if p.isRead():
+                p.set_int(0x0)
+        elif reg=="MMC_CMD":
             if p.isWrite():
                 self._regs["MMC_CMD"]=p.to_int()
                 self.HandleCmd()
@@ -189,8 +195,10 @@ class RK_eMMC(TestAmbaDevice):
                 pass
         elif reg=="MMC_PRESTS":
             if p.isRead():
-                self.triggerGdb()
-                p.set_int(0xfffffffe)
+                #self.triggerGdb()
+                
+                p.set_int(0x000b0000)
+                p.set_int(0x000b0000)
         elif reg=="MMC_CLKCTRL":
             if p.isRead():
                 #clock is stable
@@ -224,15 +232,16 @@ class RK_eMMC(TestAmbaDevice):
         arg=self._regs["MMC_ARG"]
         cmd=raw_cmd&0x03f
         cmd_type=(raw_cmd>>(7))&0x3
-        self._regs["MMC_RESP0"]=0x01
+        self._regs["MMC_RESP0"]=0x05
         self._regs["MMC_NORINTSTS"]=0x000060f3
-        return
-        #
         if cmd_type==0:
             if cmd==0:
-               self._regs["MMC_RESP0"]=0x1
+               self._regs["MMC_RESP0"]=0x5
             elif cmd==2:#ALL_SEND_CID
                 self._regs["MMC_RESP0"]=0xdeadbeef
+                self._regs["MMC_RESP0"]=0x0
+                self._regs["MMC_NORINTSTS"]=0x08000
+                
             elif cmd==9:
                 self._regs["MMC_RESP0"]=0x1
             elif cmd==26:#PROGRAM_CSD
@@ -246,7 +255,7 @@ class RK_eMMC(TestAmbaDevice):
         
         resp=self._regs["MMC_RESP0"]
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",resp)
-        self._regs["MMC_NORINTSTS"]=0x000060f3
+       
     
     def ReadRespUnaligned(self,p):
         resp0=self._regs["MMC_RESP0"]
