@@ -265,6 +265,7 @@ class RK_sdMMC(TestAmbaDevice):
                 self.regSet("SDMMC_MINTSTS",0x80f&p.to_int())
                 if 0x80f&p.to_int()!=0:
                     self.triggerInt()
+                self.triggerInt()
             self.handleRegister(reg,p)
         elif reg=="SDMMC_FIFO_BASE":
             #self.triggerGdb()
@@ -315,7 +316,7 @@ class RK_sdMMC(TestAmbaDevice):
             self.idleR1()
             if not(hasattr(self,"_old_rca")):
                 self._old_rca=0
-            self._regs["SDMMC_RESP0"]=0x0000+(self._old_rca<<16)
+            self._regs["SDMMC_RESP0"]=0x0003+(self._old_rca<<16)
             self._old_rca+=1
             self.commanDone()
         elif cmd==5:
@@ -341,6 +342,8 @@ class RK_sdMMC(TestAmbaDevice):
             self.illegalCmdR1()
             #self._regs["SDMMC_RESP0"]=0x000001AA
             self.commanDone()
+        elif cmd==9:#/sys/block/device/mmcblk1/csd
+            
         elif cmd==7:#r1B
             self.idleR1b()
             self.commanDone()
@@ -349,12 +352,12 @@ class RK_sdMMC(TestAmbaDevice):
             self.idleR1()
             self.commanDone()
         elif cmd==55:
-            self._acmd==True
+            self._acmd=True
             self._regs["SDMMC_CMD"]
-            self._regs["SDMMC_RESP0"]=0xdeadbeef#why does this work ?
+            self._regs["SDMMC_RESP0"]=0x7F#why does this work ?
             self.commanDone()
         elif cmd==41:
-            self._regs["SDMMC_RESP0"]=0xc0ff8080
+            self._regs["SDMMC_RESP0"]= 0xc0ff8000 
             #self._regs["SDMMC_RESP0"]=int(input("input RESP0:"),16)
             self.commanDone()
         elif cmd==51:
@@ -374,7 +377,8 @@ class RK_sdMMC(TestAmbaDevice):
             self.illegalCmdR1()
             self.commanDone()
             pass
-        
+        if cmd!=55:
+            self._acmd=False
         self.triggerGdb()
         resp=self._regs["SDMMC_RESP0"]
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",hex(resp))
