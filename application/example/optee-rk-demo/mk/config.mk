@@ -54,6 +54,10 @@ system/binaries/%: |$(RK_DIR)/out/$(notdir $@)
 	$(MKDIR) -p system/binaries/
 	rm -f $@
 	ln -s  $(RK_DIR)/out/$(notdir $@) $@
+system/semihosting/%: |$(RK_DIR)/out/$(notdir $@)
+	$(MKDIR) -p system/semihosting/
+	rm -f $@
+	ln -s  $(RK_DIR)/out/$(notdir $@) $@
 
 
 #***********************************************

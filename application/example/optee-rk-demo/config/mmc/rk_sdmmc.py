@@ -1,6 +1,7 @@
 from m5.defines import buildEnv
 from m5.params import *
 from m5.proxy import *
+import _m5
 import m5
 import os
 from m5.util.fdthelper import *
@@ -189,6 +190,11 @@ class RK_sdMMC(TestAmbaDevice):
         self._acmd=False
         self._fifo=[0]*(256*32)
         self._fifo_offset=0
+        self._img="system/semihosting/rockpi4.img"
+    def readBlock(self,k,blklen):
+        with open(self._img, 'rb') as f:
+            f.seek(k)
+            return f.read(blklen)
     def writeToFile(self, string):
         if self._file==None:
             self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
@@ -232,18 +238,21 @@ class RK_sdMMC(TestAmbaDevice):
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="SDMMC_STATUS":
-            self.triggerGdb()
-
-        if reg=="SDMMC_CTRL":
+            #self.triggerGdb()
+            self.handleRegister(reg,p)
+        elif reg=="SDMMC_CTRL":
             if p.isRead():
                 p.set_int(0x0)
             if p.isWrite():
-               self.resetFifo()
+               if p.to_int()&0x2:
+                self.resetFifo()
         elif reg=="SDMMC_BMOD":
             if p.isRead():
                 p.set_int(self._regs[reg]&0xfffffffe)
             else:
                 self._regs[reg]=p.to_int()
+                if p.to_int()&0x80:
+                    self.launchIDMAC()
         elif reg=="SDMMC_CMD":
             if p.isWrite():
                 self._regs[reg]=p.to_int()
@@ -270,6 +279,9 @@ class RK_sdMMC(TestAmbaDevice):
         elif reg=="SDMMC_FIFO_BASE":
             #self.triggerGdb()
             self.handleFifoReq(p)
+        elif reg=="SDMMC_DBADDR":
+            self.handleRegister(reg,p)
+            
         else:
             
             self.handleRegister(reg,p)
@@ -278,6 +290,7 @@ class RK_sdMMC(TestAmbaDevice):
         self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         self.writeToFile(f"{reg}={self._regs[reg]:x}\n")
         return True
+    #R1
     def illegalCmdR1(self):
         self._regs["SDMMC_RESP0"]=0x5
     def idleR1(self):
@@ -338,25 +351,39 @@ class RK_sdMMC(TestAmbaDevice):
                 self.regSetBit("SDMMC_RINTSTS",3)#data transfer Over
                 self.commanDone()
                 self.triggerInt()
+        elif cmd==7:#r1B
+            self.idleR1b()
+            self.commanDone()
         elif cmd==8:
             self.illegalCmdR1()
             #self._regs["SDMMC_RESP0"]=0x000001AA
             self.commanDone()
-        elif cmd==9:#/sys/block/device/mmcblk1/csd
-            
-        elif cmd==7:#r1B
-            self.idleR1b()
+        elif cmd==9:#SEND_CSD:/sys/block/device/mmcblk1/csd
+            self._regs["SDMMC_RESP3"]=0x400e0032
+            self._regs["SDMMC_RESP2"]=0x53590000
+            self._regs["SDMMC_RESP1"]=0xe8f37f80 
+            self._regs["SDMMC_RESP0"]=0x0a4040df
+        elif cmd==12:
+            self.regSet("SDMMC_RINTSTS",0xc)
+            self._regs["SDMMC_RESP0"]= 0x1
             self.commanDone()
-        elif cmd==16:
+        elif cmd==16:#blockLen
             self._card_block_len=arg
             self.idleR1()
             self.commanDone()
+        elif cmd==18:#READ_MULTIPLE_BLOCK
+            self.idleR1()
+            self.pushFifo(self.readBlock(arg,self._card_block_len))
+            #self.regSetBit("SDMMC_RINTSTS",3)#Data transfer over
+            #self.regSetBit("SDMMC_RINTSTS",2)
+            self.commanDone()
+            self._regs["SDMMC_RINTSTS"]=0xc
         elif cmd==55:
             self._acmd=True
             self._regs["SDMMC_CMD"]
             self._regs["SDMMC_RESP0"]=0x7F#why does this work ?
             self.commanDone()
-        elif cmd==41:
+        elif cmd==41:#send OCR
             self._regs["SDMMC_RESP0"]= 0xc0ff8000 
             #self._regs["SDMMC_RESP0"]=int(input("input RESP0:"),16)
             self.commanDone()
@@ -369,19 +396,30 @@ class RK_sdMMC(TestAmbaDevice):
             self.pushFifo(fifo)
             self.regReset("SDMMC_CMD",0x4200)
             self.commanDone()
-        elif cmd==12:
-            self.regSet("SDMMC_RINTSTS",0xc)
-            self._regs["SDMMC_RESP0"]= 0x1
-            self.commanDone()
+        
         else:
             self.illegalCmdR1()
             self.commanDone()
             pass
         if cmd!=55:
             self._acmd=False
-        self.triggerGdb()
+        
+        #self.triggerGdb()
         resp=self._regs["SDMMC_RESP0"]
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",hex(resp))
         msg=f"{str(self)}: 0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):{arg:x}->{resp:x}\n"
         self.sendToGdb(msg)
         self.writeToFile(msg)
+    def launchIDMAC(self):
+        addr=self._regs["SDMMC_DBADDR"]
+        skip_length=(self._regs["SDMMC_BMOD"]&0x7c >> 2)
+        DES0=_m5.DataVec(4)
+        DES1=_m5.DataVec(4)
+        DES2=_m5.DataVec(4)
+        DES3=_m5.DataVec(4)
+        self.maRead(addr,DES0)
+        self.maRead(addr+4,DES1)
+        self.maRead(addr+8,DES2)
+        self.maRead(addr+12,DES3)
+        print(str(self),"IDMAC",addr,DES0,DES1,DES2,DES3)
+        self.triggerGdb()

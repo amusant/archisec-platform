@@ -1,7 +1,7 @@
 
 -include mk/config.mk
 -include mk/debug.mk
-
+-include mk/rkpi4.mk
 
 .MAIN:disk
 .PHONY:$(TARGET_DISK)
