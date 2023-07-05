@@ -8,6 +8,40 @@ from m5.util.fdthelper import *
 from m5.objects.TestPio import *
 from m5.objects.TestAmba import *
 from rk_realview import fakePioDevice
+
+class IDMAC_desc:
+    def __init__(self,addr,dev) -> None:
+        self.addr=addr
+        self.dev=dev
+        DES0=self.DES(0)
+        DES1=self.DES(1)
+        DES2=self.DES(2)
+        DES3=self.DES(3)
+
+        self.firstDesc=(DES0[0]&0x8)>0
+        self.lastDesc=(DES0[0]&0x4)>0
+        self.chain=(DES0[1]&0x1)>0
+        self.buffer2Size=((DES1[3]&0x3)<<11)+((DES1[2]&0xff)<<3)+((DES1[1]&0xe0)>>5)
+        self.buffer1Size=((DES1[1]&0x1f)<<8)+(DES1[0]&0xff)
+        self.buffer1Addr=(DES2[0]<<24)+(DES2[1]<<16)+(DES2[2]<<8)+(DES2[0])
+        if self.chain:
+            self.buffer2Addr=(DES3[0]<<24)+(DES3[1]<<16)+(DES3[2]<<8)+(DES3[0])
+        else:
+            self.next=(DES3[0]<<24)+(DES3[1]<<16)+(DES3[2]<<8)+(DES3[0])
+
+    def DES(self,i):
+        DES=_m5.DataVec(4)
+        self.dev.maRead(self.addr+i*4,DES)
+        return DES
+    def setOwn(self):
+        DES0=self.DES(0)
+        DES0[3]=0x80|DES0[3]
+        self.dev.maWrite(self.addr,DES0)
+    def resetOwn(self):
+        DES0=self.DES(0)
+        DES0[3]=0x7f&DES0[3]
+        self.dev.maWrite(self.addr,DES0)
+    
 class RK_sdMMC(TestAmbaDevice):
     
     _REG_NAMES={
