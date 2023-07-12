@@ -43,8 +43,8 @@ void PpPrime_invalid(PpPrime_t* vicC);
 void PpPrime_dbg(PpPrime_t* vicC,PpCacheDescr_t* cache);
 
 inline PpPrime_t* PpPrime_probe(PpPrime_t* vicC){
-    register PpBool_t reverse=PP_FALSE;
-    register PpBool_t backward=PP_FALSE;
+    PpBool_t reverse=PP_FALSE;
+    PpBool_t backward=PP_FALSE;
     PpPrime_t* it=vicC;
     //accesing head to allow getting prop
     time_access(&it->startT,&it->startT,&it->endT);

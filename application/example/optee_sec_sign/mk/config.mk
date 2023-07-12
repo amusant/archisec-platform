@@ -25,7 +25,7 @@ SE_LD_ROOT=$(TFA_TARGETROOT)
 CONFIG_FILE=optee_main.py
 
 
-CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE) --add-l1 --add-l2
+CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE) --add-l2
 CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8  --mem-size 8GB 
 CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
@@ -59,7 +59,7 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
 system/semihosting/devtree.dtb: $(TFA_PRODUCTS) $(GEM5_CL) #mk/config.mk
 	$(MKDIR) -p system/semihosting
-	$(GEM5_CL) -v --outdir=m5out/tmp/ $(CONFIG_FILE) $(CONFIG_ALL_SYSTEM_OPTION) --dtb-gen 
+	$(GEM5_CL) -v --outdir=m5out/tmp/ $(CONFIG_FILE) $(CONFIG_ALL_SYSTEM_OPTIONS) --dtb-gen 
 	$(MV) m5out/tmp/system.dtb system/semihosting/devtree.dtb
 system/semihosting/Image: $(TFA_PRODUCTS)
 	$(MKDIR) -p system/semihosting

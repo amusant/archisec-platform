@@ -139,6 +139,16 @@ Launching gem5 in FS mode using the TA victim that uses OP-TEE crypto-services:
 And then using victim-scan:
 
      make gdb-source SOURCE=victim_scan_v2.py GDB_PORT=7000  
+    
+### TA_linux
+
+Launching gem5 in FS mode using the TA victim that doesn't uses OP-TEE crypto-services:
+
+    make gem5_w8gdb SIM_MODE=fs GEM5_MODE=opt  M5OUT_DIR=m5out_ll/scan-ta-linux
+
+And then using victim-scan:
+
+     make gdb-source SOURCE=victim_scan_v2.py GDB_PORT=7000  
 
 # Contact
 > Quentin Forcioli : <quentin.forcioli@telecom-paris.fr>

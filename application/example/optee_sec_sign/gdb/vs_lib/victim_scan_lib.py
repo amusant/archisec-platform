@@ -71,10 +71,11 @@ class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
             self.KEPbp=kep_bp
             self.KEPfun=fun
             self.label_frame=gdb.selected_frame()
-            for i in range(1,len(frame)):
+            for i in range(1,frame):
                 self.label_frame=self.label_frame.older()
             self.abnormal=False
             super(KEPScopeExitBreakpoint,self).__init__(self.label_frame)
+            print("finish scope")
         def stop (self):
             try:
                 return self.KEPfun()
@@ -84,6 +85,11 @@ class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
         def out_of_scope (self):
             self.abnormal=True
             return self.KEPfun()
+        def __del__(self):
+            pass
+            #self.enabled=False
+            #self.delete()
+            
 class KEP_BaseBp:
     """This class doesn't create any Breakpoint when inited 
     but provide basic tools to handle breakpoint based on KEPs
@@ -129,7 +135,7 @@ class KEP_BaseBp:
         return self.STEP_BP_CLASS(
                 step,-1,
                 self,stop_fun)
-    def init_scope_exit_bp(self,stop_fun,frame=0):
+    def new_scope_exit_bp(self,stop_fun,frame=0):
         return self.SCOPE_BP_CLASS(frame,self.elfi,
                 self,stop_fun)
     def name(self):
@@ -179,7 +185,7 @@ class KEP_BaseBp:
             self.bp.__del__()
             del self.bp
     def delay_create(self):
-        if self.kep.isDelayed() or self.kep.isRestricted():
+        if self.kep.isDelayed() or self.kep.isRestricted() or self.kep.isScoped():
             delay=self.getDelay()
             if hasattr(self,"delay_bp"):
                 if self.delay_bp.isEnabled():
@@ -190,6 +196,12 @@ class KEP_BaseBp:
                     self.delay_bp.enabled=True
             else:
                 self.delay_bp=self.new_step_bp(delay,self.delay_stop)
+    def scope_create(self):
+        if self.kep.isScoped():
+            if hasattr(self,"scope_bp"):
+                self.scope_bp.delete()
+            self.scope_bp=self.new_scope_exit_bp(self.scope_stop,0)
+            
     #user function
     def info_print(self):
         info=self.kep.info
@@ -207,6 +219,11 @@ class KEP_BaseBp:
     def delay_stop(self):
         self.changeBin()
         print("DELAY STOP", self.kep)
+        return BP_CONTINUE
+        pass
+    def scope_stop(self):
+        self.changeBin()
+        print("SCOPE EXIT STOP", self.kep)
         return BP_CONTINUE
         pass
     def global_start(self):
@@ -288,6 +305,7 @@ class AttackHandler:
         if self.attack_thread!=None:
             pmc=monitor("PMCCNTR:0,"+str(self.attack_thread),to_string=True)
             return pmc
+        
     def create_bps(self):
         if type(self.elfi)==TAElfInfo:
             self.start_bp=AttackHandler.AttackTAStartBP(self)

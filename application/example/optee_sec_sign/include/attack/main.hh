@@ -12,8 +12,10 @@ struct QuietCacheAccess{
     }
 };
 
-static const int ARRAY_SIZE=800000;//800000;
+static const int RES_SIZE=800000;//800000;//800000;
 //extern std::array<QuietCacheAccess<PpSynResult_t>,ARRAY_SIZE> array;//700000
+
+#define ABNORMAL 30000
 
 //notifies the victim has entered the critical part
 extern volatile bool USR_READY;

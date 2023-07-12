@@ -64,14 +64,14 @@
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/",
-        "gdb/vs_lib",
+        "gdb/vs_lib","gdb/common",
         "../../../../configs",
         "../../../../configs/example",
         "../../../../src/python/"
     ],
     "python.analysis.extraPaths": [
         "gdb","gdb/gdb_tools/","gdb/tools","config/",
-        "gdb/vs_lib/",
+        "gdb/vs_lib/","gdb/common",
         "../../../../configs",
         "../../../../configs/example",
         "../../../../src/python/"
