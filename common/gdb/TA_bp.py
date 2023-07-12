@@ -12,7 +12,7 @@ class TALoadingHander:
     class TALoader(ta_bootstrap.TAEntryBreakpoint):
         def __init__(self,handler):
             self.handler=handler
-            super(TALoadingHander.TALoader,self).__init__(handler._tee_bin)
+            super(TALoadingHander.TALoader,self).__init__(None,handler._tee_bin)
         def main(self,args):
             #gdb.execute("monitor debug_flag:Exec:on")
             self.handler.ta_entry(self._uuid,self._entry_func)
@@ -20,7 +20,7 @@ class TALoadingHander:
     class TAUnloader(ta_bootstrap.TAExitBreakpoint):
         def __init__(self,handler):
             self.handler=handler
-            super(TALoadingHander.TAUnloader,self).__init__(handler._tee_bin)
+            super(TALoadingHander.TAUnloader,self).__init__(None,handler._tee_bin)
         def main(self,args):
             #gdb.execute("monitor debug_flag:Exec:off")
             self.handler.ta_exit(self._uuid)
@@ -38,7 +38,9 @@ class TALoadingHander:
             self.elfinfo=None
         def offset(self):
             entry_ta=0
-            with open(self.filename.replace(".ta",".map"),"r") as f:
+            file= (self.filename.replace(".ta",".map") if ".ta" in self.filename 
+                   else self.filename.replace(".elf",".map") )
+            with open(file,"r") as f:
                 for l in f.readlines():
                     m=re.match(".+ (0x[a-f\d]+) +__ta_entry",l)
                     if m:
@@ -105,8 +107,9 @@ class TAElfInfo(ElfInfo):
         return ta_status.elfinfo
     def __init__(self,ta_file):
         if not hasattr(self,"_skip_init"):
+            path=os.path.abspath(ta_file)
             #self._ta_status is defined at this point
-            file=ta_file.split(".")[0]+".elf"
+            file=path.split(".")[0]+".elf"
             super(TAElfInfo,self).__init__(file,0,False)
             self._ta_status.filename=self.ta_file()
     def __del__(self):

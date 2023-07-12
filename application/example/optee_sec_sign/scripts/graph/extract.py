@@ -34,7 +34,7 @@ def extract():
 
 def do_from(folder):
     outfile=folder+"/output.log"
-    gdbfile=folder+"/attack_gdb.log"
+    gdbfile=folder+"/output.res"
     return do(outfile,gdbfile,folder)
 
 def do(outfile,gdbfile,res_folder):

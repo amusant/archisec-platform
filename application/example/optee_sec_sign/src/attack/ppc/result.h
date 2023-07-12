@@ -34,7 +34,7 @@ void PpResult_dbg(PpResult_t* res,PpCacheDescr_t* cache);
 
 //Inline tool
 inline void PpResult_victim_account(PpResult_t* res,PpPrime_t* vicC,PpTime_t abnormal){
-    register size_t delta=vicC->endT-vicC->startT;
+    size_t delta=vicC->endT-vicC->startT;
         if(delta<abnormal){
             res->sum+=delta;
             res->count+=1;
@@ -50,9 +50,9 @@ inline void PpResult_prepare(PpResult_t* res,size_t victim_addr){
 
     
 inline PpPrime_t* PpResult_probe_and_extract(PpResult_t* curr,PpPrime_t* vicC,PpTime_t abnormal){
-    register PpBool_t reverse=PP_FALSE;
-    register PpBool_t backward=PP_FALSE;
-    register PpPrime_t* it=vicC;
+    PpBool_t reverse=PP_FALSE;
+    PpBool_t backward=PP_FALSE;
+    PpPrime_t* it=vicC;
     //accesing head to allow getting prop
     time_access(&it->startT,&it->startT,&it->endT);
     //it is now in cache

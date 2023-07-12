@@ -67,7 +67,8 @@ REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_exa
  optee_client rkdeveloptool u-boot trusted-firmware-a
 
 all:|$(REPOS)
-	make -C build -f rockpi4.mk -j1
+	make -C build -f rockpi4.mk toolchains
+	make -C build -f rockpi4.mk -j1 DEBUG=1
 flash:
 	make -C build -f rockpi4.mk flash 
 #install repo

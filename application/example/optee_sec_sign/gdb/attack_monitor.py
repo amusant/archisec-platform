@@ -37,13 +37,23 @@ class MyAttackHandler(AttackHandler):
         frame= gdb.selected_frame()
         print("attack thread:",self.attack_thread)
         self.start_bp.enabled=False
+        #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
+        goSlow()
         return BP_CONTINUE
+    def disable_all_victim_bp(self):
+        for p in self.victimSetupBp.firstBP.kep_bp_list:
+            p.remove()
     def end_stop(self):
         PRINT("ATTACK FINISHED")
-        self.firstBP.disable_all()
+        self.disable_all_victim_bp()
         self.end_bp.enabled=False
         goFast()
         return BP_CONTINUE
+    def goToFinish(self):
+        self.elfi.activate()
+        gdb.execute(f"t {self.attack_thread+1}")
+        decoded=gdb.decode_line("attack_core_end")
+        gdb.execute(f"set $pc={decoded[1][0].pc}")
     
 class KEP_VictimScanBp(KEP_BaseBp):
     def __init__ (self,kep:KEP,elfi,handler:MyAttackHandler,output_file:str):
@@ -118,38 +128,50 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.changeBin()
         for p in self.kep_bp_list:
             p.remove()
-        decoded=gdb.decode_line("attack_core_end")
-        gdb.execute(f"set $pc={decoded[1][0].pc}")
+        self.setupBp.attack_handler.goToFinish()
         return BP_CONTINUE
    
 
 
-class DynamicExtractBP(BinIndpBP):
-    def __init__(self,file,elf):
+class DynamicExtractBP(LinuxBreakpoint):
+    def __init__(self,file,elfi):
         self.file=file
-        self._pos="_Z19PpTask_probe_victimP8PpTask_SP10PpVictim_S"
-        super(DynamicExtractBP,self).__init__(
-            self._pos,elf,pc_offset=4)
-    def generate_out_str(self):
-        gdb.selected_frame().older().select()
-        ty=gdb.lookup_type ("PpSynResult_S").pointer()
-        array=gdb.parse_and_eval("array._M_elems");
-        i=int(gdb.parse_and_eval("$x27")-30)
+        self.res_it=None
+        self._pos="PpResult_probe_and_extract"
+        super(DynamicExtractBP,self).__init__(self._pos,elfi,True)
+        
+    def generate_out_str(self,res_it,i):
         out=""
         if i>=0:
-            v=array[i]["set_alloc"].address.reinterpret_cast(ty).dereference()
+            v=res_it.dereference()
             v.fetch_lazy()
             if v["victim_addr"]==0:
                 print("error")
-            out=f'[{i}]{int(v["victim_addr"]):x}:[{str(v["start"])},{str(v["end"])}]>m={str(v["max"])},av={str(v["average"])},sec={str(v["sec_max"])};'
-        gdb.selected_frame().newer().select()
+            addr=int(v["victim_addr"])
+            s=int(v["sum"])
+            start=int(v["start"])
+            end=int(v["end"])
+            max=int(v["max"])
+            count=int(v["count"])
+            av=str(s//count)
+            #[4]6066c40:[2222445,2224775]>m=93,av=87;
+            out=f'[{i}]{addr:x}:[{start},{end}]>m={max},av={av};'
         return out;
+    def process(self):
+        if self.res_it!=None:
+            out=self.generate_out_str(self.res_it, self.i)
+            #print(out,end='\n')
+            with open(self.file,"a") as f:
+                f.write(out+"\n")
+        gdb.selected_frame().older().select()
+        self.res_it=gdb.parse_and_eval("res_it")
+        self.i=gdb.parse_and_eval("i")
+        gdb.selected_frame().newer().select()
     def stop(self):
         self.changeBin()
-        out=self.generate_out_str()
-        print(out,end='\n')
-        with open(self.file,"a") as f:
-            f.write(out+"\n")
+        
+        self.process()
+        
         return BP_CONTINUE
     
 
@@ -160,6 +182,11 @@ class SetupBreakpoint (BinIndpBP):
         self.ini=IniFile("gdb.ini")
         self.label_csv=self.ini["general"]["label"]
         self._m5env=self.ini["m5env"]
+        with open("report.txt","r") as f:
+            for l in f.readlines():
+                m=re.search("top_victims=(.+)",l)
+                if m:
+                    self.attack_args=" ".join(re.sub("\'|\[|\]| ","",str(m.group(1))).split(','))
         super(SetupBreakpoint,self).__init__(spec,"")
         if is_systemcall():
             self.stop()
@@ -204,7 +231,8 @@ class SetupBreakpoint (BinIndpBP):
         self.endBP.kep_bp_list=self.kep_bp_list
         self.firstBP.create()
         self.endBP.create()
-       
+        self._m5env["disable_attack"]="false"
+        self._m5env["attack_args"]=self.attack_args
         self.apply_env()
         monitor("flush")
         goFast()

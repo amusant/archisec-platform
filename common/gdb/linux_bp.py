@@ -37,12 +37,15 @@ class LinuxHandler:
     class ResumeBP(LinuxOSBP):
         def __init__(self,handler):
             self.handler=handler
-            super(LinuxHandler.ResumeBP,self).__init__("*(do_notify_resume+28)")
+            super(LinuxHandler.ResumeBP,self).__init__("*(do_notify_resume+280)")
         def main(self):
             try:
                 #monitor("flush")#TO FIX (ON NE DOIT PAS FLUSH ICI)
+                #p ((struct task_struct*)$x20)->pid
                 task=gdb.parse_and_eval("(struct task_struct*)$x20")
-                self.handler.resume(int(task.dereference()["pid"]),thread())
+                pid=int(task.dereference()["pid"])
+                self.handler.resume(pid,thread())
+                print("resume:",pid,thread())
                 return BP_CONTINUE
             except:
                 traceback.print_exc(file=sys.stdout)

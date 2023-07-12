@@ -68,6 +68,9 @@ class KEP_VictimScanBp(KEP_BaseBp):
     def pre_dump(self):
         print("pre_dumping cache :",self.name())
         self._dump_blocks=gdb_mem.dump_cache()
+    def dump_none(self):
+        blocks=gdb_mem.dump_cache()
+        scan.add_cache_block_dump("None",blocks)
     def delay_stop(self):
         self.changeBin()
         if self.kep.isRestricted():
@@ -76,10 +79,21 @@ class KEP_VictimScanBp(KEP_BaseBp):
         elif self.kep.isDelayed():
             self.dump()
             cache_flush()
+        elif self.kep.isScoped():
+            self.dump()
+            cache_flush()
+            print("scope created")
+            self.scope_create()
         return BP_CONTINUE
         pass
-
-
+    def scope_stop(self):
+        self.changeBin()
+        if self.kep.isScoped():
+            self.dump()
+            cache_flush()
+            return BP_CONTINUE
+        else:
+            return BP_STOP
     def bp_stop(self):
         self.changeBin()
         tic=self.getTick()
@@ -101,7 +115,10 @@ class KEP_VictimScanBp(KEP_BaseBp):
             self.delay_create()
         elif self.kep.isDelayed():
             self.delay_create()
-        
+        elif self.kep.isScoped():
+            self.dump_none()
+            cache_flush()
+            self.delay_create()
         scan.print_top_score(3)
         if self.getLength()>0:
             self.last_tick=tic
@@ -217,20 +234,21 @@ class SetupBreakpoint (gdb.Breakpoint):
             input(f"<{self.label_csv}> missing. press enter")
             
         self.point_list=gen_label_list(self.label_csv)
-        if is_fullsystem():
-            vtype=self.ini["general"]["VICTIM_TYPE"]
-            if vtype=="elf":
-                self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
-            elif vtype=="ta":
-                self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_ELF"])
-            elif vtype=="linux":
-                self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_ELF"],self.ini["m5env"]["victim_fs_name"])
-            else:
-                print("error")
-        else:
-            print("System Call mode")
-            self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
         try:
+            if is_fullsystem():
+                vtype=self.ini["general"]["VICTIM_TYPE"]
+                if vtype=="elf":
+                    self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
+                elif vtype=="ta":
+                    self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_ELF"])
+                elif vtype=="linux":
+                    self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_ELF"],self.ini["m5env"]["victim_fs_name"])
+                else:
+                    print("error")
+            else:
+                print("System Call mode")
+                self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
+        
             self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi)
             self.firstBP=KEP_VictimScanBp.isolateStartBp(self.kep_bp_list)
             self.endBP=KEP_VictimScanBp.isolateEndBp(self.kep_bp_list)
@@ -345,4 +363,3 @@ INI.save("gdb.ini")
 #monitor("fast")
 
 setupBp=SetupBreakpoint("*0xffff800010001c04",INI)
-

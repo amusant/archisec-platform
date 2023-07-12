@@ -56,8 +56,10 @@ class KEP:
             
         Returns:
             self.isDefault() or self.isPonctual() or self.isDelayed() or self.isRestricted()
+            or self.isScoped()
         """
-        return self.isDefault() or self.isPonctual() or self.isDelayed() or self.isRestricted()
+        return (self.isDefault() or self.isPonctual() or self.isDelayed()
+             or self.isRestricted()  or self.isScoped())
     def isDefault(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
@@ -93,7 +95,7 @@ class KEP:
         """
         return delay if defined for current BreakPoint
         """
-        if self.isRestricted() or self.isDelayed():
+        if self.isRestricted() or self.isDelayed() or self.isScoped():
             return int(self.parameters)
         else:
             return 0

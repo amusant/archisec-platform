@@ -130,3 +130,30 @@ class pythonInterpreter(gdb.Command):
 
 
 pythonInterpreter()
+
+class GhidraCmd(gdb.Command):
+    """ disable Attack """
+    def __init__ (self):
+        super (GhidraCmd, self).__init__ ("ghidra",gdb.COMMAND_USER)
+
+    def invoke (self, arg, from_tty):
+        gdb.execute(f"new-ui mi2 /dev/pts/{arg}")
+class StepUntilBreak(gdb.Command):
+    """ disable Attack """
+    def __init__ (self):
+        super (StepUntilBreak, self).__init__ ("StepUntilBreak",gdb.COMMAND_USER)
+
+    def invoke (self, arg, from_tty):
+        def stop_handler(event):
+            try:
+                if hasattr(event,"stop_signal"):
+                    print(event.stop_signal,"@",gdb.parse_and_eval("$pc"))
+                Executor("si").post()
+            except BaseException as e:
+                print(type(event),event,event.stop_signal)
+                print(e)
+                traceback.print_exc(file=sys.stdout)
+        gdb.events.stop.connect(stop_handler)
+        Executor("si").post()
+StepUntilBreak()
+GhidraCmd()
