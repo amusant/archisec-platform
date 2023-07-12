@@ -179,7 +179,7 @@ from mmc.rk_emmc import RK_eMMC
 from mmc.rk_sdmmc import RK_sdMMC
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
-                    AddrRange(0x00000000, 0xf8000000),
+                    AddrRange(0x00000000, size=0xf8000000),
                     AddrRange(0x200000000, size='510GiB')
                     ]
     pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
@@ -195,7 +195,7 @@ class Rk_pi4_RealView(Rk_RealView):
     dp=fakePioDevice(pio_addr=0xFEC00000,pio_size=0x100000)
     gics500=Gicv3(
         dist_addr=0xFEE00000,
-        redist_addr=0xFEE10000,
+        redist_addr=0xFEF00000,
         maint_int=ArmPPI(num=25),
         gicv4=False,
         its=Gicv3Its(pio_addr=0xFFC00000),
@@ -296,6 +296,16 @@ class Rk_pi4_RealView(Rk_RealView):
     #Reserved
     reserved=[fakePioDevice(pio_addr=0xFFF00000,pio_size=0x0A0000)
     ]
+    sys_counter = SystemCounter()
+    generic_timer = GenericTimer(
+        int_el3_phys=ArmPPI(num=29, int_type="IRQ_TYPE_LEVEL_LOW"),
+        int_el1_phys=ArmPPI(num=30, int_type="IRQ_TYPE_LEVEL_LOW"),
+        int_el1_virt=ArmPPI(num=27, int_type="IRQ_TYPE_LEVEL_LOW"),
+        int_el2_ns_phys=ArmPPI(num=26, int_type="IRQ_TYPE_LEVEL_LOW"),
+        int_el2_ns_virt=ArmPPI(num=28, int_type="IRQ_TYPE_LEVEL_LOW"),
+        int_el2_s_phys=ArmPPI(num=20, int_type="IRQ_TYPE_LEVEL_LOW"),
+        int_el2_s_virt=ArmPPI(num=19, int_type="IRQ_TYPE_LEVEL_LOW"),
+    )
     def setupBootLoader(self, cur_sys, loc, boot_loader=None):
         if boot_loader is None:
             boot_loader = [loc("boot_foundation.arm64")]
@@ -305,8 +315,9 @@ class Rk_pi4_RealView(Rk_RealView):
 
 
     def _on_chip_memory(self):
-        return [
-            self.intmem1, self.intmem0, self.bootrom, self.intmem0_bootrom
+        return [self.bootrom,self.intmem0_bootrom,
+            self.intmem1, 
+            self.intmem0,  
         ] 
 
     def _on_chip_devices(self):
@@ -430,6 +441,10 @@ self.reserved[0]
         self.grf._function=grfPacket
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
+        self.efuse1._function=efusePacket
+        self.cru._function=cruPacket
+        self.cic._function=cicPacket
+        self.pmu._function=pmuPacket
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
         #self.watchdog.clk_domain = self.clock32KHz
 
