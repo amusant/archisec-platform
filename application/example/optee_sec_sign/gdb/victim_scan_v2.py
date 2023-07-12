@@ -116,7 +116,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         elif self.kep.isDelayed():
             self.delay_create()
         elif self.kep.isScoped():
-            #self.dump_none()
+            self.dump_none()
             cache_flush()
             self.delay_create()
         scan.print_top_score(3)
