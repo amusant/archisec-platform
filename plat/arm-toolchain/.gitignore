@@ -5,3 +5,4 @@ stamps/
 Python-*/
 gcc-*/
 *.xz
+parted/

@@ -61,6 +61,17 @@ gcc-%: |local stamps
 	make $(notdir $@).tar.xz
 	tar -xf $(notdir $@).tar.xz --skip-old-files
 	rm -rf $(notdir $@).tar.xz
+
+stamps/parted: |local stamps parted
+	
+	cd parted && ./bootstrap && ./configure
+
+
+
+parted:
+	git clone https://git.savannah.gnu.org/git/parted.git
+
+
 local:
 	mkdir -p local
 stamps:

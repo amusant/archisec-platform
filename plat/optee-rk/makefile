@@ -17,21 +17,30 @@ EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
 
 JOB_COUNT= 10
 
-TOOLCHAIN_SET= PATH=$(realpath toolchain/local/bin):$$PATH \
-	LD_LIBRARY_PATH=$(realpath toolchain/local/aarch64-none-linux-gnu/lib64/)/:$(realpath toolchain/local/arm-none-linux-gnueabihf/lib/):$$LD_LIBRARY_PATH
-#TOOLCHAIN_SET= PATH=$(realpath toolchain/bin):$$PATH 
-MAKE_TOOLCHAIN=$(TOOLCHAIN_SET) $(MAKE)
-MAKE_TOOLCHAIN_NO_LIB=PATH=$(realpath toolchain/local/bin):$$PATH $(MAKE)
-CMAKE_TOOLCHAIN=$(TOOLCHAIN_SET) cmake
-#export PATH:=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-#export LD_LIBRARY_PATH:=$(realpath toolchain/aarch64/aarch64-none-linux-gnu/lib64):$(LD_LIBRARY_PATH)
+
+ARM_TOOLCHAIN=$(realpath ../arm-toolchain/local)
+TOOLCHAIN_LIB_PATH=$(ARM_TOOLCHAIN)/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/libc/usr/lib64
 default:all
+
+export AARCH32_PATH = $(ARM_TOOLCHAIN)
+export AARCH32_CROSS_COMPILE= $(AARCH32_PATH)/bin/arm-none-linux-gnueabihf-
+export AARCH64_PATH =  $(ARM_TOOLCHAIN)
+export AARCH64_CROSS_COMPILE= $(AARCH64_PATH)/bin/aarch64-none-linux-gnu-
+
+
+ifdef LD_LIBRARY_PATH
+export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
+else
+export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
+endif
+
 #VERSIONS
-BUILDROOT_VERSION=2022.08
-LINUX_VERSION=optee-3.12.0
+OPTEE_VERSION=3.21.0
+BUILDROOT_VERSION=2022.11.1
+LINUX_VERSION=optee-$(OPTEE_VERSION)
 UBOOT_VERSION=v2022.10
-TFA_VERSION=v2.6
-OPTEE_VERSION=3.12.0
+TFA_VERSION=v2.7
+
 RK_VERSION=master
 #GIT repositories:
 buildroot:
@@ -57,8 +66,7 @@ u-boot:
 REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_examples\
  optee_client rkdeveloptool u-boot trusted-firmware-a
 
-all:|build 
-	make -C build -f rockpi4.mk toolchains
+all:|$(REPOS)
 	make -C build -f rockpi4.mk -j1
 flash:
 	make -C build -f rockpi4.mk flash 
@@ -82,7 +90,6 @@ ubuntu_deps:
 	xterm xz-utils zlib1g-dev
 
 clean_sources:
-	rm -rf build
 	rm -rf .repo
 	rm -rf buildroot
 	rm -rf dl
@@ -97,6 +104,5 @@ clean_sources:
 	rm -rf toolchains
 	rm -rf trusted-firmware-a
 	rm -rf u-boot
-	rm -rf out
 	rm -rf module_output
 	rm -rf firmware
