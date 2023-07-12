@@ -2,7 +2,8 @@
 from typing import Any
 import gdb
 from elf_info import ElfInfo
-
+import traceback
+import sys
 
 BP_CONTINUE=False
 BP_STOP=True
@@ -26,7 +27,12 @@ class ElfBp:
             self.thread
             self.enabled=False 
         def stop(self):
-            return self._elfBP._stop()
+            try:
+                return self._elfBP._stop()
+            except BaseException as e:
+                print(e)
+                traceback.print_exc(file=sys.stdout)
+                return BP_STOP
         def __del__(self):
             self.enabled=False 
             print(f"Removing {self._spec}@{hex(self._addr)}")
