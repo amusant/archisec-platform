@@ -1,0 +1,133 @@
+from m5.defines import buildEnv
+import m5
+from m5.params import *
+from m5.proxy import *
+from m5.util.fdthelper import *
+from m5.objects.TestPio import *
+from m5.objects.TestAmba import *
+from rk_realview import fakePioDevice
+class RK_UART(TestAmbaDevice):
+    
+    _REG_NAMES={
+        0x0000:"UART_RBR", # Receive Buffer Register, defaut: 0x00000000
+        0x0000:"UART_THR", # Transmit Holding Register, defaut: 0x00000000
+        0x0000:"UART_DLL", # Divisor Latch (Low), defaut: 0x00000000
+        0x0004:"UART_DLH", # Divisor Latch (High), defaut: 0x00000000
+        0x0004:"UART_IER", # Interrupt Enable Register, defaut: 0x00000000
+        0x0008:"UART_IIR", # Interrupt Identification Register, defaut: 0x00000000
+        0x0008:"UART_FCR", # FIFO Control Register, defaut: 0x00000000
+        0x000c:"UART_LCR", # Line Control Register, defaut: 0x00000000
+        0x0010:"UART_MCR", # Modem Control Register, defaut: 0x00000000
+        0x0014:"UART_LSR", # Line Status Register, defaut: 0x00000000
+        0x0018:"UART_MSR", # Modem Status Register, defaut: 0x00000000
+        0x001c:"UART_SCR", # Scratchpad Register, defaut: 0x00000000
+        0x0030:"UART_SRBR", # Shadow Receive Buffer Register, defaut: 0x00000000
+        0x006c:"UART_STHR", # Shadow Transmit Holding Register, defaut: 0x00000000
+        0x0070:"UART_FAR", # FIFO Access Register, defaut: 0x00000000
+        0x0074:"UART_TFR", # Transmit FIFO Read, defaut: 0x00000000
+        0x0078:"UART_RFW", # Receive FIFO Write, defaut: 0x00000000
+        0x007c:"UART_USR", # UART Status Register, defaut: 0x00000000
+        0x0080:"UART_TFL", # Transmit FIFO Level, defaut: 0x00000000
+        0x0084:"UART_RFL", # Receive FIFO Level, defaut: 0x00000000
+        0x0088:"UART_SRR", # Software Reset Register, defaut: 0x00000000
+        0x008c:"UART_SRTS", # Shadow Request to Send, defaut: 0x00000000
+        0x0090:"UART_SBCR", # Shadow Break Control Register, defaut: 0x00000000
+        0x0094:"UART_SDMAM", # Shadow DMA Mode, defaut: 0x00000000
+        0x0098:"UART_SFE", # Shadow FIFO Enable, defaut: 0x00000000
+        0x009c:"UART_SRT", # Shadow RCVR Trigger, defaut: 0x00000000
+        0x00a0:"UART_STET", # Shadow TX Empty Trigger, defaut: 0x00000000
+        0x00a4:"UART_HTX", # Halt TX, defaut: 0x00000000
+        0x00a8:"UART_DMASA", # DMA Software Acknowledge, defaut: 0x00000000
+        0x00f4:"UART_CPR", # Component Parameter Register, defaut: 0x00000000
+        0x00f8:"UART_UCV", # UART Component Version, defaut: 0x0330372a
+        0x00fc:"UART_CTR", # Component Type Register , defaut: 0x44570110
+    }
+    _REG_DEFAULT={
+        "UART_RBR_THR": 0x00000000,
+        "UART_DLL": 0x00000000,
+        "UART_DLH": 0x00000000,
+        "UART_IER": 0x00000000,
+        "UART_IIR": 0x00000000,
+        "UART_FCR": 0x00000000,
+        "UART_LCR": 0x00000000,
+        "UART_MCR": 0x00000000,
+        "UART_LSR": 0x00000000,
+        "UART_MSR": 0x00000000,
+        "UART_SCR": 0x00000000,
+        "UART_SRBR": 0x00000000,
+        "UART_STHR": 0x00000000,
+        "UART_FAR": 0x00000000,
+        "UART_TFR": 0x00000000,
+        "UART_RFW": 0x00000000,
+        "UART_USR": 0x00000000,
+        "UART_TFL": 0x00000000,
+        "UART_RFL": 0x00000000,
+        "UART_SRR": 0x00000000,
+        "UART_SRTS": 0x00000000,
+        "UART_SBCR": 0x00000000,
+        "UART_SDMAM": 0x00000000,
+        "UART_SFE": 0x00000000,
+        "UART_SRT": 0x00000000,
+        "UART_STET": 0x00000000,
+        "UART_HTX": 0x00000000,
+        "UART_DMASA": 0x00000000,
+        "UART_CPR": 0x00000000,
+        "UART_UCV": 0x0330372a,
+        "UART_CTR": 0x44570110,
+    }
+    def __init__(self, **kwargs):
+        super(RK_UART,self).__init__(**kwargs)
+        self._regs=self._REG_DEFAULT.copy()
+        self._file=None
+    def sendToGdb(self,msg): 
+        root=self._parent._parent._parent
+        root.system.workload.sendToGdb(msg)
+    def triggerGdb(self): 
+        root=self._parent._parent._parent
+        root.system.workload.triggerGDB(7,0,"",0)
+    def writeToFile(self, string):
+        if self._file==None:
+            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        self._file.write(string)
+        self._file.flush()
+    def handlePacket(self,p):
+        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
+        p=p2
+        if not p.daddr in self._REG_NAMES.keys():
+            print("error unknow register:",hex(p.daddr))
+            return False
+        #REG name
+        reg=None
+        if p.daddr==0x0:
+            if (self._regs["UART_LCR"]&(1<<7)):
+                reg="UART_DLL"
+            else:
+                reg="UART_RBR_THR"
+        elif p.daddr==0x4:
+            if (self._regs["UART_LCR"]&(1<<7)):
+                reg="UART_DLH"
+            else:
+                reg="UART_IER"
+        else:
+            reg=self._REG_NAMES[p.daddr]
+        #reg dispatch
+        if reg=="UART_RBR_THR":
+            if p.isWrite():
+                try:
+                    buff=bytes([p.data[0]])
+                    self.writeToFile(buff.decode("ascii"))
+                except:
+                    print(str(self),": failed write",str(p))
+            else:
+                p.set_int(0x0)
+        elif reg=="UART_LSR":
+             if p.isRead():
+                #self.triggerGdb()
+                p.set_int(0x60)
+        else:
+            if p.isRead():
+                p.set_int(self._regs[reg])
+            else:
+                self._regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+            

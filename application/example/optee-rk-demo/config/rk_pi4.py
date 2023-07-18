@@ -5,8 +5,9 @@ Memory map:
     0x0000_0000-0xF800_0000: DDR(4G-128M)
     
     D    0xF800_0000-0xFE00_0000: PCIe (96M)
-    R    0xFE30_0000-0xFE31_0000: Reserved (3M)
+    R    0xFE00_0000-0xFE30_0000: Reserved (3M)
     D    0xFE30_0000-0xFE31_0000: GMAC (64k)
+    D    0xFE31_0000-0xFE32_0000: SDIO (64k)
     S    0xFE32_0000-0xFE33_0000: SDMMC (64k)
     S    0xFE33_0000-0xFE34_0000: eMMC (64k)
     D    0xFE34_0000-0xFE37_0000: HSIC (192k)
@@ -177,6 +178,17 @@ from rk_realview import *
 from rk_device_impl import *
 from mmc.rk_emmc import RK_eMMC
 from mmc.rk_sdmmc import RK_sdMMC
+from devices.rk_uart import RK_UART
+from devices.rk_i2c import RK_I2C
+from soc.rk_cru import RK_CRU
+from soc.rk_grf import RK_GRF
+from soc.rk_pmucru import RK_PMUCRU
+from soc.rk_pmugrf import RK_PMUGRF
+from soc.rk_pmu import RK_PMU
+from soc.reseved import RK_Reserved
+from soc.rk_ddrc import RK_DDRC
+from devices.rk_hdmi import RK_HDMI
+
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
@@ -184,6 +196,7 @@ class Rk_pi4_RealView(Rk_RealView):
                     ]
     pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
     gmac=fakePioDevice(pio_addr=0xFE300000,pio_size=0x10000)
+    sdio=fakePioDevice(pio_addr=0xFE310000,pio_size=0x10000)
     sdmmc=RK_sdMMC(pio_addr=0xFE320000,pio_size=0x10000,interrupt=ArmSPI(num=97),amba_id=0x0)
     emmc=RK_eMMC(pio_addr=0xFE330000,pio_size=0x10000,interrupt=ArmSPI(num=43),amba_id=0x0)
     hsic=fakePioDevice(pio_addr=0xFE340000,pio_size=0x30000)
@@ -201,34 +214,34 @@ class Rk_pi4_RealView(Rk_RealView):
         its=Gicv3Its(pio_addr=0xFFC00000),
     )
     sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
-    i2c1=fakePioDevice(pio_addr=0xFF110000,pio_size=0x10000)
-    i2c2=fakePioDevice(pio_addr=0xFF120000,pio_size=0x10000)
-    i2c3=fakePioDevice(pio_addr=0xFF130000,pio_size=0x10000)
-    i2c5=fakePioDevice(pio_addr=0xFF140000,pio_size=0x10000)
-    i2c6=fakePioDevice(pio_addr=0xFF150000,pio_size=0x10000)
-    i2c7=fakePioDevice(pio_addr=0xFF160000,pio_size=0x10000)
-    uart0=fakePioDevice(pio_addr=0xFF180000,pio_size=0x10000)
-    uart1=fakePioDevice(pio_addr=0xFF190000,pio_size=0x10000)
-    uart2=fakePioDevice(pio_addr=0xFF1A0000,pio_size=0x10000)
-    uart3=fakePioDevice(pio_addr=0xFF1B0000,pio_size=0x10000)
+    i2c1=RK_I2C(pio_addr=0xFF110000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=91))
+    i2c2=RK_I2C(pio_addr=0xFF120000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=67))
+    i2c3=RK_I2C(pio_addr=0xFF130000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=66))
+    i2c5=RK_I2C(pio_addr=0xFF140000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=70))
+    i2c6=RK_I2C(pio_addr=0xFF150000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=69))
+    i2c7=RK_I2C(pio_addr=0xFF160000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=68))
+    uart0=RK_UART(pio_addr=0xFF180000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=130))
+    uart1=RK_UART(pio_addr=0xFF190000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=131))
+    uart2=RK_UART(pio_addr=0xFF1A0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=132))
+    uart3=RK_UART(pio_addr=0xFF1B0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=133))
     spi0=fakePioDevice(pio_addr=0xFF1C0000,pio_size=0x10000)
     spi1=fakePioDevice(pio_addr=0xFF1D0000,pio_size=0x10000)
     spi2=fakePioDevice(pio_addr=0xFF1E0000,pio_size=0x10000)
     spi4=fakePioDevice(pio_addr=0xFF1F0000,pio_size=0x10000)
     spi5=fakePioDevice(pio_addr=0xFF200000,pio_size=0x10000)
     ts_adc=fakePioDevice(pio_addr=0xFF260000,pio_size=0x10000)
-    pmu=fakePioDevice(pio_addr=0xFF310000,pio_size=0x10000)
-    pmugrf=fakePioDevice(pio_addr=0xFF320000,pio_size=0x10000)
+    pmu=RK_PMU(pio_addr=0xFF310000,pio_size=0x10000,amba_id=0x0)
+    pmugrf=RK_PMUGRF(pio_addr=0xFF320000,pio_size=0x10000,amba_id=0x0)
     pmusgrf=fakePioDevice(pio_addr=0xFF330000,pio_size=0x10000)
     spi3=fakePioDevice(pio_addr=0xFF350000,pio_size=0x10000)
     pmutimer0_1=fakePioDevice(pio_addr=0xFF360000,pio_size=0x10000)
-    uart4=fakePioDevice(pio_addr=0xFF370000,pio_size=0x10000)
+    uart4=RK_UART(pio_addr=0xFF370000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=134))
     wdt2=fakePioDevice(pio_addr=0xFF380000,pio_size=0x10000)
     mailbox1=fakePioDevice(pio_addr=0xFF390000,pio_size=0x10000)
     intmem1=SimpleMemory(range=AddrRange(start=0xFF3B0000,end=0xFF3C0000),conf_table_reported=False)
-    i2c0=fakePioDevice(pio_addr=0xFF3C0000,pio_size=0x10000)
-    i2c4=fakePioDevice(pio_addr=0xFF3D0000,pio_size=0x10000)
-    i2c8=fakePioDevice(pio_addr=0xFF3E0000,pio_size=0x10000)
+    i2c0=RK_I2C(pio_addr=0xFF3C0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=89))
+    i2c4=RK_I2C(pio_addr=0xFF3D0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=88))
+    i2c8=RK_I2C(pio_addr=0xFF3E0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=90))
     pwm_4ch=fakePioDevice(pio_addr=0xFF420000,pio_size=0x10000)
     cic=fakePioDevice(pio_addr=0xFF620000,pio_size=0x10000)
     dfi_monitor=fakePioDevice(pio_addr=0xFF630000,pio_size=0x10000)
@@ -243,9 +256,9 @@ class Rk_pi4_RealView(Rk_RealView):
     dmac1=fakePioDevice(pio_addr=0xFF6E0000,pio_size=0x10000)
     gpio0=fakePioDevice(pio_addr=0xFF720000,pio_size=0x10000)
     gpio1=fakePioDevice(pio_addr=0xFF730000,pio_size=0x10000)
-    pmucru=fakePioDevice(pio_addr=0xFF750000,pio_size=0x10000)
-    cru=fakePioDevice(pio_addr=0xFF760000,pio_size=0x10000)
-    grf=fakePioDevice(pio_addr=0xFF770000,pio_size=0x10000)
+    pmucru=RK_PMUCRU(pio_addr=0xFF750000,pio_size=0x10000,amba_id=0x0)
+    cru=RK_CRU(pio_addr=0xFF760000,pio_size=0x10000,amba_id=0x0)
+    grf=RK_GRF(pio_addr=0xFF770000,pio_size=0x10000,amba_id=0x0)
     gpio2=fakePioDevice(pio_addr=0xFF780000,pio_size=0x8000)
     gpio3=fakePioDevice(pio_addr=0xFF788000,pio_size=0x8000)
     gpio4=fakePioDevice(pio_addr=0xFF790000,pio_size=0x8000)
@@ -273,16 +286,16 @@ class Rk_pi4_RealView(Rk_RealView):
     isp0=fakePioDevice(pio_addr=0xFF910000,pio_size=0x10000)
     isp1=fakePioDevice(pio_addr=0xFF920000,pio_size=0x10000)
     hdcpmmu=fakePioDevice(pio_addr=0xFF930000,pio_size=0x10000)
-    hdmi=fakePioDevice(pio_addr=0xFF940000,pio_size=0x20000)
+    hdmi=RK_HDMI(pio_addr=0xFF940000,pio_size=0x20000,amba_id=0x0)
     dsi_host0=fakePioDevice(pio_addr=0xFF960000,pio_size=0x8000)
     dsi_host1=fakePioDevice(pio_addr=0xFF968000,pio_size=0x8000)
     edp=fakePioDevice(pio_addr=0xFF970000,pio_size=0x8000)
     hdcp2_2=fakePioDevice(pio_addr=0xFF988000,pio_size=0x8000)
     gpu=fakePioDevice(pio_addr=0xFF9A0000,pio_size=0x10000)
     service_noc1=fakePioDevice(pio_addr=0xFFA50000,pio_size=0x30000)
-    ddrc0=fakePioDevice(pio_addr=0xFFA80000,pio_size=0x4000)
+    ddrc0=RK_DDRC(pio_addr=0xFFA80000,pio_size=0x4000,amba_id=0x0)
     service_noc2=fakePioDevice(pio_addr=0xFFA84000,pio_size=0x4000)
-    ddrc1=fakePioDevice(pio_addr=0xFFA88000,pio_size=0x4000)
+    ddrc1=RK_DDRC(pio_addr=0xFFA88000,pio_size=0x4000,amba_id=0x0)
     service_noc3=fakePioDevice(pio_addr=0xFFA8C000,pio_size=0x4000)
     service_noc4=fakePioDevice(pio_addr=0xFFA90000,pio_size=0x70000)
     cci500=fakePioDevice(pio_addr=0xFFB00000,pio_size=0x100000)
@@ -294,10 +307,15 @@ class Rk_pi4_RealView(Rk_RealView):
     
 
     #Reserved
-    reserved=[fakePioDevice(pio_addr=0xFFF00000,pio_size=0x0A0000)
+    reserved=[
+        RK_Reserved(pio_addr=0xFE000000,pio_size=0x00300000),
+        RK_Reserved(pio_addr=0xFFF00000,pio_size=0x0A0000)
     ]
-    sys_counter = SystemCounter()
+    sys_counter = SystemCounter(
+        freqs=[0xffffffff]
+    )
     generic_timer = GenericTimer(
+        cntfrq=0xffffffff,
         int_el3_phys=ArmPPI(num=29, int_type="IRQ_TYPE_LEVEL_LOW"),
         int_el1_phys=ArmPPI(num=30, int_type="IRQ_TYPE_LEVEL_LOW"),
         int_el1_virt=ArmPPI(num=27, int_type="IRQ_TYPE_LEVEL_LOW"),
@@ -323,6 +341,7 @@ class Rk_pi4_RealView(Rk_RealView):
     def _on_chip_devices(self):
         devices = [self.pcie,
 self.gmac,
+self.sdio,
 self.sdmmc,
 self.emmc,
 self.hsic,
@@ -420,7 +439,8 @@ self.cci500,
 self.efuse1,
 self.sdmac0,
 self.sdmac1,
-self.reserved[0]
+self.reserved[0],
+self.reserved[1]
         ]
         return devices
 
@@ -434,7 +454,7 @@ self.reserved[0]
 
     def __init__(self, **kwargs):
         super(Rk_pi4_RealView,self).__init__()
-        self.uart2._function=uartPacket
+        #self.uart2._function=uartPacket
         self.timer0_5_6ch._function=timerPacket
         self.timer6_11_6ch._function=timerPacket
         #self.reserved[0]._function=packetTriggerGdb

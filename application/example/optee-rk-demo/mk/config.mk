@@ -51,19 +51,30 @@ DEPS=system/binaries/FlashBoot system/semihosting/rockpi4.img system/binaries/Fl
  system/binaries/rk3399_usbplug_v1.1 system/binaries/rk3399_ddr_800MHz_v \
 system/binaries/bl31_0x00040000.bin system/binaries/bl31_0xff8c0000.bin\
 system/binaries/bl31_0xff3b0000.bin system/binaries/tee_0x30000000.bin\
-system/binaries/u-boot-nodtb.bin system/binaries/bl31_0xff3b0000.bin system/binaries/u-boot.dtb
-system/binaries/%: |$(RK_DIR)/out/$(notdir $@)
+system/binaries/u-boot-nodtb.bin system/binaries/bl31_0xff3b0000.bin system/binaries/u-boot.dtb\
+system/binaries/u-boot-dtb.bin system/binaries/u-boot-spl.bin system/binaries/u-boot-tpl.bin
+
+
+system/binaries/%: $(RK_DIR)/out/%
 	$(MKDIR) -p system/binaries/
 	rm -f $@
-	ln -s  $(RK_DIR)/out/$(notdir $@) $@
-system/binaries/%: |$(RK_DIR)/out/$(notdir $@)
+	ln -s $< $@
+system/binaries/%: $(RK_DIR)/u-boot/%
 	$(MKDIR) -p system/binaries/
 	rm -f $@
-	ln -s  $(RK_DIR)/u-boot/$(notdir $@) $@
-system/semihosting/%: |$(RK_DIR)/out/$(notdir $@)
+	ln -s  $< $@
+system/binaries/%: $(RK_DIR)/u-boot/spl/%
+	$(MKDIR) -p system/binaries/
+	rm -f $@
+	ln -s  $< $@
+system/binaries/%: $(RK_DIR)/u-boot/tpl/%
+	$(MKDIR) -p system/binaries/
+	rm -f $@
+	ln -s  $< $@
+system/semihosting/%: $(RK_DIR)/out/%
 	$(MKDIR) -p system/semihosting/
 	rm -f $@
-	ln -s  $(RK_DIR)/out/$(notdir $@) $@
+	ln -s  $< $@
 
 
 #***********************************************

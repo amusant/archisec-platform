@@ -8,6 +8,7 @@ from m5.util.fdthelper import *
 from m5.objects.TestPio import *
 from m5.objects.TestAmba import *
 from rk_realview import fakePioDevice
+import queue
 
 class IDMAC_desc:
     def __init__(self,addr,dev) -> None:
@@ -184,38 +185,36 @@ class RK_sdMMC(TestAmbaDevice):
     }
     #FIFO go up to 0x10000
     def handleFifoReq(self,p):
-        print(str(self),"FIFO ACCESS:",p.RorW(), "fifo offset=", self._fifo_offset)
+        print(str(self),"FIFO ACCESS:",p.RorW(),self._fifo.qsize())
         #self.triggerGdb()
         if p.isRead():
-            if self._fifo_offset<=0:
-                self._fifo_offset=0
+            if self._fifo.empty():
                 self.regSetBit("SDMMC_STATUS",2)#is empty
             else:
-                off=self._fifo_offset-len(p.data)
                 for i in range(len(p.data)):
-                    p.data[i]=self._fifo[(i+off)%len(self._fifo)]
-                self._fifo_offset=off
-                if self._fifo_offset==0:
+                    p.data[i]=self._fifo.get()
+                if self._fifo.empty():
                     self.regSetBit("SDMMC_STATUS",2)#is empty
                     self.regResetBit("SDMMC_RINTSTS",5)
                 else:
                     self.regResetBit("SDMMC_STATUS",3)#is not empty
         else:
-            off=self._fifo_offset
             for i in range(len(p.data)):
-                self._fifo[(i+off)%len(self._fifo)]=p.data[i]
+                self._fifo.put(p.data[i])
     def getFifoBase(self):
        
         #self.triggerGdb()
         val=0x00001000
         return val
+    
     def pushFifo(self,data):
-        
         for i in range(len(data)):
-            self._fifo[self._fifo_offset]=data[i]
-            self._fifo_offset+=1
-       
-        print(str(self),"PUSH FIFO:",len(data),"fifo offset=", self._fifo_offset)
+            self._fifo.put(data[i])
+            
+        #29:17 FIFO COUNT
+        self._regs["SDMMC_STATUS"]=self._regs["SDMMC_STATUS"]&(~(0xfff<<17))|((0xfff&len(data))<<17)
+        print(str(self),"PUSH FIFO:",len(data),"fifo len=",self._fifo.qsize())
+        self._regs["SDMMC_BYTCNT"]
         #fifo is not empty
         self.regResetBit("SDMMC_STATUS",2)
         #fifo is not full
@@ -273,14 +272,15 @@ class RK_sdMMC(TestAmbaDevice):
         self._regs=self._REG_DEFAULT.copy()
         self._file=None
         self._acmd=False
-        self._fifo=[0]*(256*32)
-        self._fifo_offset=0
+        self._fifo=queue.Queue(256*32)
         self._img="system/semihosting/rockpi4.img"
-    def readBlock(self,k,blklen=None):
+    def readBlock(self,k,blklen=None,unitblk=None):
         if blklen==None:
             blklen=self._card_block_len
+        if unitblk==None:
+            unitblk=blklen
         with open(self._img, 'rb') as f:
-            f.seek(k*self._card_block_len)
+            f.seek(k*unitblk)
             d=f.read(blklen)
             return list(d)
     def writeToFile(self, string):
@@ -295,7 +295,7 @@ class RK_sdMMC(TestAmbaDevice):
         self.regSetBit("SDMMC_STATUS",2)
         #fifo is not full
         self.regResetBit("SDMMC_STATUS",3)
-        self._fifo_offset=0
+        self._fifo=queue.Queue(256*32)
     def fillFifo(self):
         #fifo is not empty
         self.regResetBit("SDMMC_STATUS",2)
@@ -334,8 +334,9 @@ class RK_sdMMC(TestAmbaDevice):
             if p.isRead():
                 p.set_int(0x0)
             if p.isWrite():
-               if p.to_int()&0x2:
-                self.resetFifo()
+                if p.to_int()&0x2:
+                  self.resetFifo()
+                self._regs[reg]=p.to_int()
         elif reg=="SDMMC_BMOD":
             if p.isRead():
                 p.set_int(self._regs[reg]&0xfffffffe)
@@ -381,6 +382,8 @@ class RK_sdMMC(TestAmbaDevice):
         self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         self.writeToFile(f"{reg}={self._regs[reg]:x}\n")
         return True
+    def dmaEnabled(self):
+        return bool(self._regs["SDMMC_CTRL"]&(1<<5))
     #CMD
     def illegalCmdR1(self):
         self._regs["SDMMC_RESP0"]=0x5
@@ -411,6 +414,7 @@ class RK_sdMMC(TestAmbaDevice):
             self._regs["SDMMC_RESP0"]=0x1
             self.commanDone()
         elif cmd==2:
+            
             self.illegalCmdR1()
             #self._regs["SDMMC_RESP0"]=0xdeadbeef
             #self._regs["SDMMC_RESP1"]=0xdeadbeef
@@ -455,6 +459,8 @@ class RK_sdMMC(TestAmbaDevice):
             self._regs["SDMMC_RESP2"]=0x53590000
             self._regs["SDMMC_RESP1"]=0xe8f37f80 
             self._regs["SDMMC_RESP0"]=0x0a4040df
+            self.commanDone()
+            self.triggerGdb()
         elif cmd==12:
             self.regSet("SDMMC_RINTSTS",0xc)
             self._regs["SDMMC_RESP0"]= 0x1
@@ -465,14 +471,20 @@ class RK_sdMMC(TestAmbaDevice):
             self.commanDone()
         elif cmd==17:#READ_SINGLE_BLOCK
             self.idleR1()
-            self.IDMAC_readSingleBlock(arg)
+            if self.dmaEnabled():
+                self.IDMAC_readSingleBlock(arg)
+            else:
+                self.FIFO_readSingleBlock(arg)
             #self.regSetBit("SDMMC_RINTSTS",3)#Data transfer over
             #self.regSetBit("SDMMC_RINTSTS",2)
             self.commanDone()
             self._regs["SDMMC_RINTSTS"]=0xc
         elif cmd==18:#READ_MULTIPLE_BLOCK
             self.idleR1()
-            self.IDMAC_readMultipleBlock(arg)
+            if self.dmaEnabled():
+                self.IDMAC_readMultipleBlock(arg)
+            else:
+                self.FIFO_readMultipleBlock(arg)
             #self.regSetBit("SDMMC_RINTSTS",3)#Data transfer over
             #self.regSetBit("SDMMC_RINTSTS",2)
             self.commanDone()
@@ -550,3 +562,16 @@ class RK_sdMMC(TestAmbaDevice):
         self.regResetBit("SDMMC_IDSTS",11)
         self.regResetBit("SDMMC_IDSTS",12)
         #self.triggerGdb()
+        
+    def FIFO_readSingleBlock(self,offset):
+        blklen=self._card_block_len
+        data=self.readBlock(offset,blklen)
+        self.pushFifo(data)
+        self.triggerGdb()
+    def FIFO_readMultipleBlock(self,offset):
+        blklen=self._card_block_len
+        for i in range(4):
+            data=self.readBlock(offset,blklen)
+            self.pushFifo(data)
+            offset+=1
+        self.triggerGdb()

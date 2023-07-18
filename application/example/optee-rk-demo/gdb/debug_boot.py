@@ -22,6 +22,17 @@ import shutil
 
 
 INIT_GDB_GEM5()
-
-TelnetHandler.open("system.terminal")
-TelnetHandler.open("system.realview.uart1.device")
+#TelnetHandler.open("system.terminal")
+#TelnetHandler.open("system.realview.uart1.device")
+gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot")
+gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/spl/u-boot-spl")
+gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/tpl/u-boot-tpl")
+gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot")
+gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf")
+gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/optee_os/out/arm/core/tee.elf")
+gdb.execute(f"add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot -o 0x{(0xbf8a000-0x200000):x}")
+gdb.execute("set $sp=0x200000")
+#gdb.execute("b *0x201dd0")
+#gdb.execute("b arch/arm/lib/relocate_64.S:23")
+#gdb.execute("b *0xbf8a124")
+#gdb.execute("../../../../plat/optee-rk/u-boot/u-boot")
