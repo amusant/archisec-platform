@@ -3,10 +3,10 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *#TestAmbaPioDevice,TestAmbaDevice,TestAmbaIntDevice
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
-class RK_CRU(TestAmbaPioDevice):
+class RK_CRU(PyAmbaPioDevice):
     
     _REG_NAMES={
         0x0000:"CRU_LPLL_CON0", # LPLL configuration register0, defaut: 0x00000096
@@ -382,7 +382,7 @@ class RK_CRU(TestAmbaPioDevice):
     }
     def __init__(self, **kwargs):
         super(RK_CRU,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
@@ -401,39 +401,39 @@ class RK_CRU(TestAmbaPioDevice):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
         if not p.daddr in self._REG_NAMES.keys():
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="CRU_DPLL_CON2":
             if p.isRead():
-                p.set_int(self._regs[reg]|(1<<31))#PLL locked
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self._regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
         elif reg=="CRU_LPLL_CON2":
             if p.isRead():
-                p.set_int(self._regs[reg]|(1<<31))#PLL locked
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self._regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
         elif reg=="CRU_BPLL_CON2":
             if p.isRead():
-                p.set_int(self._regs[reg]|(1<<31))#PLL locked
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self._regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
         elif reg=="CRU_GPLL_CON2":
             if p.isRead():
-                p.set_int(self._regs[reg]|(1<<31))#PLL locked
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self._regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
         elif reg=="CRU_CPLL_CON2":
             if p.isRead():
-                p.set_int(self._regs[reg]|(1<<31))#PLL locked
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self._regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+                self.regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         return True
             

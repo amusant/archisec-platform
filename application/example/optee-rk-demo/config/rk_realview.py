@@ -58,10 +58,10 @@ from m5.objects.RealView import ParentMem
 #FVP?
 from m5.objects.RealView import FVPBasePwrCtrl,GenericMHU
 
-from m5.objects.TestPio import *
+from m5.objects.PyPio import *
 import pdb
 
-class fakePioDevice(TestPioDevice):
+class fakePioDevice(PyPioDevice):
     class Packet:
         def __init__(self,addr,data,size,write):
             self.daddr=addr

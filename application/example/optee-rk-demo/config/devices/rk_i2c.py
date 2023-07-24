@@ -3,10 +3,10 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *
 from rk_realview import fakePioDevice
-class RK_I2C(TestAmbaDevice):
+class RK_I2C(PyAmbaDevice):
     
     _REG_NAMES={
         0x0000:"RKI2C_CON", # control register, defaut: 0x00000000
@@ -68,7 +68,7 @@ class RK_I2C(TestAmbaDevice):
     }
     def __init__(self, **kwargs):
         super(RK_I2C,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
@@ -87,7 +87,7 @@ class RK_I2C(TestAmbaDevice):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
         if not p.daddr in self._REG_NAMES.keys():
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         #REG name
         reg=self._REG_NAMES[p.daddr]
@@ -95,13 +95,13 @@ class RK_I2C(TestAmbaDevice):
         if reg=="RKI2C_IPD":
             #self.triggerGdb()
             if p.isRead():
-                p.set_int(self._regs[reg]|(0x4))
+                p.set_int(self.regs[reg]|(0x4))
             else:
-                self._regs[reg]=p.to_int()
+                self.regs[reg]=p.to_int()
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+                self.regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
             

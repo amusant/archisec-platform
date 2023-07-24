@@ -10,5 +10,7 @@ disk:
 	make -f mk/disk.mk $(TARGET_DISK)
 host-se:
 	make -f mk/host_se.mk $(TARGET_HOST_SE)
+bootrom:
+	make -f mk/bootrom.mk 
 clean:
 	make -f mk/clean.mk clean

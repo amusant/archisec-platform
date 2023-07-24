@@ -3,10 +3,10 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *#TestAmbaPioDevice,TestAmbaDevice,TestAmbaIntDevice
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
-class RK_DDRC(TestAmbaPioDevice):
+class RK_DDRC(PyAmbaPioDevice):
     
     _REG_NAMES={
        
@@ -16,8 +16,8 @@ class RK_DDRC(TestAmbaPioDevice):
     }
     def __init__(self, **kwargs):
         super(RK_DDRC,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
-        self._file=None
+        self.regs=self._REG_DEFAULT.copy()
+        self._unknown_reg={}
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
@@ -36,9 +36,15 @@ class RK_DDRC(TestAmbaPioDevice):
         p=p2
         if not p.daddr in self._REG_NAMES.keys():
             if p.daddr==0x32c:
-                p.set_int(((1<<3)|(1<<21)|(1<<12)))
+                p.set_int(((1<<3)|(1<<21)))
             elif p.daddr==0xab8:#memory training complete
                 p.set_int(((1<<20)|(1<<21))) #bit 6 has to be zero
+            else:
+                if p.isRead():
+                    if p.daddr in self._unknown_reg.keys():
+                        p.set_int(self._unknown_reg[p.daddr])
+                else:
+                    self._unknown_reg[p.daddr] =p.to_int()
             print(f"{str(self)}:UNKNOWN_REG[0x{p.daddr:x}]:{p.RorW()}:0x{p.to_int():x}")
             return False
         reg=self._REG_NAMES[p.daddr]
@@ -46,8 +52,8 @@ class RK_DDRC(TestAmbaPioDevice):
             pass
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+                self.regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         return True

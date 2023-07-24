@@ -3,10 +3,10 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *
 from rk_realview import fakePioDevice
-class RK_eMMC(TestAmbaDevice):
+class RK_eMMC(PyAmbaDevice):
     
     _REG_NAMES={
         0x0000:"MMC_SADDR", # System address/ Argument 2 register , default: 0x00000000
@@ -149,7 +149,7 @@ class RK_eMMC(TestAmbaDevice):
     }
     def __init__(self, **kwargs):
         super(RK_eMMC,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
@@ -170,7 +170,7 @@ class RK_eMMC(TestAmbaDevice):
             if p.daddr>=0x10 and p.daddr<0x20 and p.isRead():
                 self.ReadRespUnaligned(p)
                 return
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="MMC_CAP":
@@ -181,12 +181,12 @@ class RK_eMMC(TestAmbaDevice):
                 p.set_int(0x0)
         elif reg=="MMC_CMD":
             if p.isWrite():
-                self._regs["MMC_CMD"]=p.to_int()
+                self.regs["MMC_CMD"]=p.to_int()
                 self.HandleCmd()
         elif reg=="MMC_NORINTSTS":
             if p.isRead():
-                p.set_int(self._regs[reg])
-            #self._regs["MMC_NORINTSTS"]=0x0
+                p.set_int(self.regs[reg])
+            #self.regs["MMC_NORINTSTS"]=0x0
         elif reg=="MMC_SWRST":
             if p.isRead():
                 p.set_int(0x0)#everything is ready
@@ -202,9 +202,9 @@ class RK_eMMC(TestAmbaDevice):
         elif reg=="MMC_CLKCTRL":
             if p.isRead():
                 #clock is stable
-                p.set_int(self._regs[reg]|0x2)
+                p.set_int(self.regs[reg]|0x2)
             else:
-                self._regs[reg]=p.to_int()
+                self.regs[reg]=p.to_int()
         elif reg=="MMC_HOSTCTRL1":#8bit
             if p.isRead():
                 p.set_int(0b00000000)
@@ -212,56 +212,56 @@ class RK_eMMC(TestAmbaDevice):
                 pass   
         elif reg == "MMC_NORINTSTSENA":
             if p.isWrite() and p.to_int()!=0:
-                self.triggerInt()
-                self._regs["MMC_NORINTSTS"]=0x8
+                #self.triggerInt()
+                self.regs["MMC_NORINTSTS"]=0x8
                 #self.triggerGdb()
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
+                self.regs[reg]=p.to_int()
             
             #self.triggerGdb()
         self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
-        self.sendToGdb(f"{reg}={self._regs[reg]:x}\n")
+        self.sendToGdb(f"{reg}={self.regs[reg]:x}\n")
         self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         return True
     
     def HandleCmd(self):
-        raw_cmd=self._regs["MMC_CMD"]&0xff
-        arg=self._regs["MMC_ARG"]
+        raw_cmd=self.regs["MMC_CMD"]&0xff
+        arg=self.regs["MMC_ARG"]
         cmd=raw_cmd&0x03f
         cmd_type=(raw_cmd>>(7))&0x3
-        self._regs["MMC_RESP0"]=0x05
-        self._regs["MMC_NORINTSTS"]=0x000060f3
+        self.regs["MMC_RESP0"]=0x05
+        self.regs["MMC_NORINTSTS"]=0x000060f3
         if cmd_type==0:
             if cmd==0:
-               self._regs["MMC_RESP0"]=0x5
+               self.regs["MMC_RESP0"]=0x5
             elif cmd==2:#ALL_SEND_CID
-                self._regs["MMC_RESP0"]=0xdeadbeef
-                self._regs["MMC_RESP0"]=0x0
-                self._regs["MMC_NORINTSTS"]=0x08000
+                self.regs["MMC_RESP0"]=0xdeadbeef
+                self.regs["MMC_RESP0"]=0x0
+                self.regs["MMC_NORINTSTS"]=0x08000
                 
             elif cmd==9:
-                self._regs["MMC_RESP0"]=0x1
+                self.regs["MMC_RESP0"]=0x1
             elif cmd==26:#PROGRAM_CSD
-                self._regs["MMC_RESP0"]=0xdeadbeef
+                self.regs["MMC_RESP0"]=0xdeadbeef
             elif cmd==58:#Read OCR
-                self._regs["MMC_RESP0"]=0x7fffffff
-                self._regs["MMC_RESP1"]=0x1
+                self.regs["MMC_RESP0"]=0x7fffffff
+                self.regs["MMC_RESP1"]=0x1
         elif cmd_type==1:
             
-            self._regs["MMC_RESP0"]=0x1
+            self.regs["MMC_RESP0"]=0x1
         
-        resp=self._regs["MMC_RESP0"]
+        resp=self.regs["MMC_RESP0"]
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",resp)
        
     
     def ReadRespUnaligned(self,p):
-        resp0=self._regs["MMC_RESP0"]
-        resp1=self._regs["MMC_RESP1"]
-        resp2=self._regs["MMC_RESP2"]
-        resp3=self._regs["MMC_RESP3"]
+        resp0=self.regs["MMC_RESP0"]
+        resp1=self.regs["MMC_RESP1"]
+        resp2=self.regs["MMC_RESP2"]
+        resp3=self.regs["MMC_RESP3"]
         big_resp=(resp0.to_bytes(4,"little")+resp1.to_bytes(4,"big")+
             resp2.to_bytes(4,"big")+resp3.to_bytes(4,"big"))
         offset=p.daddr-0x10

@@ -3,11 +3,11 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *#TestAmbaPioDevice,TestAmbaDevice,TestAmbaIntDevice
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
 
-class RK_PMU(TestAmbaPioDevice):
+class RK_PMU(PyAmbaPioDevice):
     #PowerManagementUnit
     _REG_NAMES={
         0x0000:"PMU_WAKEUP_CFG0", # pmu wakeup configure register 0, defaut: 0x00000000
@@ -103,7 +103,7 @@ class RK_PMU(TestAmbaPioDevice):
         "PMU_ADB400_CON": 0x00000000,
         "PMU_ADB400_ST": 0x00000000,
         "PMU_POWER_ST": 0x00000000,
-        "PMU_CORE_PWR_ST": 0x00000000,
+        "PMU_CORE_PWR_ST": 0x0000303c,#BIG WFE => [13:12]=0x3000 ; LITTLE WFE => [5:2]=0x3c
         "PMU_OSC_CNT": 0x00000000,
         "PMU_PLLLOCK_CNT": 0x00000000,
         "PMU_PLLRST_CNT": 0x00000000,
@@ -135,7 +135,7 @@ class RK_PMU(TestAmbaPioDevice):
     }
     def __init__(self, **kwargs):
         super(RK_PMU,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
@@ -154,30 +154,35 @@ class RK_PMU(TestAmbaPioDevice):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
         if not p.daddr in self._REG_NAMES.keys():
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="":
             pass
         elif reg=="PMU_PWRDN_ST":
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs["PMU_PWRDN_CON"])
             else:
-                self._regs[reg]=p.to_int()
-            self.triggerGdb()
-            
+                self.regs[reg]=p.to_int()
+            #self.triggerGdb()
+        elif reg=="PMU_CORE_PWR_ST":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+            #self.triggerGdb()
         elif reg=="PMU_BUS_IDLE_ST":
             if p.isRead():
-                self._regs[reg]=self._regs[reg]^(0xc0000)
-                p.set_int(self._regs[reg])
+                self.regs[reg]=self.regs[reg]^(0xc0000)
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-            self.triggerGdb()
+                self.regs[reg]=p.to_int()
+            #self.triggerGdb()
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+                self.regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         return True
             

@@ -157,3 +157,7 @@ class StepUntilBreak(gdb.Command):
         Executor("si").post()
 StepUntilBreak()
 GhidraCmd()
+
+
+SimpleCommand("checkpoint",lambda x: monitor(f"checkpoint:{x}"))
+SimpleCommand("restore",lambda x: monitor(f"restore:{x}"))

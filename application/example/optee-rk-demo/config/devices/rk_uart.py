@@ -3,10 +3,10 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *
 from rk_realview import fakePioDevice
-class RK_UART(TestAmbaDevice):
+class RK_UART(PyAmbaDevice):
     
     _REG_NAMES={
         0x0000:"UART_RBR", # Receive Buffer Register, defaut: 0x00000000
@@ -77,7 +77,7 @@ class RK_UART(TestAmbaDevice):
     }
     def __init__(self, **kwargs):
         super(RK_UART,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
@@ -94,17 +94,17 @@ class RK_UART(TestAmbaDevice):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
         if not p.daddr in self._REG_NAMES.keys():
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         #REG name
         reg=None
         if p.daddr==0x0:
-            if (self._regs["UART_LCR"]&(1<<7)):
+            if (self.regs["UART_LCR"]&(1<<7)):
                 reg="UART_DLL"
             else:
                 reg="UART_RBR_THR"
         elif p.daddr==0x4:
-            if (self._regs["UART_LCR"]&(1<<7)):
+            if (self.regs["UART_LCR"]&(1<<7)):
                 reg="UART_DLH"
             else:
                 reg="UART_IER"
@@ -120,14 +120,16 @@ class RK_UART(TestAmbaDevice):
                     print(str(self),": failed write",str(p))
             else:
                 p.set_int(0x0)
+            return True
         elif reg=="UART_LSR":
              if p.isRead():
                 #self.triggerGdb()
                 p.set_int(0x60)
+             return True
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+                self.regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
             

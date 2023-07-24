@@ -185,10 +185,13 @@ from soc.rk_grf import RK_GRF
 from soc.rk_pmucru import RK_PMUCRU
 from soc.rk_pmugrf import RK_PMUGRF
 from soc.rk_pmu import RK_PMU
+from soc.rk_cci import RK_CCI
 from soc.reseved import RK_Reserved
 from soc.rk_ddrc import RK_DDRC
 from devices.rk_hdmi import RK_HDMI
-
+from devices.rk_timer import RK_Timer
+from soc.rk_mailbox import RK_Mailbox
+from soc.rk_pmusgrf import RK_PMUSGRF
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
@@ -211,7 +214,8 @@ class Rk_pi4_RealView(Rk_RealView):
         redist_addr=0xFEF00000,
         maint_int=ArmPPI(num=25),
         gicv4=False,
-        its=Gicv3Its(pio_addr=0xFFC00000),
+        it_lines=288,
+        its=Gicv3Its(pio_addr=0xFEE20000),
     )
     sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
     i2c1=RK_I2C(pio_addr=0xFF110000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=91))
@@ -232,12 +236,12 @@ class Rk_pi4_RealView(Rk_RealView):
     ts_adc=fakePioDevice(pio_addr=0xFF260000,pio_size=0x10000)
     pmu=RK_PMU(pio_addr=0xFF310000,pio_size=0x10000,amba_id=0x0)
     pmugrf=RK_PMUGRF(pio_addr=0xFF320000,pio_size=0x10000,amba_id=0x0)
-    pmusgrf=fakePioDevice(pio_addr=0xFF330000,pio_size=0x10000)
+    pmusgrf=RK_PMUSGRF(pio_addr=0xFF330000,pio_size=0x10000)
     spi3=fakePioDevice(pio_addr=0xFF350000,pio_size=0x10000)
     pmutimer0_1=fakePioDevice(pio_addr=0xFF360000,pio_size=0x10000)
     uart4=RK_UART(pio_addr=0xFF370000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=134))
     wdt2=fakePioDevice(pio_addr=0xFF380000,pio_size=0x10000)
-    mailbox1=fakePioDevice(pio_addr=0xFF390000,pio_size=0x10000)
+    mailbox1=RK_Mailbox(pio_addr=0xFF390000,pio_size=0x10000,amba_id=0x0)
     intmem1=SimpleMemory(range=AddrRange(start=0xFF3B0000,end=0xFF3C0000),conf_table_reported=False)
     i2c0=RK_I2C(pio_addr=0xFF3C0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=89))
     i2c4=RK_I2C(pio_addr=0xFF3D0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=88))
@@ -251,7 +255,7 @@ class Rk_pi4_RealView(Rk_RealView):
     rga=fakePioDevice(pio_addr=0xFF680000,pio_size=0x10000)
     efuse=fakePioDevice(pio_addr=0xFF690000,pio_size=0x10000)
     dcf=fakePioDevice(pio_addr=0xFF6A0000,pio_size=0x10000)
-    mailbox0=fakePioDevice(pio_addr=0xFF6B0000,pio_size=0x10000)
+    mailbox0=RK_Mailbox(pio_addr=0xFF6B0000,pio_size=0x10000,amba_id=0x0)
     dmac0=fakePioDevice(pio_addr=0xFF6D0000,pio_size=0x10000)
     dmac1=fakePioDevice(pio_addr=0xFF6E0000,pio_size=0x10000)
     gpio0=fakePioDevice(pio_addr=0xFF720000,pio_size=0x10000)
@@ -270,8 +274,20 @@ class Rk_pi4_RealView(Rk_RealView):
     typec_phy1=fakePioDevice(pio_addr=0xFF800000,pio_size=0x40000)
     wdt1=fakePioDevice(pio_addr=0xFF840000,pio_size=0x8000)
     wdt0=fakePioDevice(pio_addr=0xFF848000,pio_size=0x8000)
-    timer0_5_6ch=fakePioDevice(pio_addr=0xFF850000,pio_size=0x8000)
-    timer6_11_6ch=fakePioDevice(pio_addr=0xFF858000,pio_size=0x8000)
+    #timer0_5_6ch
+    timer0=RK_Timer(pio_addr=0xFF850000,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=113))
+    timer1=RK_Timer(pio_addr=0xFF850200,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=114))
+    timer2=RK_Timer(pio_addr=0xFF850400,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=115))
+    timer3=RK_Timer(pio_addr=0xFF850600,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=116))
+    timer4=RK_Timer(pio_addr=0xFF850800,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=117))
+    timer5=RK_Timer(pio_addr=0xFF850a00,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=118))
+    #timer6_11_6ch
+    timer6=RK_Timer(pio_addr=0xFF858000,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=119))
+    timer7=RK_Timer(pio_addr=0xFF858200,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=120))
+    timer8=RK_Timer(pio_addr=0xFF858400,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=121))
+    timer9=RK_Timer(pio_addr=0xFF858600,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=122))
+    timer10=RK_Timer(pio_addr=0xFF858800,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=123))
+    timer11=RK_Timer(pio_addr=0xFF858a00,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=124))
     stimer0_5_6ch=fakePioDevice(pio_addr=0xFF860000,pio_size=0x8000)
     stimer6_11_6ch=fakePioDevice(pio_addr=0xFF868000,pio_size=0x8000)
     spdif=fakePioDevice(pio_addr=0xFF870000,pio_size=0x10000)
@@ -298,7 +314,7 @@ class Rk_pi4_RealView(Rk_RealView):
     ddrc1=RK_DDRC(pio_addr=0xFFA88000,pio_size=0x4000,amba_id=0x0)
     service_noc3=fakePioDevice(pio_addr=0xFFA8C000,pio_size=0x4000)
     service_noc4=fakePioDevice(pio_addr=0xFFA90000,pio_size=0x70000)
-    cci500=fakePioDevice(pio_addr=0xFFB00000,pio_size=0x100000)
+    cci500=RK_CCI(pio_addr=0xFFB00000,pio_size=0x100000,amba_id=0x0)
     efuse1=fakePioDevice(pio_addr=0xFFFA0000,pio_size=0x10000)
     sdmac0=fakePioDevice(pio_addr=0xFFFB0000,pio_size=0x10000)
     sdmac1=fakePioDevice(pio_addr=0xFFFC0000,pio_size=0x10000)
@@ -408,8 +424,8 @@ self.typec_phy0,
 self.typec_phy1,
 self.wdt1,
 self.wdt0,
-self.timer0_5_6ch,
-self.timer6_11_6ch,
+self.timer0,self.timer1,self.timer2,self.timer3,self.timer4,self.timer5,
+self.timer6,self.timer7,self.timer8,self.timer9,self.timer10,self.timer11,
 self.stimer0_5_6ch,
 self.stimer6_11_6ch,
 self.spdif,
@@ -455,8 +471,8 @@ self.reserved[1]
     def __init__(self, **kwargs):
         super(Rk_pi4_RealView,self).__init__()
         #self.uart2._function=uartPacket
-        self.timer0_5_6ch._function=timerPacket
-        self.timer6_11_6ch._function=timerPacket
+        #self.timer0_5_6ch._function=timerPacket
+        #self.timer6_11_6ch._function=timerPacket
         #self.reserved[0]._function=packetTriggerGdb
         self.grf._function=grfPacket
         self.clock32KHz.voltage_domain = self.io_voltage

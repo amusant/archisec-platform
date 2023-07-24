@@ -3,10 +3,10 @@ import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *#TestAmbaPioDevice,TestAmbaDevice,TestAmbaIntDevice
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
-class RK_PMUCRU(TestAmbaPioDevice):
+class RK_PMUCRU(PyAmbaPioDevice):
     
     _REG_NAMES={
         0x0000:"PMUCRU_PPLL_CON0", # PPLL configuration register0, defaut: 0x000000a9
@@ -58,7 +58,7 @@ class RK_PMUCRU(TestAmbaPioDevice):
     }
     def __init__(self, **kwargs):
         super(RK_PMUCRU,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
@@ -77,21 +77,21 @@ class RK_PMUCRU(TestAmbaPioDevice):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
         if not p.daddr in self._REG_NAMES.keys():
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="PMUCRU_PPLL_CON2":
             if p.isRead():
                 #self.triggerGdb()
-                p.set_int(self._regs[reg]|(1<<31))
+                p.set_int(self.regs[reg]|(1<<31))
             else:
-                self.triggerGdb()
-                self._regs[reg]=p.to_int()|(1<<31) #PLL is locked
+                #self.triggerGdb()
+                self.regs[reg]=p.to_int()|(1<<31) #PLL is locked
         else:
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self._regs[reg]:x}-0x{p.to_int():x}")
+                self.regs[reg]=p.to_int()
+        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         return True
             

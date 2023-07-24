@@ -24,6 +24,7 @@ TARGET_HOST=bin/main
 HOST_TA=bin/$(HOST_TA_UUID).ta
 TARGET_ATTACK=bin/attack
 TARGET_HOST_SE=bin/main_se
+TARGET_BOOT=bin/bootrom
 #****************************************************************
 #DISKS
 #****************************************************************

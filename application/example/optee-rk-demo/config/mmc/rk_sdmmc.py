@@ -5,8 +5,8 @@ import _m5
 import m5
 import os
 from m5.util.fdthelper import *
-from m5.objects.TestPio import *
-from m5.objects.TestAmba import *
+from m5.objects.PyPio import *
+from m5.objects.PyAmba import *
 from rk_realview import fakePioDevice
 import queue
 
@@ -34,39 +34,42 @@ class IDMAC_desc:
             self.nextChain=(DES3[3]<<24)+(DES3[2]<<16)+(DES3[1]<<8)+(DES3[0])
         else:
             self.buffer2Addr=(DES3[3]<<24)+(DES3[2]<<16)+(DES3[1]<<8)+(DES3[0])
-    def pushData(self,data):
-        print(str(self.dev),f":IDMAC,push@{self.buffer1Addr:x}:",
-              len(data),"bsize=",self.buffer1Size)
-        self.dev.maWrite(self.buffer1Addr,data)
-    def readData(self,offset):
-        data=self.dev.readBlock(offset,self.buffer1Size)
-        self.dev.writeToFile(str(data)+"\n")
-        if type(data)!=_m5.DataVec:
-            tmpdata=_m5.DataVec(len(data))
-            for i in range(len(data)):
-                tmpdata[i]=data[i]
-            data=tmpdata
-        string=f"{str(self.dev)}:IDMAC,read@{offset}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
+    def push(self,data):
+        tmpdata=self.toDataVec(data,self.buffer1Size)
+        string=f"{str(self.dev)}:IDMAC,push@{str(data)}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
         print(string)
         self.dev.writeToFile(string)
-        self.dev.maWrite(self.buffer1Addr,data)
+        self.dev.dmaWrite(self.buffer1Addr,tmpdata)
+        if len(data)>self.buffer1Size:
+            remainingData=data[self.buffer1Size:]
+            next=self.next()
+            if next!=None:
+                next.push(remainingData)
+    def readData(self,offset):
+        data=self.dev.readBlock(offset,self.buffer1Size)
+        if len(data)==0:
+            return
+        
+        tmpdata=self.toDataVec(data,len(data))
+        string=f"{str(self.dev)}:IDMAC,read@{offset}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
+        print(string)
+        self.dev.writeToFile(self.datahex(data)+"\n")
+        self.dev.writeToFile(string)
+        self.dev.dmaWrite(self.buffer1Addr,tmpdata)
         next=self.next()
         if next!=None:
-            buffoffset=self.buffer1Size//self.dev._card_block_len
+            buffoffset=self.buffer1Size//self.dev.getSD_BlockLen()
             new_offset=offset+buffoffset
             next.readData(new_offset)
     def readSingleBlock(self,offset):
-        blklen=self.dev._card_block_len
+        blklen=self.dev.getSD_BlockLen()
         data=self.dev.readBlock(offset,blklen)
-        print(data)
-        if type(data)!=_m5.DataVec:
-            tmpdata=_m5.DataVec(len(data))
-            for i in range(len(data)):
-                tmpdata[i]=data[i]
-            data=tmpdata
-        print(str(self.dev),f":IDMAC,read@{offset}->{self.buffer1Addr:x}:",
-              len(data),"bsize=",self.buffer1Size)
-        self.dev.maWrite(self.buffer1Addr,data)
+        tmpdata=self.toDataVec(data,len(data))
+        
+        string=f"{str(self.dev)}:IDMAC,read@{offset}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
+        self.dev.writeToFile(self.datahex(data)+"\n")
+        self.dev.writeToFile(string)
+        self.dev.dmaWrite(self.buffer1Addr,tmpdata)
     def next(self):
             if self.chain:
                 if self.lastDesc:
@@ -78,23 +81,36 @@ class IDMAC_desc:
             else:
                 if self.lastDesc:
                     return None
-                DSL=(self.dev._regs["SDMMC_BMOD"]&0x7c)>>2
+                DSL=(self.dev.regs["SDMMC_BMOD"]&0x7c)>>2
                 DSL=DSL*4
                 return IDMAC_desc(self.addr+DSL,self.dev)
     def DES(self,i):
         DES=_m5.DataVec(4)
-        self.dev.maRead(self.addr+i*4,DES)
+        self.dev.dmaRead(self.addr+i*4,DES)
         return DES
     def setOwn(self):
         DES0=self.DES(0)
         DES0[3]=0x80|DES0[3]
-        self.dev.maWrite(self.addr,DES0)
+        self.dev.dmaWrite(self.addr,DES0)
     def resetOwn(self):
         DES0=self.DES(0)
         DES0[3]=0x7f&DES0[3]
-        self.dev.maWrite(self.addr,DES0)
-    
-class RK_sdMMC(TestAmbaDevice):
+        self.dev.dmaWrite(self.addr,DES0)
+    def datahex(self,d):
+        out=""
+        for a in d:
+            out+=f"{a:x}, "
+        return out
+    def toDataVec(self,data,veclen):
+        veclen=min(len(data),veclen)
+        if type(data)!=_m5.DataVec:
+            tmpdata=_m5.DataVec(veclen)
+            for i in range(veclen):
+                tmpdata[i]=data[i]
+            return tmpdata
+        else:
+            return data
+class RK_sdMMC(PyAmbaDevice):
     
     _REG_NAMES={
         0x0000 :"SDMMC_CTRL", # Control register default: 0x01000000
@@ -182,49 +198,13 @@ class RK_sdMMC(TestAmbaDevice):
         "SDMMC_BACK_END_POWER": 0x00000000,
         "SDMMC_EMMC_DDR_REG": 0x00000000,
         "SDMMC_FIFO_BASE": 0x00001000,
+        "SDCARD_BLOCKLEN": 0x00000200,
     }
-    #FIFO go up to 0x10000
-    def handleFifoReq(self,p):
-        print(str(self),"FIFO ACCESS:",p.RorW(),self._fifo.qsize())
-        #self.triggerGdb()
-        if p.isRead():
-            if self._fifo.empty():
-                self.regSetBit("SDMMC_STATUS",2)#is empty
-            else:
-                for i in range(len(p.data)):
-                    p.data[i]=self._fifo.get()
-                if self._fifo.empty():
-                    self.regSetBit("SDMMC_STATUS",2)#is empty
-                    self.regResetBit("SDMMC_RINTSTS",5)
-                else:
-                    self.regResetBit("SDMMC_STATUS",3)#is not empty
-        else:
-            for i in range(len(p.data)):
-                self._fifo.put(p.data[i])
-    def getFifoBase(self):
-       
-        #self.triggerGdb()
-        val=0x00001000
-        return val
-    
-    def pushFifo(self,data):
-        for i in range(len(data)):
-            self._fifo.put(data[i])
-            
-        #29:17 FIFO COUNT
-        self._regs["SDMMC_STATUS"]=self._regs["SDMMC_STATUS"]&(~(0xfff<<17))|((0xfff&len(data))<<17)
-        print(str(self),"PUSH FIFO:",len(data),"fifo len=",self._fifo.qsize())
-        self._regs["SDMMC_BYTCNT"]
-        #fifo is not empty
-        self.regResetBit("SDMMC_STATUS",2)
-        #fifo is not full
-        self.regResetBit("SDMMC_STATUS",3)
-        #not waiting for more data
-        self.regResetBit("SDMMC_RINTSTS",5)
+   
     def regSet(self,reg,mask):
-        self._regs[reg]=self._regs[reg]|mask
+        self.regs[reg]=self.regs[reg]|mask
     def regReset(self,reg,mask):
-        self._regs[reg]=self._regs[reg]&~mask
+        self.regs[reg]=self.regs[reg]&~mask
     def regSetBit(self,reg,bit):
          self.regSet(reg,(1<<bit))
     def regResetBit(self,reg,bit):
@@ -267,18 +247,27 @@ class RK_sdMMC(TestAmbaDevice):
         self.regSetBit("SDMMC_RINTSTS",8)
         self.regSetBit("SDMMC_RINTSTS",2)
         self.regSetBit("SDMMC_RINTSTS",1)
+    def getSDStatus(self):#/sys/block/mmcblk0/device/ssr
+        ssr=0x000000000000000004009000080a3700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+        return list(ssr.to_bytes(512,"little"))
+    def getSCR(self):
+        scr=0x0245804300000000
+        return list(scr.to_bytes(8,"little"))
+    def getSD_BlockLen(self):
+        return self.regs["SDCARD_BLOCKLEN"]
     def __init__(self, **kwargs):
         super(RK_sdMMC,self).__init__(**kwargs)
-        self._regs=self._REG_DEFAULT.copy()
+        self.regs=self._REG_DEFAULT.copy()
         self._file=None
         self._acmd=False
-        self._fifo=queue.Queue(256*32)
+        self.resetFifo()
         self._img="system/semihosting/rockpi4.img"
+        self._readingMultipleBlock=False
     def readBlock(self,k,blklen=None,unitblk=None):
         if blklen==None:
-            blklen=self._card_block_len
+            blklen=self.getSD_BlockLen()
         if unitblk==None:
-            unitblk=blklen
+            unitblk=self.getSD_BlockLen()
         with open(self._img, 'rb') as f:
             f.seek(k*unitblk)
             d=f.read(blklen)
@@ -289,29 +278,20 @@ class RK_sdMMC(TestAmbaDevice):
         self._file.write(string)
         self._file.flush()
     def IDMACenabled(self):
-        return (self._regs["SDMMC_BMOD"]&0x80)>0
-    def resetFifo(self):
-        #fifo is empty
-        self.regSetBit("SDMMC_STATUS",2)
-        #fifo is not full
-        self.regResetBit("SDMMC_STATUS",3)
-        self._fifo=queue.Queue(256*32)
-    def fillFifo(self):
-        #fifo is not empty
-        self.regResetBit("SDMMC_STATUS",2)
-        #fifo is full 
-        self.regSetBit("SDMMC_STATUS",3)
+        return (self.regs["SDMMC_BMOD"]&0x80)>0
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)
+    def printToGem5(self,msg):
+        print(f"{str(self)}: {msg}",end='')
     def triggerGdb(self): 
         root=self._parent._parent._parent
         root.system.workload.triggerGDB(7,0,"",0)
     def handleRegister(self,reg,p):
         if p.isRead():
-            p.set_int(self._regs[reg])
+            p.set_int(self.regs[reg])
         else:
-            self._regs[reg]=p.to_int()
+            self.regs[reg]=p.to_int()
             
     def handlePacket(self,p):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
@@ -324,7 +304,7 @@ class RK_sdMMC(TestAmbaDevice):
             if p.daddr>=0x10 and p.daddr<0x20 and p.isRead():
                 self.ReadRespUnaligned(p)
                 return
-            print("error unknow register:",hex(p.daddr))
+            print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="SDMMC_STATUS":
@@ -336,30 +316,30 @@ class RK_sdMMC(TestAmbaDevice):
             if p.isWrite():
                 if p.to_int()&0x2:
                   self.resetFifo()
-                self._regs[reg]=p.to_int()
+                self.regs[reg]=p.to_int()
         elif reg=="SDMMC_BMOD":
             if p.isRead():
-                p.set_int(self._regs[reg]&0xfffffffe)
+                p.set_int(self.regs[reg]&0xfffffffe)
             else:
-                self._regs[reg]=p.to_int()
+                self.regs[reg]=p.to_int()
         elif reg=="SDMMC_CMD":
             if p.isWrite():
-                self._regs[reg]=p.to_int()
-                if self._regs[reg]&0x80000000:
+                self.regs[reg]=p.to_int()
+                if self.regs[reg]&0x80000000:
                     self.HandleCmd()
-                    self._regs[reg]=self._regs[reg]&~0x80000000
+                    self.regs[reg]=self.regs[reg]&~0x80000000
             else:
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
         elif reg =="SDMMC_RINTSTS":
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=self._regs[reg]&~(p.to_int()&0x80f)
+                self.regs[reg]=self.regs[reg]&~(p.to_int()&0x80f)
         elif reg =="SDMMC_IDSTS":
             if p.isRead():
-                p.set_int(self._regs[reg])
+                p.set_int(self.regs[reg])
             else:
-                self._regs[reg]=self._regs[reg]&~(p.to_int()&0x337)
+                self.regs[reg]=self.regs[reg]&~(p.to_int()&0x337)
         elif reg =="SDMMC_MASKINT":
             self.triggerGdb()
             if p.isWrite():
@@ -377,23 +357,24 @@ class RK_sdMMC(TestAmbaDevice):
         else:
             
             self.handleRegister(reg,p)
-        self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
-        self.sendToGdb(f"{reg}={self._regs[reg]:x}\n")
-        self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
-        self.writeToFile(f"{reg}={self._regs[reg]:x}\n")
+        sta=f"{reg}:{self.regs[reg]}-[{p.RorW()}{p.size}:{p.to_int():x}]"
+        #self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
+        #self.sendToGdb(f"{reg}={self.regs[reg]:x}\n")
+        #print(str(self),":",sta)
+        self.writeToFile(sta+"\n")
         return True
     def dmaEnabled(self):
-        return bool(self._regs["SDMMC_CTRL"]&(1<<5))
+        return (self.regs["SDMMC_CTRL"]&(1<<5))>0
     #CMD
     def illegalCmdR1(self):
-        self._regs["SDMMC_RESP0"]=0x5
+        self.regs["SDMMC_RESP0"]=0x5
     def idleR1(self):
-        self._regs["SDMMC_RESP0"]=0x1
+        self.regs["SDMMC_RESP0"]=0x1
     def idleR1b(self):
-        self._regs["SDMMC_RESP0"]=0xff01
+        self.regs["SDMMC_RESP0"]=0xff01
     def HandleCmd(self):
-        raw_cmd=self._regs["SDMMC_CMD"]&0xffffffff
-        arg=self._regs["SDMMC_CMDARG"]
+        raw_cmd=self.regs["SDMMC_CMD"]&0xffffffff
+        arg=self.regs["SDMMC_CMDARG"]
         cmd=raw_cmd&0x03f
         cmd_type=""
         if raw_cmd&0x800:
@@ -404,37 +385,37 @@ class RK_sdMMC(TestAmbaDevice):
             cmd_type+="W"
         else:
             cmd_type+="R"
-        self._regs["SDMMC_RESP0"]=0x1
-        self._regs["SDMMC_RESP1"]=0x0
-        self._regs["SDMMC_RESP2"]=0x0
-        self._regs["SDMMC_RESP3"]=0x0
-        self._regs["SDMMC_RINTSTS"]=0x00000006
+        self.regs["SDMMC_RESP0"]=0x1
+        self.regs["SDMMC_RESP1"]=0x0
+        self.regs["SDMMC_RESP2"]=0x0
+        self.regs["SDMMC_RESP3"]=0x0
+        self.regs["SDMMC_RINTSTS"]=0x00000006
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg))
         if cmd==0:
-            self._regs["SDMMC_RESP0"]=0x1
+            self.regs["SDMMC_RESP0"]=0x1
             self.commanDone()
         elif cmd==2:
             
             self.illegalCmdR1()
-            #self._regs["SDMMC_RESP0"]=0xdeadbeef
-            #self._regs["SDMMC_RESP1"]=0xdeadbeef
-            #self._regs["SDMMC_RESP2"]=0xdeadbeef
-            #self._regs["SDMMC_RESP3"]=0xdeadbeef
+            #self.regs["SDMMC_RESP0"]=0xdeadbeef
+            #self.regs["SDMMC_RESP1"]=0xdeadbeef
+            #self.regs["SDMMC_RESP2"]=0xdeadbeef
+            #self.regs["SDMMC_RESP3"]=0xdeadbeef
             self.commanDone()
         elif cmd==3:
             self.idleR1()
             if not(hasattr(self,"_old_rca")):
                 self._old_rca=0
-            self._regs["SDMMC_RESP0"]=0x0003+(self._old_rca<<16)
+            self.regs["SDMMC_RESP0"]=0x0003+(self._old_rca<<16)
             self._old_rca+=1
             self.commanDone()
         elif cmd==5:
-            self._regs["SDMMC_RESP0"]= 0x88ffff00
+            self.regs["SDMMC_RESP0"]= 0x88ffff00
             self.illegalCmdR1()
             self.commandFailure()
         elif cmd==6: #ACMD6
             if self._acmd:
-                self._regs["SDMMC_RESP0"]=1
+                self.regs["SDMMC_RESP0"]=1
                 self.commanDone()
             else:
                 fifo=[i+1 for i in range((0x40))]
@@ -452,21 +433,32 @@ class RK_sdMMC(TestAmbaDevice):
             self.commanDone()
         elif cmd==8:
             self.illegalCmdR1()
-            #self._regs["SDMMC_RESP0"]=0x000001AA
+            #self.regs["SDMMC_RESP0"]=0x000001AA
             self.commanDone()
         elif cmd==9:#SEND_CSD:/sys/block/device/mmcblk1/csd
-            self._regs["SDMMC_RESP3"]=0x400e0032
-            self._regs["SDMMC_RESP2"]=0x53590000
-            self._regs["SDMMC_RESP1"]=0xe8f37f80 
-            self._regs["SDMMC_RESP0"]=0x0a4040df
+            self.regs["SDMMC_RESP3"]=0x400e0032
+            self.regs["SDMMC_RESP2"]=0x53590000
+            self.regs["SDMMC_RESP1"]=0xe8f37f80 
+            self.regs["SDMMC_RESP0"]=0x0a4040df
             self.commanDone()
-            self.triggerGdb()
+            #self.triggerGdb()
         elif cmd==12:
+            self.regResetBit("SDMMC_RINTSTS",5)
             self.regSet("SDMMC_RINTSTS",0xc)
-            self._regs["SDMMC_RESP0"]= 0x1
+            self.regs["SDMMC_RESP0"]= 0x1
+            self._readingMultipleBlock=False
+            self.commanDone()
+        elif cmd==13:#acmd13
+            ssr=self.getSDStatus()
+            self.regs["SDMMC_RINTSTS"]=0x002c
+            if self.dmaEnabled():
+                self.IDMAC_pushdata(ssr)
+            else:
+                self.pushFifo(ssr)
+            self.regReset("SDMMC_CMD",0x4200)
             self.commanDone()
         elif cmd==16:#blockLen
-            self._card_block_len=arg
+            self.regs["SDCARD_BLOCKLEN"]=arg
             self.idleR1()
             self.commanDone()
         elif cmd==17:#READ_SINGLE_BLOCK
@@ -478,7 +470,7 @@ class RK_sdMMC(TestAmbaDevice):
             #self.regSetBit("SDMMC_RINTSTS",3)#Data transfer over
             #self.regSetBit("SDMMC_RINTSTS",2)
             self.commanDone()
-            self._regs["SDMMC_RINTSTS"]=0xc
+            self.regs["SDMMC_RINTSTS"]=0xc
         elif cmd==18:#READ_MULTIPLE_BLOCK
             self.idleR1()
             if self.dmaEnabled():
@@ -488,24 +480,27 @@ class RK_sdMMC(TestAmbaDevice):
             #self.regSetBit("SDMMC_RINTSTS",3)#Data transfer over
             #self.regSetBit("SDMMC_RINTSTS",2)
             self.commanDone()
-            self._regs["SDMMC_RINTSTS"]=0xc
+            self.regs["SDMMC_RINTSTS"]=0xc
             
         elif cmd==55:
             self._acmd=True
-            self._regs["SDMMC_CMD"]
-            self._regs["SDMMC_RESP0"]=0x7F#why does this work ?
+            self.regs["SDMMC_CMD"]
+            self.regs["SDMMC_RESP0"]=0x7F#why does this work ?
             self.commanDone()
         elif cmd==41:#send OCR
-            self._regs["SDMMC_RESP0"]= 0xc0ff8000 
-            #self._regs["SDMMC_RESP0"]=int(input("input RESP0:"),16)
+            self.regs["SDMMC_RESP0"]= 0xc0ff8000 
+            #self.regs["SDMMC_RESP0"]=int(input("input RESP0:"),16)
             self.commanDone()
         elif cmd==51:
-            self._regs["SDMMC_RINTSTS"]=0x002c
-            base=self._regs["SDMMC_FIFO_BASE"]
-            blk_count=self._regs["SDMMC_BYTCNT"]
-            blk_size=self._regs["SDMMC_BLKSIZ"]
-            fifo=[0 for i in range((8))]
-            self.pushFifo(fifo)
+            self.regs["SDMMC_RINTSTS"]=0x002c
+            base=self.regs["SDMMC_FIFO_BASE"]
+            blk_count=self.regs["SDMMC_BYTCNT"]
+            blk_size=self.regs["SDMMC_BLKSIZ"]
+            scr=self.getSCR()
+            if self.dmaEnabled():
+                self.IDMAC_pushdata(scr)
+            else:
+                self.pushFifo(scr)
             self.regReset("SDMMC_CMD",0x4200)
             self.commanDone()
         
@@ -517,29 +512,14 @@ class RK_sdMMC(TestAmbaDevice):
             self._acmd=False
         
         #self.triggerGdb()
-        resp=self._regs["SDMMC_RESP0"]
+        resp=self.regs["SDMMC_RESP0"]
         print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",hex(resp))
         msg=f"{str(self)}: 0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):{arg:x}->{resp:x}\n"
         self.sendToGdb(msg)
         self.writeToFile(msg)
         
-    def receive(self,data):
-        if(self.IDMACenabled()):
-            self.launchIDMAC(data)
-        else:
-            self.pushFifo(data)
-    def readMultipleBlocks(self,offset):
-        if(self.IDMACenabled()):
-            self.IDMAC_readMultipleBlock(offset)
-        else:
-            self.readFifo(offset)
-    def readSingleBlock(self,offset):
-        if(self.IDMACenabled()):
-            self.IDMAC_readSingleBlock(offset)
-        else:
-            self.readFifo(offset)
     def IDMAC_readMultipleBlock(self,offset):
-        addr=self._regs["SDMMC_DBADDR"]
+        addr=self.regs["SDMMC_DBADDR"]
         desc=IDMAC_desc(addr,self)
         desc.readData(offset)
         self.regResetBit("SDMMC_IDSTS",0)#Transmit
@@ -550,8 +530,20 @@ class RK_sdMMC(TestAmbaDevice):
         self.regResetBit("SDMMC_IDSTS",11)
         self.regResetBit("SDMMC_IDSTS",12)
         #self.triggerGdb()
+    def IDMAC_pushdata(self,data):
+        addr=self.regs["SDMMC_DBADDR"]
+        desc=IDMAC_desc(addr,self)
+        desc.push(data)
+        self.regResetBit("SDMMC_IDSTS",0)#Transmit
+        self.regResetBit("SDMMC_IDSTS",1)#Receive
+        self.regSetBit("SDMMC_IDSTS",1)
+        self.regSetBit("SDMMC_IDSTS",8)
+        self.regResetBit("SDMMC_IDSTS",10)
+        self.regResetBit("SDMMC_IDSTS",11)
+        self.regResetBit("SDMMC_IDSTS",12)
+        #self.triggerGdb()
     def IDMAC_readSingleBlock(self,offset):
-        addr=self._regs["SDMMC_DBADDR"]
+        addr=self.regs["SDMMC_DBADDR"]
         desc=IDMAC_desc(addr,self)
         desc.readSingleBlock(offset)
         self.regResetBit("SDMMC_IDSTS",0)#Transmit
@@ -562,16 +554,68 @@ class RK_sdMMC(TestAmbaDevice):
         self.regResetBit("SDMMC_IDSTS",11)
         self.regResetBit("SDMMC_IDSTS",12)
         #self.triggerGdb()
-        
+    
+    #******FIFO
+    def resetFifo(self):
+        #fifo is empty
+        self._fifo=queue.Queue(256*32)
+        self.updateFifoRegs()
     def FIFO_readSingleBlock(self,offset):
-        blklen=self._card_block_len
+        blklen=self.getSD_BlockLen()
         data=self.readBlock(offset,blklen)
         self.pushFifo(data)
-        self.triggerGdb()
+        #self.updateFifo()
+    def updateFifo(self):
+        if self._readingMultipleBlock:
+            blklen=self.getSD_BlockLen()
+            rx_wmark=(self.regs["SDMMC_FIFOTH"]>>16)&0xfff
+            if self._fifo.qsize()<rx_wmark:
+                self.FIFO_readSingleBlock(self._readoffset)
+                self._readoffset+=1
+        self.updateFifoRegs()
     def FIFO_readMultipleBlock(self,offset):
-        blklen=self._card_block_len
-        for i in range(4):
-            data=self.readBlock(offset,blklen)
-            self.pushFifo(data)
-            offset+=1
-        self.triggerGdb()
+        blklen=self.getSD_BlockLen()
+        self._readoffset=offset
+        self._readingMultipleBlock=True
+        self.regSetBit("SDMMC_RINTSTS",5)#Waitin for more data
+        self.updateFifo()
+    def handleFifoReq(self,p):
+        #print(str(self),"FIFO ACCESS:",p.RorW(),self._fifo.qsize())
+        #self.triggerGdb()
+        if p.isRead():
+            if self._fifo.empty():
+                self.regSetBit("SDMMC_STATUS",2)#is empty
+            else:
+                for i in range(len(p.data)):
+                    p.data[i]=self._fifo.get()
+                self.updateFifo()
+        else:
+            for i in range(len(p.data)):
+                self._fifo.put(p.data[i])
+    def updateFifoRegs(self):
+        fifo_len=self._fifo.qsize()
+        if self._fifo.empty():
+            self.regSetBit("SDMMC_STATUS",2)
+        else:
+            self.regResetBit("SDMMC_STATUS",2)
+        if self._fifo.full():
+            self.regSetBit("SDMMC_STATUS",3)
+        else:
+            self.regResetBit("SDMMC_STATUS",3)
+        rx_wmark=(self.regs["SDMMC_FIFOTH"]>>16)&0xfff
+        if fifo_len>rx_wmark:
+            self.regResetBit("SDMMC_RINTSTS",5)#RXDR
+            self.regResetBit("SDMMC_STATUS",0)#fifo_rx_watermark 
+
+        self.regs["SDMMC_STATUS"]=self.regs["SDMMC_STATUS"]&(~(0xfff<<17))|((0xfff&fifo_len)<<17)
+    def pushFifo(self,data):
+        for i in range(len(data)):
+            self._fifo.put(data[i])
+            
+        #29:17 FIFO COUNT
+        
+        #print(str(self),"PUSH FIFO:",len(data),"fifo len=",self._fifo.qsize())
+        self.regs["SDMMC_BYTCNT"]
+        self.regResetBit("SDMMC_RINTSTS",5)
+        
+        self.updateFifoRegs()
