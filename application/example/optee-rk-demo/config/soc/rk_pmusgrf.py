@@ -155,8 +155,9 @@ class RK_PMUSGRF(PyAmbaPioDevice):
     }
     def __init__(self, amba_id=0x0,**kwargs):
         self.amba_id =amba_id
-        super(RK_PMUSGRF,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
+        super(RK_PMUSGRF,self).__init__(**kwargs)
+        
         self._file=None
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
@@ -174,7 +175,7 @@ class RK_PMUSGRF(PyAmbaPioDevice):
     def handlePacket(self,p):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
-        self.triggerGdb()
+        #self.triggerGdb()
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
             return False

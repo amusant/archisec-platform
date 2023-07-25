@@ -147,33 +147,6 @@ Memory map:
                
         
 """
-
-if __name__ == "__main__":
-    import re
-    memories=[]
-    devices=[]
-    with open("rk_pi4.py") as f:
-        for l in f:
-            #print(l,end='')
-            m=re.search("(.)[ ]+(0x[a-fA-F\d_]+)-(0x[a-fA-F\d_]+): (.+) \(\d+.\)",l)
-            if m:
-                c=m.group(1)
-                st=m.group(2).replace("_","")
-                end=m.group(3).replace("_","")
-                name=re.sub("-|~|/|\.| ","_",m.group(4)).lower()
-                if name !="reserved":
-                    if c=="M":
-                        memories.append(name)
-                        print(f"{name}=SimpleMemory(range=AddrRange(start={st},end={end}),conf_table_reported=False)")
-                    else:
-                        devices.append(name)
-                        size=int(end,16)-int(st,16)
-                        print(f"{name}=fakePioDevice(pio_addr={st},pio_size={hex(size)})")
-    print("mem",memories)
-    print("dev",end=' ')
-    for d in devices:
-        print(f"self.{d}",end=',\n')
-    exit(0)
 from rk_realview import *
 from rk_device_impl import *
 from mmc.rk_emmc import RK_eMMC
@@ -206,17 +179,11 @@ class Rk_pi4_RealView(Rk_RealView):
     hsic_phy=fakePioDevice(pio_addr=0xFE370000,pio_size=0x10000)
     usb2_0_host0=fakePioDevice(pio_addr=0xFE380000,pio_size=0x40000)
     usb2_0_host1=fakePioDevice(pio_addr=0xFE3C0000,pio_size=0x40000)
+    debug=fakePioDevice(pio_addr=0xFE400000,pio_size=0x400000)
     usb3_0_2_0_otg0=fakePioDevice(pio_addr=0xFE800000,pio_size=0x100000)
     usb3_0_2_0_otg1=fakePioDevice(pio_addr=0xFE900000,pio_size=0x100000)
     dp=fakePioDevice(pio_addr=0xFEC00000,pio_size=0x100000)
-    gics500=Gicv3(
-        dist_addr=0xFEE00000,
-        redist_addr=0xFEF00000,
-        maint_int=ArmPPI(num=25),
-        gicv4=False,
-        it_lines=288,
-        its=Gicv3Its(pio_addr=0xFEE20000),
-    )
+    gics500=Gicv3(dist_addr=0xFEE00000,redist_addr=0xFEF00000,maint_int=ArmPPI(num=25),gicv4=False,it_lines=288,its=Gicv3Its(pio_addr=0xFEE20000))
     sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
     i2c1=RK_I2C(pio_addr=0xFF110000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=91))
     i2c2=RK_I2C(pio_addr=0xFF120000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=67))
@@ -364,6 +331,7 @@ self.hsic,
 self.hsic_phy,
 self.usb2_0_host0,
 self.usb2_0_host1,
+self.debug,
 self.usb3_0_2_0_otg0,
 self.usb3_0_2_0_otg1,
 self.dp,

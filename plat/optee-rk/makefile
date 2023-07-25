@@ -69,6 +69,13 @@ REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_exa
 all:|$(REPOS)
 	make -C build -f rockpi4.mk toolchains
 	make -C build -f rockpi4.mk -j1 DEBUG=1
+all_wsl:
+	make -C build -f rockpi4.mk toolchains
+	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j8 DEBUG=1
+
+linux-config: linux $(TOOLCHAIN)
+	$(MAKE) ARCH=arm64 CROSS_COMPILE=$(CROSS_COMPILE) -C linux menuconfig
+
 flash:
 	make -C build -f rockpi4.mk flash 
 #install repo

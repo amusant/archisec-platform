@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "gzip.h": "c",
+        "context_mgmt.h": "c",
+        "delay_timer.h": "c"
+    }
+}

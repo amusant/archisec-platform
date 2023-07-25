@@ -96,7 +96,7 @@ class RK_Timer(PyAmbaIntDevice):
     def __init__(self, **kwargs):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._period=10000
+        self._period=100
         self._file=None
         self._gdb_enabled=True
     def startup(self):
