@@ -212,7 +212,7 @@ class RK_eMMC(PyAmbaDevice):
                 pass   
         elif reg == "MMC_NORINTSTSENA":
             if p.isWrite() and p.to_int()!=0:
-                #self.triggerInt()
+                #self.raiseInt()
                 self.regs["MMC_NORINTSTS"]=0x8
                 #self.triggerGdb()
         else:

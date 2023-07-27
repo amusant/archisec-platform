@@ -345,8 +345,7 @@ class RK_sdMMC(PyAmbaDevice):
             if p.isWrite():
                 self.regSet("SDMMC_MINTSTS",0x80f&p.to_int())
                 if 0x80f&p.to_int()!=0:
-                    self.triggerInt()
-                self.triggerInt()
+                    self.raiseInt()
             self.handleRegister(reg,p)
         elif reg=="SDMMC_FIFO_BASE":
             #self.triggerGdb()
@@ -427,7 +426,7 @@ class RK_sdMMC(PyAmbaDevice):
                 self.pushFifo(fifo)
                 self.regSetBit("SDMMC_RINTSTS",3)#data transfer Over
                 self.commanDone()
-                self.triggerInt()
+                self.raiseInt()
         elif cmd==7:#r1B
             self.idleR1b()
             self.commanDone()
