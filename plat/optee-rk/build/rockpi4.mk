@@ -177,7 +177,8 @@ img-size-kib := $(shell echo $$(($(p5-end-kib) + 1024)))
 
 .PHONY: boot-img
 boot-img: u-boot buildroot $(LINUX_PATH)/arch/arm64/boot/Image.gz
-	
+	echo $(PATH)
+	which parted
 	mkdir -p $(BINARIES_PATH)
 	rm -f $(BOOT_IMG)
 	truncate -s $(img-size-kib)KiB $(BOOT_IMG)

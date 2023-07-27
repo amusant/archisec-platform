@@ -72,7 +72,8 @@ all:|$(REPOS)
 all_wsl:
 	make -C build -f rockpi4.mk toolchains
 	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j8 DEBUG=1
-
+boot-img:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 boot-img
 linux-config: linux $(TOOLCHAIN)
 	$(MAKE) ARCH=arm64 CROSS_COMPILE=$(CROSS_COMPILE) -C linux menuconfig
 

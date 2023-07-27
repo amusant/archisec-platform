@@ -261,7 +261,7 @@ class RK_sdMMC(PyAmbaDevice):
         self._file=None
         self._acmd=False
         self.resetFifo()
-        self._img="system/semihosting/rockpi4.img"
+        self._img="system/mmc/rockpi4.img"
         self._readingMultipleBlock=False
     def readBlock(self,k,blklen=None,unitblk=None):
         if blklen==None:

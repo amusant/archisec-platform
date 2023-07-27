@@ -96,7 +96,7 @@ class RK_Timer(PyAmbaIntDevice):
     def __init__(self, **kwargs):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._period=100
+        self._period=1
         self._file=None
         self._gdb_enabled=True
     def startup(self):
@@ -123,8 +123,12 @@ class RK_Timer(PyAmbaIntDevice):
             return False
         reg=self._REG_NAMES[p.daddr]
 
-        if reg=="":
-            pass
+        if reg=="TIMER_INTSTATUS":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                if p.to_int()&1>0:
+                    self.regs[reg]=0
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

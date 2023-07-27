@@ -12,5 +12,8 @@ host-se:
 	make -f mk/host_se.mk $(TARGET_HOST_SE)
 bootrom:
 	make -f mk/bootrom.mk 
+
+mmc:
+	make -f mk/mmc.mk 
 clean:
 	make -f mk/clean.mk clean
