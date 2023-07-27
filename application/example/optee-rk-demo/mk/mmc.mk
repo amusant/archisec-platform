@@ -16,7 +16,7 @@ default:$(BOOT_IMG)
 export LD_LIBRARY_PATH:=
 system/mmc/:
 	mkdir -p $@
-.PHONY: boot-img
+.PHONY: $(BOOT_IMG)
 system/fixed.dtb:system/fixed.dts
 	dtc $< -o $@
 $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb
@@ -37,6 +37,6 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb
 	dd if=$(UBOOT_PATH)/idbloader.img of=$@ bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$@ bs=1kiB seek=8192 conv=notrunc
 	e2mkdir $(ROOT_IMG):/boot
-	e2cp $(LINUX_PATH)/arch/arm64/boot/Image.gz $(ROOT_IMG):/boot
+	e2cp $(LINUX_PATH)/arch/arm64/boot/Image $(ROOT_IMG):/boot
 	e2cp $(DTB) $(ROOT_IMG):/boot/rk3399-rock-pi-4b.dtb
 	dd if=$(ROOT_IMG) of=$@ bs=1kiB seek=12288 conv=notrunc

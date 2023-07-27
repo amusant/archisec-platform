@@ -56,6 +56,7 @@ class RK_Timer(PyAmbaIntDevice):
     def raise_timer_interrupt(self):
         if self.regs[f"TIMER_INTSTATUS"]==0x0:
             self.raiseInt()
+            print(self,"interupt",self.get_timer_currvalue(),"load10=",self.get_timer_loadcount10())
             self.regs[f"TIMER_INTSTATUS"]=0x1
         
     def clear_timer_interrupt(self):
@@ -70,6 +71,8 @@ class RK_Timer(PyAmbaIntDevice):
     def update_timer(self):
         #print(self, "update_timer")
         if self.is_timer_enabled():
+            if self.get_timer_starttime()==0:
+                self.set_timer_starttime(m5.curTick())
             val=self.get_timer_currvalue()
             if val > self.get_timer_loadcount10():
                 if self.is_timer_freerunning():
