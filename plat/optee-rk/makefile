@@ -74,9 +74,9 @@ all_wsl:
 	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j8 DEBUG=1
 boot-img:
 	make -C build -f rockpi4.mk -j8 DEBUG=1 boot-img
-linux-config: linux $(TOOLCHAIN)
-	$(MAKE) ARCH=arm64 CROSS_COMPILE=$(CROSS_COMPILE) -C linux menuconfig
-
+.PHONY:toolchains
+toolchains:
+	make -C build -f rockpi4.mk toolchains
 flash:
 	make -C build -f rockpi4.mk flash 
 #install repo
@@ -97,6 +97,32 @@ ubuntu_deps:
 	libusb-1.0-0-dev make mtools ninja-build python3-cryptography python3-pip \
 	python3-pyelftools python3-serial python-is-python3 rsync swig unzip uuid-dev xdg-utils \
 	xterm xz-utils zlib1g-dev
+
+#******************************
+#U-BOOT
+#*****************************
+build_u-boot:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 u-boot
+clean_u-boot:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 u-boot-clean
+#******************************
+#buildroot
+#*****************************
+build_buildroot:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 buildroot
+clean_buildroot:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 buildroot-clean
+
+#******************************
+#linux
+#*****************************
+build_linux:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 linux KCONFIG_CONFIG=$(realpath linux.config) 
+config_linux: linux $(TOOLCHAIN)
+	$(MAKE) ARCH=arm64 CROSS_COMPILE=$(CROSS_COMPILE)  KCONFIG_CONFIG=$(realpath linux.config) -C linux menuconfig
+clean_buildroot:
+	make -C build -f rockpi4.mk -j8 DEBUG=1 linux-clean KCONFIG_CONFIG=$(realpath linux.config) 
+
 
 clean_sources:
 	rm -rf .repo
