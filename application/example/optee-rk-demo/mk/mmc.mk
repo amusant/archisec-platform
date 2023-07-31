@@ -5,7 +5,7 @@ ROOT_IMG 		= $(RK_DIR)/out-br/images/rootfs.ext2
 BOOT_IMG		= system/mmc/rockpi4.img
 LINUX_MODULES	= n
 DTB=system/fixed.dtb
-
+DTB=$(LINUX_PATH)/arch/arm64/boot/dts/rockchip/rk3399-rock-pi-4b.dtb
 ################################################################
 BR2_TARGET_ROOTFS_EXT2_SIZE = 112M
 rootfs-size-kib := $(shell echo $(BR2_TARGET_ROOTFS_EXT2_SIZE) | sed 's/M/*1024/')

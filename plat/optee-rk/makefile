@@ -117,10 +117,10 @@ clean_buildroot:
 #linux
 #*****************************
 build_linux:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 linux KCONFIG_CONFIG=$(realpath linux.config) 
+	make -C build -f rockpi4.mk -j8 DEBUG=1 linux 
 config_linux: linux $(TOOLCHAIN)
-	$(MAKE) ARCH=arm64 CROSS_COMPILE=$(CROSS_COMPILE)  KCONFIG_CONFIG=$(realpath linux.config) -C linux menuconfig
-clean_buildroot:
+	$(MAKE) ARCH=arm64  KCONFIG_CONFIG=.config -C linux menuconfig
+clean_linux:
 	make -C build -f rockpi4.mk -j8 DEBUG=1 linux-clean KCONFIG_CONFIG=$(realpath linux.config) 
 
 

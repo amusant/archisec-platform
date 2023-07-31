@@ -1,6 +1,4 @@
 *.log
-*.o
-*.bin
 *.elf
 *.a
 m5out
