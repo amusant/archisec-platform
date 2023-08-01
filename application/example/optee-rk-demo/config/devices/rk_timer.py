@@ -48,9 +48,9 @@ class RK_Timer(PyAmbaIntDevice):
     def get_timer_currvalue(self):
         return self.get_timer_loadcount32()+(m5.curTick()-self.get_timer_starttime())//self._period
     def get_timer_loadcount10(self,):
-        return self.regs[f"TIMER_LOAD_COUNT1"]<<32+self.regs[f"TIMER_LOAD_COUNT0"]
+        return (self.regs[f"TIMER_LOAD_COUNT1"]<<32)+self.regs[f"TIMER_LOAD_COUNT0"]
     def get_timer_loadcount32(self):
-        return self.regs[f"TIMER_LOAD_COUNT3"]<<32+self.regs[f"TIMER_LOAD_COUNT2"]
+        return (self.regs[f"TIMER_LOAD_COUNT3"]<<32)+self.regs[f"TIMER_LOAD_COUNT2"]
     def get_timer_starttime(self,):
         return self.regs[f"TIMER_START_TIME"]
     def raise_timer_interrupt(self):

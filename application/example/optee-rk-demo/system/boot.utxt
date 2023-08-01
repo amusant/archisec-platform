@@ -1,0 +1,16 @@
+echo boot.scr
+setenv bootdev unknown;
+setenv kernel_addr_a 0x2200000;
+setenv kernel /boot/Image;
+for d in 1 0;
+do 
+test ${bootdev} = unknown && echo .. Looking for ${kernel} in mmc ${d}:5 && test -e mmc ${d}:5 ${kernel} && setenv bootdev ${d} && echo .. Found;
+done;
+if test ${bootdev} = unknown;then 
+    echo .. Kernel not found;
+else echo .. Loading kernel;
+ext2load mmc ${bootdev}:5 ${kernel_addr_a} ${kernel};
+echo .. Loading DTB: mmc ${bootdev}:5 ${fdtfile};
+ext2load mmc ${bootdev}:5 ${fdt_addr_r} ${fdtfile};
+echo .. Booting kernel; booti ${kernel_addr_a} - ${fdt_addr_r};
+fi

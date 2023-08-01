@@ -15,24 +15,24 @@ GEM5_CL=$(GEM5_PATH)/$(GEM5)
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
 EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
 
-JOB_COUNT= 10
+JOBS= 8
 
 
 ARM_TOOLCHAIN=$(realpath ../arm-toolchain/local)
 TOOLCHAIN_LIB_PATH=$(ARM_TOOLCHAIN)/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/libc/usr/lib64
 default:all
 
-export AARCH32_PATH = $(ARM_TOOLCHAIN)
-export AARCH32_CROSS_COMPILE= $(AARCH32_PATH)/bin/arm-none-linux-gnueabihf-
-export AARCH64_PATH =  $(ARM_TOOLCHAIN)
-export AARCH64_CROSS_COMPILE= $(AARCH64_PATH)/bin/aarch64-none-linux-gnu-
-
-
-ifdef LD_LIBRARY_PATH
-export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
-else
-export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
-endif
+#export AARCH32_PATH = $(ARM_TOOLCHAIN)
+#export AARCH32_CROSS_COMPILE= $(AARCH32_PATH)/bin/arm-none-linux-gnueabihf-
+#export AARCH64_PATH =  $(ARM_TOOLCHAIN)
+#export AARCH64_CROSS_COMPILE= $(AARCH64_PATH)/bin/aarch64-none-linux-gnu-
+#
+#
+#ifdef LD_LIBRARY_PATH
+#export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
+#else
+#export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
+#endif
 
 #VERSIONS
 OPTEE_VERSION=3.21.0
@@ -68,12 +68,12 @@ REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_exa
 
 all:|$(REPOS)
 	make -C build -f rockpi4.mk toolchains
-	make -C build -f rockpi4.mk -j8 DEBUG=1
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:
 	make -C build -f rockpi4.mk toolchains
-	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j8 DEBUG=1
+	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
 boot-img:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 boot-img
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
 .PHONY:toolchains
 toolchains:
 	make -C build -f rockpi4.mk toolchains
@@ -102,26 +102,27 @@ ubuntu_deps:
 #U-BOOT
 #*****************************
 build_u-boot:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 u-boot
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 u-boot
 clean_u-boot:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 u-boot-clean
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 u-boot-clean
 #******************************
 #buildroot
 #*****************************
 build_buildroot:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 buildroot
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot
 clean_buildroot:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 buildroot-clean
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot-clean
 
 #******************************
 #linux
 #*****************************
 build_linux:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 linux 
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux 
 config_linux: linux $(TOOLCHAIN)
 	$(MAKE) ARCH=arm64  KCONFIG_CONFIG=.config -C linux menuconfig
 clean_linux:
-	make -C build -f rockpi4.mk -j8 DEBUG=1 linux-clean KCONFIG_CONFIG=$(realpath linux.config) 
+	rm -rf .config
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux-clean  
 
 
 clean_sources:

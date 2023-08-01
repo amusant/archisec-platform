@@ -52,7 +52,7 @@ class RK_UART(PyAmbaDevice):
         "UART_LCR": 0x00000000,
         "UART_MCR": 0x00000000,
         "UART_LSR": 0x00000000,
-        "UART_MSR": 0x00000000,
+        "UART_MSR": 0x00000090,
         "UART_SCR": 0x00000000,
         "UART_SRBR": 0x00000000,
         "UART_STHR": 0x00000000,
@@ -123,10 +123,19 @@ class RK_UART(PyAmbaDevice):
             return True
         elif reg=="UART_LSR":
              if p.isRead():
-                #self.triggerGdb()
+                
                 p.set_int(0x60)
              return True
+        elif reg=="UART_UCV":
+            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+        elif reg=="UART_CTR":
+            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
         else:
+            
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
