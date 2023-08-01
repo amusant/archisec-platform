@@ -1,13 +1,15 @@
 from m5.defines import buildEnv
 import m5
+import _m5
 from m5.params import *
 from m5.proxy import *
+from m5.objects.Gic import *
 from m5.util.fdthelper import *
 from m5.objects.PyPio import *
 from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
 
-class RK_PMU(PyAmbaPioDevice):
+class RK_PMU(PyAmbaDevice):
     #PowerManagementUnit
     _REG_NAMES={
         0x0000:"PMU_WAKEUP_CFG0", # pmu wakeup configure register 0, defaut: 0x00000000
@@ -133,10 +135,28 @@ class RK_PMU(PyAmbaPioDevice):
         "PMU_SYS_REG2": 0x00000000,
         "PMU_SYS_REG3": 0x00000000,
     }
+    def toDataVec(self,data,veclen):
+        veclen=min(len(data),veclen)
+        if type(data)!=_m5.DataVec:
+            tmpdata=_m5.DataVec(veclen)
+            for i in range(veclen):
+                tmpdata[i]=data[i]
+            return tmpdata
+        else:
+            return data
+    def get_cpu_entry(self):
+        pmu_sgrf_con1=self._parent.pmusgrf.regs["SGRF_SOC_CON1"]
+        return (0xffff&pmu_sgrf_con1)<<16
+    def start_sec_cpu(self):
+        deadbeef=self.toDataVec(0xdeadbeaf.to_bytes(4,"little"),4)
+        self.dmaWrite(0xff8c0004,deadbeef)
+        d=self.toDataVec(self.get_cpu_entry().to_bytes(4,"little"),4)
+        self.dmaWrite(0xff8c0008,d)
     def __init__(self, **kwargs):
         super(RK_PMU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self._file=None
+        self.interrupt=ArmSPI(num=86)
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
@@ -178,6 +198,14 @@ class RK_PMU(PyAmbaPioDevice):
             else:
                 self.regs[reg]=p.to_int()
             #self.triggerGdb()
+        elif reg=="PMU_PWRDN_CON":
+            print("CPU_sec_entry=",hex(self.get_cpu_entry()))
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+                if((self.regs[reg]&0x3f)==0):
+                    self.start_sec_cpu()
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

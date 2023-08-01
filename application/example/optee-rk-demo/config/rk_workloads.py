@@ -28,8 +28,8 @@ class RKPiFirmware(ArmFsWorkload):
                        #binary("bl31_0x00040000.bin"),
                        #binary("bl31_0xff8c0000.bin"),
                        #binary("bl31_0xff3b0000.bin"),
-                       binary("idbloader.img"),
-                       binary("u-boot-spl.bin"),
+                       #binary("idbloader.img"),
+                       #binary("u-boot-spl.bin"),
                        #binary("u-boot.dtb"),
                        ]
         self.extras_addrs = [
@@ -41,8 +41,8 @@ class RKPiFirmware(ArmFsWorkload):
             #int(0xff8c0000),
             #int(0xff3b0000),
             #U-BOOT SPL/TPl
-            int(0xff8c1800),#DTB:0xff8d08e0
-            int(0x00000000),#SPL
+            #int(0xff8c1800),#DTB:0xff8d08e0
+            #int(0x00000000),#SPL
             #int(0x0026ed70),
             
         ]

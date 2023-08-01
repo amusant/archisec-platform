@@ -123,8 +123,8 @@ LINUX_DEFCONFIG_COMMON_FILES ?= $(LINUX_PATH)/arch/arm64/configs/defconfig \
 
 .PHONY: linux-defconfig
 linux-defconfig: $(LINUX_PATH)/.config
-$(LINUX_PATH)/.config: 
-	cp ../linux.config $@
+#$(LINUX_PATH)/.config: 
+#	cp ../linux.config $@
 
 LINUX_COMMON_FLAGS += ARCH=arm64 Image rockchip/rk3399-rock-pi-4b.dtb \
 			$(if $(filter y,$(LINUX_MODULES)),modules)
@@ -179,8 +179,6 @@ img-size-kib := $(shell echo $$(($(p5-end-kib) + 1024)))
 
 .PHONY: boot-img
 boot-img: u-boot buildroot $(LINUX_PATH)/arch/arm64/boot/Image.gz
-	echo $(PATH)
-	which parted
 	mkdir -p $(BINARIES_PATH)
 	rm -f $(BOOT_IMG)
 	truncate -s $(img-size-kib)KiB $(BOOT_IMG)
@@ -192,7 +190,6 @@ boot-img: u-boot buildroot $(LINUX_PATH)/arch/arm64/boot/Image.gz
 		mkpart primary fat32 4096 8192 \
 		mkpart uboot 8192 12288 \
 		mkpart root fat32 12288 $(p5-end-kib)
-	echo "aaaaaaaaaa"
 	sgdisk -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $(BOOT_IMG)
 	dd if=$(UBOOT_PATH)/idbloader.img of=$(BOOT_IMG) bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$(BOOT_IMG) bs=1kiB seek=8192 conv=notrunc

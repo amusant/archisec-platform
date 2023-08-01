@@ -1,11 +1,16 @@
 -include mk/common.mk
 LINUX_PATH		= $(RK_DIR)/linux/
 UBOOT_PATH		= $(RK_DIR)/u-boot/
-ROOT_IMG 		= $(RK_DIR)/out-br/images/rootfs.ext2
+ROOT_IMG 		= system/mmc/rootfs.ext2
 BOOT_IMG		= system/mmc/rockpi4.img
 LINUX_MODULES	= n
-DTB=system/fixed.dtb
+IMAGE?=Image
+LINUX_KERNEL = $(LINUX_PATH)/arch/arm64/boot/$(IMAGE)
+MKIMAGE= $(UBOOT_PATH)/tools/mkimage
+BOOT_SCR = system/boot.scr
 
+DTB=system/fixed.dtb
+#DTB=$(LINUX_PATH)/arch/arm64/boot/dts/rockchip/rk3399-rock-pi-4b.dtb
 ################################################################
 BR2_TARGET_ROOTFS_EXT2_SIZE = 112M
 rootfs-size-kib := $(shell echo $(BR2_TARGET_ROOTFS_EXT2_SIZE) | sed 's/M/*1024/')
@@ -19,11 +24,15 @@ system/mmc/:
 .PHONY: $(BOOT_IMG)
 system/fixed.dtb:system/fixed.dts
 	dtc $< -o $@
-$(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb
+$(ROOT_IMG):$(RK_DIR)/out-br/images/rootfs.ext2
+	cp $< $@
+%.scr:%.utxt
+	$(MKIMAGE) -T script -n 'RK3399 test' -d $< $@
+
+$(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR)
 	echo $(LD_LIBRARY_PATH)
 	rm -f $@
 	truncate -s $(img-size-kib)KiB $@
-	echo "aaaaaaaaaa"
 	parted -s $@ \
 		unit kiB \
 		mklabel gpt \
@@ -32,11 +41,32 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb
 		mkpart primary fat32 4096 8192 \
 		mkpart uboot 8192 12288 \
 		mkpart root fat32 12288 $(p5-end-kib)
-	
 	sgdisk -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
 	dd if=$(UBOOT_PATH)/idbloader.img of=$@ bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$@ bs=1kiB seek=8192 conv=notrunc
 	e2mkdir $(ROOT_IMG):/boot
-	e2cp $(LINUX_PATH)/arch/arm64/boot/Image $(ROOT_IMG):/boot
+	e2cp $(LINUX_KERNEL) $(ROOT_IMG):/boot
 	e2cp $(DTB) $(ROOT_IMG):/boot/rk3399-rock-pi-4b.dtb
+	e2cp $(BOOT_SCR) $(ROOT_IMG):/boot
 	dd if=$(ROOT_IMG) of=$@ bs=1kiB seek=12288 conv=notrunc
+
+original_mmc:system/mmc/ mk/mmc.mk system/fixed.dtb
+	echo $(LD_LIBRARY_PATH)
+	rm -f $(BOOT_IMG)
+	truncate -s $(img-size-kib)KiB $(BOOT_IMG)
+	parted -s $(BOOT_IMG) \
+		unit kiB \
+		mklabel gpt \
+		mkpart idbloader 32 4032 \
+		mkpart primary fat32 4032 4096 \
+		mkpart primary fat32 4096 8192 \
+		mkpart uboot 8192 12288 \
+		mkpart root fat32 12288 $(p5-end-kib)
+	sgdisk -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $(BOOT_IMG)
+	dd if=$(UBOOT_PATH)/idbloader.img of=$(BOOT_IMG) bs=1kiB seek=32 conv=notrunc
+	dd if=$(UBOOT_PATH)/u-boot.itb of=$(BOOT_IMG) bs=1kiB seek=8192 conv=notrunc
+	e2mkdir $(ROOT_IMG):/boot
+	e2cp $(LINUX_KERNEL) $(ROOT_IMG):/boot
+	e2cp $(BOOT_SCR) $(ROOT_IMG):/boot
+	e2cp $(DTB) $(ROOT_IMG):/boot/rk3399-rock-pi-4b.dtb
+	dd if=$(ROOT_IMG) of=$(BOOT_IMG) bs=1kiB seek=12288 conv=notrunc
