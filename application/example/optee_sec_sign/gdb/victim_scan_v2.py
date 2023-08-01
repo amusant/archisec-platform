@@ -81,7 +81,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
             cache_flush()
         elif self.kep.isScoped():
             self.dump()
-            cache_flush()
+            #cache_flush()
             print("scope created")
             self.scope_create()
         return BP_CONTINUE

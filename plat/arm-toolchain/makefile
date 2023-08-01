@@ -8,7 +8,7 @@ PYTHON=python-3.6.15
 PIP=pip3.6
 LOCAL_INSTAL=$(GCC-11) 
 LOCAL=$(realpath local)
-PYTHON_CONFIGURE_CMD=--prefix=$(LOCAL)  --enable-shared --with-ssl -with-lto  --enable-optimizations CC=gcc-10
+PYTHON_CONFIGURE_CMD=--prefix=$(LOCAL)  --enable-shared --with-ssl -with-lto  --enable-optimizations CC=gcc
 JOBS= 4
 
 AUTO_PIP_MODULE=telnetlib3 IPython readline numpy pyelftools pycryptodome matplotlib scons

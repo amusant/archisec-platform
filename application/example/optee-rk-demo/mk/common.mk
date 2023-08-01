@@ -14,7 +14,7 @@ BOOTLOADER= $(RK_DIR)/out/rk3399_loader_v1.20.119.bin
 RK_PRODUCTS =  $(RK_DIR)/linux/vmlinux $(ROOT_IMAGE) $(BOOTLOADER)\
                $(TEEC_EXPORT)/lib/libteec.so 
 RK_HOSTROOT=$(RK_DIR)/out-br/host
-TOOLCHAIN_PATH=$(RK_HOSTROOT)/bin:$(RK_HOSTROOT)/usr/bin:$(RK_HOSTROOT)/usr/sbin
+TOOLCHAIN_PATH=$(RK_HOSTROOT)/bin:$(RK_HOSTROOT)/usr/bin:$(RK_HOSTROOT)/usr/sbin:$(RK_DIR)/toolchains/aarch64/bin
 TOOLCHAIN_LIB_PATH=$(RK_DIR)/toolchain/local/lib:$(RK_HOSTROOT)/usr/lib:$(RK_HOSTROOT)/lib
 #****************************************************************
 #targets

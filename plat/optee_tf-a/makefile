@@ -19,12 +19,17 @@ GEM5_PATH?=$(realpath $(PWD)/../../../)
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
 
 JOB_COUNT= 10
+toolchain_ld:=$(realpath toolchain/local/aarch64-none-linux-gnu/lib64/)/:$(realpath toolchain/local/arm-none-linux-gnueabihf/lib/):$(realpath toolchain/local//lib/)
+ifdef LD_LIBRARY_PATH
+export toolchain_ld:=$(toolchain_ld):$(LD_LIBRARY_PATH)
+endif
+export toolchain_ld:=:$(toolchain_ld)
 
 TOOLCHAIN_SET= PATH=$(realpath toolchain/local/bin):$$PATH \
-	LD_LIBRARY_PATH=$(realpath toolchain/local/aarch64-none-linux-gnu/lib64/)/:$(realpath toolchain/local/arm-none-linux-gnueabihf/lib/):$(realpath toolchain/local//lib/):$$LD_LIBRARY_PATH
+	LD_LIBRARY_PATH=$$toolchain_ld
 #TOOLCHAIN_SET= PATH=$(realpath toolchain/bin):$$PATH 
 MAKE_TOOLCHAIN=$(TOOLCHAIN_SET) $(MAKE)
-MAKE_TOOLCHAIN_NO_LIB=PATH=$(realpath toolchain/local/bin):$$PATH $(MAKE)
+MAKE_TOOLCHAIN_NO_LIB=PATH=$(realpath toolchain/local/bin):$$PATH LD_LIBRARY_PATH= $(MAKE)
 CMAKE_TOOLCHAIN=$(TOOLCHAIN_SET) cmake
 
 all: binaries/fip.bin disks/rootfs.ext2 semihosting/Image

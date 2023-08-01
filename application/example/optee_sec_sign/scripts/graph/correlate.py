@@ -36,17 +36,22 @@ def control_group(labels,points,horizon):
     point_id=0
     out_points=[]
     already_one=False
-    while(point_id<len(points) and lab_id<(len(labels))):
-        l=labels[lab_id]
-        l_1=labels[lab_id-1]
+    l=labels[lab_id]
+    l_1=labels[lab_id-1]
+    while(point_id<len(points)):
         p=points[point_id]
-        if p.t>l_1.t and p.t<l.t and not already_one:
+        #is p betwen the 2 label and there are no point between the 2 label
+        if p.t>l_1.t and p.t<l.t:
+            #is the point distant from the bound for at least a horizon
             if abs(p.t-l_1.t)>horizon and abs(p.t-l.t)>horizon:
                 out_points.append(p)
-                already_one=True
+                l_1=p
         if l.t<p.t:
-            already_one=False
             lab_id+=1
+            if lab_id>=(len(labels)):
+                break
+            l=labels[lab_id]
+            l_1=labels[lab_id-1]
         else:
             point_id+=1
     out_labels=[]
@@ -95,7 +100,7 @@ def window_draw(all_p,no_control_group=False,path="res/"):
     points=[p for p in temp_p if p.isAddr()]
     labels=[l for l in labels if not l.isSpecial()]
     if(not no_control_group):
-        control=control_group(labels,points,HORIZON)
+        control=control_group(labels,points,HORIZON*1.2)
         labels+=control
     window={}
     print("generating datasets")

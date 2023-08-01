@@ -199,7 +199,8 @@ class KEP_BaseBp:
     def scope_create(self):
         if self.kep.isScoped():
             if hasattr(self,"scope_bp"):
-                self.scope_bp.delete()
+                if self.scope_bp.is_valid():
+                    self.scope_bp.delete()
             self.scope_bp=self.new_scope_exit_bp(self.scope_stop,0)
             
     #user function

@@ -97,7 +97,7 @@ void attack_loop(){
     PRIME_PRIME(7)
     PRIME_PRIME(8)
     PRIME_PRIME(9)
-    register size_t i=0 asm ("x20");
+    register size_t i=0;
     //main loop
     while(i<RES_SIZE){
               asm volatile("attack_core_loop:");
