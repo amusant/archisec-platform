@@ -48,8 +48,12 @@ export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
 
 DEPS=system/semihosting/rockpi4.img\
+	system/binaries/bootrom.bin
 
-
+system/binaries/%: rk3399_src/%
+	$(MKDIR) -p system/binaries/
+	rm -f $@
+	ln -s ../../$< $@
 system/binaries/%: $(RK_DIR)/out/%
 	$(MKDIR) -p system/binaries/
 	rm -f $@
