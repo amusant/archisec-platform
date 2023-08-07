@@ -8,7 +8,8 @@ from m5.util.fdthelper import *
 from m5.objects.PyPio import *
 from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
-
+from m5.objects.PyPower import PyPowerState
+from m5.objects.PowerState import PowerState
 class RK_PMU(PyAmbaDevice):
     #PowerManagementUnit
     _REG_NAMES={
@@ -79,7 +80,7 @@ class RK_PMU(PyAmbaDevice):
         "PMU_WAKEUP_CFG2": 0x00000000,
         "PMU_WAKEUP_CFG3": 0x00000000,
         "PMU_WAKEUP_CFG4": 0x00000000,
-        "PMU_PWRDN_CON": 0x00000003e,
+        "PMU_PWRDN_CON": 0x000000000,
         "PMU_PWRDN_ST": 0x00000000,
         "PMU_PLL_CON": 0x00000000,
         "PMU_PWRMODE_CON": 0x00000000,
@@ -135,29 +136,37 @@ class RK_PMU(PyAmbaDevice):
         "PMU_SYS_REG2": 0x00000000,
         "PMU_SYS_REG3": 0x00000000,
     }
-    def toDataVec(self,data,veclen):
-        veclen=min(len(data),veclen)
-        if type(data)!=_m5.DataVec:
-            tmpdata=_m5.DataVec(veclen)
-            for i in range(veclen):
-                tmpdata[i]=data[i]
-            return tmpdata
-        else:
-            return data
-    def get_cpu_entry(self):
-        pmu_sgrf_con1=self._parent.pmusgrf.regs["SGRF_SOC_CON1"]
-        return (0xffff&pmu_sgrf_con1)<<16
-    def start_sec_cpu(self):
-        deadbeef=self.toDataVec(0xdeadbeaf.to_bytes(4,"little"),4)
-        self.dmaWrite(0xff8c0004,deadbeef)
-        d=self.toDataVec(self.get_cpu_entry().to_bytes(4,"little"),4)
-        self.dmaWrite(0xff8c0008,d)
-    def __init__(self, **kwargs):
+    def __init__(self,**kwargs):
         super(RK_PMU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self._file=None
         self.interrupt=ArmSPI(num=86)
         self._gdb_enabled=True
+    def setup(self,system):
+        self._power_states=[]
+        self._cluster_a53=system.cpu_cluster[0]
+        self._cluster_a72=system.cpu_cluster[1]
+        for cpu in self._cluster_a53.cpus:
+            possible_states=cpu.power_state.possible_states
+            cpu.power_state=PyPowerState(possible_states=possible_states)
+            self._power_states.append(cpu.power_state)
+        for cpu in self._cluster_a72.cpus:
+            possible_states=cpu.power_state.possible_states
+            cpu.power_state=PyPowerState(possible_states=possible_states)
+            self._power_states.append(cpu.power_state)
+        for i in range(1,len(self._power_states)):
+            self._power_states[i].default_state="FORCE_OFF"
+    def set_cpu_power_off(self,id):
+        print(f"Switching cpu {id} off")
+        cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
+        FORCE_OFF=_m5.enum_PwrState.enum_PwrState(5)
+        cpus[id].power_state.set(FORCE_OFF)
+    def set_cpu_power_on(self,id):
+        print(f"Switching cpu {id} on")
+        cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
+        ON=_m5.enum_PwrState.enum_PwrState(1)
+        cpus[id].power_state.set(ON)
+        self._parent.pmusgrf.start_sec_cpu()
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)
@@ -181,7 +190,7 @@ class RK_PMU(PyAmbaDevice):
             pass
         elif reg=="PMU_PWRDN_ST":
             if p.isRead():
-                p.set_int(self.regs["PMU_PWRDN_CON"])
+                p.set_int(self.regs["PMU_PWRDN_ST"])
             else:
                 self.regs[reg]=p.to_int()
             #self.triggerGdb()
@@ -199,13 +208,21 @@ class RK_PMU(PyAmbaDevice):
                 self.regs[reg]=p.to_int()
             #self.triggerGdb()
         elif reg=="PMU_PWRDN_CON":
-            print("CPU_sec_entry=",hex(self.get_cpu_entry()))
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
-                self.regs[reg]=p.to_int()
-                if((self.regs[reg]&0x3f)==0):
-                    self.start_sec_cpu()
+                val=p.to_int()
+                for id in range(6):#6CPU
+                    mask=(1<<id)
+                    if (val&mask)!=(self.regs[reg]&mask):
+                        if (val&mask)>0:#switing off
+                            self.set_cpu_power_off(id)
+                            self.triggerGdb()
+                        else:
+                            self.set_cpu_power_on(id)
+                self.regs[reg]=val
+                self.regs["PMU_PWRDN_ST"]=val
+                
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

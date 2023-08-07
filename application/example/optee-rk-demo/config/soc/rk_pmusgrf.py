@@ -1,12 +1,13 @@
 from m5.defines import buildEnv
 import m5
+import _m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
 from m5.objects.PyPio import *
 from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
-class RK_PMUSGRF(PyAmbaPioDevice):
+class RK_PMUSGRF(PyAmbaDmaDevice):
     
     _REG_NAMES={
        0x0000:"SGRF_DDRRGN_CON0",
@@ -153,13 +154,30 @@ class RK_PMUSGRF(PyAmbaPioDevice):
        "SGRF_SLV_SECURE_CON3" : 0x0,
        "SGRF_SLV_SECURE_CON4" : 0x0,
     }
+    def toDataVec(self,data,veclen):
+        veclen=min(len(data),veclen)
+        if type(data)!=_m5.DataVec:
+            tmpdata=_m5.DataVec(veclen)
+            for i in range(veclen):
+                tmpdata[i]=data[i]
+            return tmpdata
+        else:
+            return data
     def __init__(self, amba_id=0x0,**kwargs):
         self.amba_id =amba_id
         self.regs=self._REG_DEFAULT.copy()
         super(RK_PMUSGRF,self).__init__(**kwargs)
-        
         self._file=None
         self._gdb_enabled=True
+    def get_cpu_entry(self):
+        pmu_sgrf_con1=self.regs["SGRF_SOC_CON1"]
+        return (0xffff&pmu_sgrf_con1)<<16
+    def start_sec_cpu(self):
+        deadbeef=self.toDataVec(0xdeadbeaf.to_bytes(4,"little"),4)
+        self.dmaWrite(0xff8c0004,deadbeef)
+        d=self.toDataVec(self.get_cpu_entry().to_bytes(4,"little"),4)
+        self.dmaWrite(0xff8c0008,d)
+        self._parent._parent.reset_addr=self.get_cpu_entry()
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)
@@ -172,6 +190,11 @@ class RK_PMUSGRF(PyAmbaPioDevice):
             self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
         self._file.write(string)
         self._file.flush()
+    def HandleRegPacket(self,p:fakePioDevice.Packet,reg):
+        if p.isRead():
+                p.set_int(self.regs[reg])
+        else:
+                self.regs[reg]=p.to_int()
     def handlePacket(self,p):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
@@ -180,13 +203,11 @@ class RK_PMUSGRF(PyAmbaPioDevice):
             print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
-        if reg=="":
-            pass
+        if reg=="SGRF_SOC_CON1":
+            self.HandleRegPacket(p,reg)
+            self.start_sec_cpu()
         else:
-            if p.isRead():
-                p.set_int(self.regs[reg])
-            else:
-                self.regs[reg]=p.to_int()
+            self.HandleRegPacket(p,reg)
         print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         return True
             

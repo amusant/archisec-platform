@@ -2,6 +2,7 @@ echo boot.scr
 setenv bootdev unknown;
 setenv kernel_addr_a 0x2200000;
 setenv kernel /boot/Image;
+set bootargs earlycon=rk3399-uart,0xff1a0000 ro norandmaps;
 for d in 1 0;
 do 
 test ${bootdev} = unknown && echo .. Looking for ${kernel} in mmc ${d}:5 && test -e mmc ${d}:5 ${kernel} && setenv bootdev ${d} && echo .. Found;

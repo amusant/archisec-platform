@@ -273,10 +273,11 @@ class RK_sdMMC(PyAmbaDevice):
             d=f.read(blklen)
             return list(d)
     def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
+        #if self._file==None:
+        #    self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        #self._file.write(string)
+        #self._file.flush()
+        return
     def IDMACenabled(self):
         return (self.regs["SDMMC_BMOD"]&0x80)>0
     def sendToGdb(self,msg): 

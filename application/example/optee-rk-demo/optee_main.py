@@ -24,10 +24,7 @@ from optee_tools import *
 import optee_gdbmon
 from contextlib import redirect_stderr
 
-
-def getRoot():
-    global root
-    return root
+root=None
 
 def run(args):
     global root

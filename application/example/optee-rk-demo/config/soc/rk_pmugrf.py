@@ -93,6 +93,15 @@ class RK_PMUGRF(PyAmbaPioDevice):
         "PMUGRF_OS_REG2": 0x32C1F2C1,
         "PMUGRF_OS_REG3": 0x20000005,
     }
+    def toDataVec(self,data,veclen):
+        veclen=min(len(data),veclen)
+        if type(data)!=_m5.DataVec:
+            tmpdata=_m5.DataVec(veclen)
+            for i in range(veclen):
+                tmpdata[i]=data[i]
+            return tmpdata
+        else:
+            return data
     def __init__(self, **kwargs):
         super(RK_PMUGRF,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()

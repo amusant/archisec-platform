@@ -436,8 +436,9 @@ self.reserved[1]
 
 
 
-    def __init__(self, **kwargs):
+    def __init__(self,system, **kwargs):
         super(Rk_pi4_RealView,self).__init__()
+        self.pmu.setup(system)
         #self.uart2._function=uartPacket
         #self.timer0_5_6ch._function=timerPacket
         #self.timer6_11_6ch._function=timerPacket
