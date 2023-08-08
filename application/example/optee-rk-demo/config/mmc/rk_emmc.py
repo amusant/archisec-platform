@@ -158,10 +158,11 @@ class RK_eMMC(PyAmbaDevice):
         root=self._parent._parent._parent
         root.system.workload.triggerGDB(7,0,"",0)
     def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
+        #if self._file==None:
+        #    self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        #self._file.write(string)
+        #self._file.flush()
+        return 
     def handlePacket(self,p):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2

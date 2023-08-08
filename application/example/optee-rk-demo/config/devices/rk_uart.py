@@ -75,6 +75,21 @@ class RK_UART(PyAmbaDevice):
         "UART_UCV": 0x0330372a,
         "UART_CTR": 0x44570110,
     }
+    def uart_print(self,d):
+        if not hasattr(self,"_buff"):
+            self._buff=""
+        try:
+            buff=bytes([d])
+            c=buff.decode("ascii")
+            if c in ["\n","\r"]:
+                if len(self._buff)>0:
+                    self.sendToGdb(f"{str(self)}:{self._buff}\n")
+                    self._buff=""
+            else:    
+                self._buff+=c
+            self.writeToFile(c)
+        except:
+            print(str(self),": failed write",str(d))
     def __init__(self, **kwargs):
         super(RK_UART,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
@@ -113,11 +128,7 @@ class RK_UART(PyAmbaDevice):
         #reg dispatch
         if reg=="UART_RBR_THR":
             if p.isWrite():
-                try:
-                    buff=bytes([p.data[0]])
-                    self.writeToFile(buff.decode("ascii"))
-                except:
-                    print(str(self),": failed write",str(p))
+                self.uart_print(p.data[0])
             else:
                 p.set_int(0x0)
             return True

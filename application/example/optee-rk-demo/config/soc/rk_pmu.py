@@ -217,7 +217,7 @@ class RK_PMU(PyAmbaDevice):
                     if (val&mask)!=(self.regs[reg]&mask):
                         if (val&mask)>0:#switing off
                             self.set_cpu_power_off(id)
-                            self.triggerGdb()
+                            #self.triggerGdb()
                         else:
                             self.set_cpu_power_on(id)
                 self.regs[reg]=val
