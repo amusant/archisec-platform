@@ -9,6 +9,7 @@ from m5.objects.PyPio import *
 from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 from rk_realview import fakePioDevice
 from m5.objects.PyPower import PyPowerState
+from m5.objects.PyAmbaPower import PyAmbaPowerState
 from m5.objects.PowerState import PowerState
 class RK_PMU(PyAmbaDevice):
     #PowerManagementUnit
@@ -136,6 +137,11 @@ class RK_PMU(PyAmbaDevice):
         "PMU_SYS_REG2": 0x00000000,
         "PMU_SYS_REG3": 0x00000000,
     }
+    class PMU_PowerState(PyAmbaPowerState):
+        def __init__(self,**kwargs):
+            super().__init__(**kwargs)
+        def updateCallback(self):
+            print(f"power {self._dm_id} updated to {self.get()}")
     def __init__(self,**kwargs):
         super(RK_PMU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
@@ -146,16 +152,21 @@ class RK_PMU(PyAmbaDevice):
         self._power_states=[]
         self._cluster_a53=system.cpu_cluster[0]
         self._cluster_a72=system.cpu_cluster[1]
-        for cpu in self._cluster_a53.cpus:
+        dm_id=["cpu_a0","cpu_a1","cpu_a2","cpu_a3","cpu_b0","cpu_b1"]
+        for cpu in self._cluster_a53.active_cpus():
             possible_states=cpu.power_state.possible_states
-            cpu.power_state=PyPowerState(possible_states=possible_states)
+            cpu.power_gating_on_idle=True
+            cpu.power_state=RK_PMU.PMU_PowerState(possible_states=possible_states)
             self._power_states.append(cpu.power_state)
-        for cpu in self._cluster_a72.cpus:
+        for cpu in self._cluster_a72.active_cpus():
             possible_states=cpu.power_state.possible_states
-            cpu.power_state=PyPowerState(possible_states=possible_states)
+            cpu.power_state=RK_PMU.PMU_PowerState(possible_states=possible_states)
+            cpu.power_gating_on_idle=True
             self._power_states.append(cpu.power_state)
         for i in range(1,len(self._power_states)):
+            self._power_states[i]._dm_id=dm_id[i]
             self._power_states[i].default_state="FORCE_OFF"
+    
     def set_cpu_power_off(self,id):
         print(f"Switching cpu {id} off")
         cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
@@ -179,6 +190,11 @@ class RK_PMU(PyAmbaDevice):
             self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
         self._file.write(string)
         self._file.flush()
+    def HandleRegPacket(self,p:fakePioDevice.Packet,reg):
+        if p.isRead():
+                p.set_int(self.regs[reg])
+        else:
+                self.regs[reg]=p.to_int()
     def handlePacket(self,p):
         p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
         p=p2
@@ -222,7 +238,24 @@ class RK_PMU(PyAmbaDevice):
                             self.set_cpu_power_on(id)
                 self.regs[reg]=val
                 self.regs["PMU_PWRDN_ST"]=val
-                
+        elif reg=="PMU_CPU0APM_CON":
+            self.HandleRegPacket(p,reg)
+            self.triggerGdb()
+        elif reg=="PMU_CPU1APM_CON":
+            self.HandleRegPacket(p,reg)
+            self.triggerGdb()
+        elif reg=="PMU_CPU2APM_CON":
+            self.HandleRegPacket(p,reg)
+            self.triggerGdb()
+        elif reg=="PMU_CPU3APM_CON":
+            self.HandleRegPacket(p,reg)
+            self.triggerGdb()
+        elif reg=="PMU_CPU0BPM_CON":
+            self.HandleRegPacket(p,reg)
+            self.triggerGdb()
+        elif reg=="PMU_CPU1BPM_CON":
+            self.HandleRegPacket(p,reg)
+            self.triggerGdb()
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

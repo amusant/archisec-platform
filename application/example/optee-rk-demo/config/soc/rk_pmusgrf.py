@@ -177,7 +177,9 @@ class RK_PMUSGRF(PyAmbaDmaDevice):
         self.dmaWrite(0xff8c0004,deadbeef)
         d=self.toDataVec(self.get_cpu_entry().to_bytes(4,"little"),4)
         self.dmaWrite(0xff8c0008,d)
+    def set_reset_addr(self):
         self._parent._parent.reset_addr=self.get_cpu_entry()
+        self._parent._parent._ccParams.reset_addr=self.get_cpu_entry()
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)
@@ -205,7 +207,7 @@ class RK_PMUSGRF(PyAmbaDmaDevice):
         reg=self._REG_NAMES[p.daddr]
         if reg=="SGRF_SOC_CON1":
             self.HandleRegPacket(p,reg)
-            self.start_sec_cpu()
+            self.set_reset_addr()
         else:
             self.HandleRegPacket(p,reg)
         print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")

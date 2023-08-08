@@ -83,7 +83,7 @@ class RK_UART(PyAmbaDevice):
             c=buff.decode("ascii")
             if c in ["\n","\r"]:
                 if len(self._buff)>0:
-                    self.sendToGdb(f"{str(self)}:{self._buff}\n")
+                    self.sendToGdb(f"{str(self)}: {self._buff}\n")
                     self._buff=""
             else:    
                 self._buff+=c

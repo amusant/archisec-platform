@@ -87,6 +87,11 @@ class RK_PMUCRU(PyAmbaPioDevice):
             else:
                 #self.triggerGdb()
                 self.regs[reg]=p.to_int()|(1<<31) #PLL is locked
+        elif reg =="PMUCRU_SOFTRST_CON0":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])
