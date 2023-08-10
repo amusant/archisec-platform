@@ -148,6 +148,11 @@ class RK_PMU(RK_Amba):
         4:"cpu_b0",
         5:"cpu_b1",
     }
+    def dm_id_to_id(self,dm_id):
+        rev=dict((RK_PMU._DM_ID[k], k) for k in RK_PMU._DM_ID)
+        return rev[dm_id]
+    def id_to_dm_id(self,id):
+        return self._DM_ID[id]
     class PMU_PowerState(PyAmbaPowerState):
         def __init__(self,pmu,id,**kwargs):
             self.possible_states=["ON", "CLK_GATED", "OFF","FORCE_OFF","FORCE_ON"]
@@ -164,16 +169,28 @@ class RK_PMU(RK_Amba):
             #print(f"power {self._dm_id} updated to {pwrState}:{st:x}")
             if not self._pmu.domain_state(self._dm_id) and pwrState!=FORCE_OFF:
                 print(f"illegal state on {self._dm_id}:{st:x}")
-                self.set(FORCE_OFF)
+                self.set(FORCE_OFF)#illegal state so we are fixing here
             if pwrState!=ON and pwrState!=FORCE_ON:
+                #We are falling asleep
                 if self._pmu.domain_sleepy(self._dm_id):
-                    self.set(FORCE_OFF)
+                    #So we sleep
+                    self._pmu.set_cpu_power_off()
+            if self.get()==FORCE_OFF:
+                if self._pmu.prevent_force_off(self._dm_id):
+                    self.set(FORCE_ON)
+        
         def update(self):
+            #if ST says we are not running we shut down
             if not self._pmu.domain_state(self._dm_id):
                 self.set(FORCE_OFF)
                 return
+            #if we are fast awake we FORCE_ON
             if not self._pmu.domain_sleepy(self._dm_id):
                 self.set(FORCE_ON)
+            elif self.get()==FORCE_ON:
+                #Otherwise we are ready to fall asleep
+                self.set(ON)
+                
                 
     def power_state(self,n):
         cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
@@ -182,10 +199,11 @@ class RK_PMU(RK_Amba):
 
     def domain_state(self,dm_id):#return 1 if on 0 if off
         st=self.regs["PMU_PWRDN_ST"]
-        rev=dict((RK_PMU._DM_ID[k], k) for k in RK_PMU._DM_ID)
-        off=rev[dm_id]
+        off=self.dm_id_to_id(dm_id)
         mask=(1<<off)
         pwrdn=((st&mask)>1)
+        if (self.regs["PMU_PWRDN_CON"]&mask)>1:
+            return False# force OFF
         return not pwrdn
 
     def domain_wake(self,n):
@@ -226,10 +244,10 @@ class RK_PMU(RK_Amba):
             cpu.power_state=RK_PMU.PMU_PowerState(self,self._DM_ID[i])
             i+=1
             self._power_states.append(cpu.power_state)
-    
     def set_cpu_power_off(self,id):
         print(f"Switching cpu {id} off")
         cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
+        self._pmu.regs["PMU_PWRDN_ST"]|=(1<<id)
         self.power_state(id).update()
     def set_cpu_power_on(self,id):
         print(f"Switching cpu {id} on")
@@ -237,6 +255,12 @@ class RK_PMU(RK_Amba):
         self.regs["PMU_PWRDN_ST"]&=~mask
         self.power_state(id).update()
         self._parent.pmusgrf.start_sec_cpu()
+        
+    def prevent_force_off(self,dm_id):
+        off=self.dm_id_to_id(dm_id)
+        mask=(1<<off)
+        st=self.regs["PMU_PWRDN_ST"]
+        return ((mask|st)&0x3f)==0x3f
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
