@@ -33,7 +33,7 @@ gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/trusted-firmware-a/bu
 gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot")
 gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/linux/vmlinux")
 gdb.execute("dir  ../../../../../plat/optee-rk/linux")
-gdb.execute("b rockchip_soc_cores_pwr_dm_on")#0x31d889c
+gdb.execute("b platform_cpu_warmboot")#0x31d889c
 #b sync_exception_aarch64 -> SMC bl31
 #(dw_hdmi_phy_wait_for_hpd+72)
 #gdb.execute("b *0x201dd0")

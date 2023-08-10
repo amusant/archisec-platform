@@ -177,7 +177,7 @@ class RK_PMU(RK_Amba):
                 
     def power_state(self,n):
         cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
-        return cpus.power_state[n]
+        return cpus[n].power_state
 
 
     def domain_state(self,dm_id):#return 1 if on 0 if off

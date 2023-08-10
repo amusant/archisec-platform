@@ -41,7 +41,8 @@ class RK_Timer(RK_PioInt):
         
     def is_timer_interrupt(self):
         controlreg=self.regs[f"TIMER_CONTROLREG"]
-        return controlreg&0x4>0
+        #timer has interrupt enabled and is enabled and running
+        return (controlreg&0x5==5) and self. is_timer_running()
     def is_timer_freerunning(self):
         controlreg=self.regs[f"TIMER_CONTROLREG"]
         return controlreg&0x2>0
