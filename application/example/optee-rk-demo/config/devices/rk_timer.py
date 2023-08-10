@@ -1,14 +1,11 @@
-from m5.defines import buildEnv
 import m5
 import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
-from rk_realview import fakePioDevice
-
-class RK_Timer(PyAmbaIntDevice):
+from rk_device import *
+import traceback
+class RK_Timer(RK_PioInt):
     #PowerManagementUnit
     _REG_NAMES={
         0x0000:"TIMER_LOAD_COUNT0",    #Timer 0 higher Load Count Register, default: 0x00000000
@@ -29,13 +26,18 @@ class RK_Timer(PyAmbaIntDevice):
         "TIMER_LOAD_COUNT3": 0x00000000,
         "TIMER_INTSTATUS": 0x00000000,
         "TIMER_CONTROLREG": 0x00000000,
-        "TIMER_START_TIME":0x0,
     }
+    def timer_error(self):
+        print(f"{self}:timer error")
+        traceback.print_stack()
     def is_timer_enabled(self):
         controlreg=self.regs[f"TIMER_CONTROLREG"]
         return controlreg&0x1>0
-    def timer_disable(self,n):
+    def is_timer_running(self):
+        return self.get_timer_starttime()>0
+    def disable_timer(self):
         self.regs[f"TIMER_CONTROLREG"]=~0x1&self.regs[f"TIMER_CONTROLREG"]
+        self.set_timer_starttime(0)
         
     def is_timer_interrupt(self):
         controlreg=self.regs[f"TIMER_CONTROLREG"]
@@ -43,20 +45,33 @@ class RK_Timer(PyAmbaIntDevice):
     def is_timer_freerunning(self):
         controlreg=self.regs[f"TIMER_CONTROLREG"]
         return controlreg&0x2>0
-    def set_timer_starttime(self,val):
-        self.regs[f"TIMER_START_TIME"]=val
+    
     def get_timer_currvalue(self):
-        return self.get_timer_loadcount32()+(m5.curTick()-self.get_timer_starttime())//self._period
+        return self.get_timer_loadcount32()+(m5.curTick()-self.get_timer_starttime())//self.period()
     def get_timer_loadcount10(self,):
         return (self.regs[f"TIMER_LOAD_COUNT1"]<<32)+self.regs[f"TIMER_LOAD_COUNT0"]
     def get_timer_loadcount32(self):
         return (self.regs[f"TIMER_LOAD_COUNT3"]<<32)+self.regs[f"TIMER_LOAD_COUNT2"]
+    
+    def set_timer_starttime(self,val):
+        self._start_time=val
+        self.config[f"TIMER_START_TIME"]=str(val)
     def get_timer_starttime(self,):
-        return self.regs[f"TIMER_START_TIME"]
+        if hasattr(self,"_start_time"):
+            return self._start_time
+        self._start_time=int(self.config[f"TIMER_START_TIME"])
+        return self._start_time
+    
+    def get_timer_endtime(self,):
+        if not self.is_timer_running():
+            self.timer_error()
+        et=self.get_timer_starttime()+(self.get_timer_loadcount10()-self.get_timer_loadcount32())*self.period()
+        return et
+            
     def raise_timer_interrupt(self):
         if self.regs[f"TIMER_INTSTATUS"]==0x0:
             self.raiseInt()
-            print(self,"interupt",self.get_timer_currvalue(),"load10=",self.get_timer_loadcount10())
+            print(self,"interupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()))
             self.regs[f"TIMER_INTSTATUS"]=0x1
         
     def clear_timer_interrupt(self):
@@ -67,83 +82,142 @@ class RK_Timer(PyAmbaIntDevice):
         val=self.get_timer_currvalue()
         self.regs[f"TIMER_CURRENT_VALUE0"]=0xffffffff&val
         self.regs[f"TIMER_CURRENT_VALUE0"]=0xffffffff&(val>>32)
-    #timer functions
-    def update_timer(self):
-        #print(self, "update_timer")
+        return val
+    #updating timer registers
+    def update_timer_regs(self):
         if self.is_timer_enabled():
-            if self.get_timer_starttime()==0:
-                self.set_timer_starttime(m5.curTick())
-            val=self.get_timer_currvalue()
+            val=self.update_timer_currvalue()
             if val > self.get_timer_loadcount10():
-                if self.is_timer_freerunning():
-                    self.set_timer_starttime(m5.curTick())
-                    if self.is_timer_interrupt():
-                        self.raise_timer_interrupt()
-                else:
-                    self.timer_disable()
+                if self.is_timer_interrupt():
                     self.raise_timer_interrupt()
-            if self.get_timer_starttime()==0:
-                self.set_timer_starttime(m5.curTick())
-            self.update_timer_currvalue()
+                #we reach the end
+                if self.is_timer_freerunning():
+                     #starting again
+                     self.set_timer_starttime(m5.curTick())
+                     self.update_timer_currvalue()
+                     self.update_event()
+                else:
+                    #disabling timer
+                    self.disable_timer()
+                    self.update_event()
+                    
+               
+                    
+    #modify timer state according to control register
+    def update_timer_control(self):
+        if not self.is_timer_enabled():
+            self.disable_timer()
             self.update_event()
         else:
-            self.set_timer_starttime(0)
+            #is timer running
+            if self.is_timer_running():
+                #enabling timer
+                self.set_timer_starttime(m5.curTick())
+                self.update_event()
+            
+        
+            
     class TimerEvent(m5.event.Event):
         def __init__(self, timer):
             super().__init__()
             self.timer=timer
-            self.period = int(self.timer._period)
             self.eventq = m5.event.getEventQueue(timer.eventq_index)
         def __call__(self):
-            self.timer.update_timer()
-        def schedule(self):
+            self.timer.update_timer_regs()
+        def schedule(self,expected_end):
             if not self.scheduled():
-                self.eventq.schedule(self, m5.curTick() + self.period)
+                print(str(self.timer), "event schedule for",expected_end)
+                self.eventq.schedule(self, expected_end)
+        def deschedule(self):
+            if self.scheduled():
+                self.eventq.deschedule(self)
+        
     def update_event(self):
         if self.is_timer_enabled():
-                self._event.schedule()
+            if not self._event.scheduled():
+                et=self.get_timer_endtime()
+                self._event.schedule(et)
+                if not self._event.scheduled():
+                    self.timer_error()
+            else:
+                self._event.deschedule()
+                if self._event.scheduled():
+                    self.timer_error()
+                    
+    def period(self):
+        return self._period
     def __init__(self, **kwargs):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self._period=1
-        self._file=None
-        self._gdb_enabled=True
+        
     def startup(self):
         self._event=RK_Timer.TimerEvent(self)
-    def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
-    def triggerGdb(self): 
-        if self._gdb_enabled:
-            root=self._parent._parent._parent
-            root.system.workload.triggerGDB(7,0,"",0)
-    def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
     
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
-        self.update_timer()
+    def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
 
-        if reg=="TIMER_INTSTATUS":
+        #update regs according to current state
+        self.update_timer_regs()
+        
+        if reg=="TIMER_LOAD_COUNT0":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                if self.is_timer_enabled():
+                    self.timer_error()
+                self.regs[reg]=p.to_int()
+                
+        elif reg=="TIMER_LOAD_COUNT1":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                if self.is_timer_enabled():
+                    self.timer_error()
+                self.regs[reg]=p.to_int()
+        elif reg== "TIMER_CURRENT_VALUE0":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+        elif reg== "TIMER_CURRENT_VALUE1":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+        elif reg== "TIMER_LOAD_COUNT2":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                if self.is_timer_enabled():
+                    self.timer_error()
+                self.regs[reg]=p.to_int()
+        elif reg== "TIMER_LOAD_COUNT3":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                if self.is_timer_enabled():
+                    self.timer_error()
+                self.regs[reg]=p.to_int()
+        elif reg=="TIMER_INTSTATUS":
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
                 if p.to_int()&1>0:
                     self.clear_timer_interrupt()
+        elif reg=="TIMER_CONTROLREG":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                #timer is enabled but other beat are modified
+                if((p.to_int()^self.regs[reg])&0x1==0):
+                    self.timer_error()
+                self.regs[reg]=p.to_int()
+                self.update_timer_control()
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
-        self.update_timer()
         print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         
         return True

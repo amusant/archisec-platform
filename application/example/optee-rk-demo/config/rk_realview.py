@@ -61,55 +61,6 @@ from m5.objects.RealView import FVPBasePwrCtrl,GenericMHU
 from m5.objects.PyPio import *
 import pdb
 
-class fakePioDevice(PyPioDevice):
-    class Packet:
-        def __init__(self,addr,data,size,write):
-            self.daddr=addr
-            self.data=data
-            self.size=size
-            self.write=write
-        def isRead(self):
-            return not self.write
-        def isWrite(self):
-            return self.write
-        def RorW(self):
-            return 'W'if self.write else 'R'
-        def to_int(self):
-            """return int"""
-            out=0
-            for j in range(self.size):
-                out+=self.data[j]*1<<(j*8)
-            return out
-        def to_list(self):
-            return [self.data[i] for i in range(self.size)]
-        def set_int(self,i):
-            """set data to int"""
-            m_i=i&((1<<(self.size*8))-1)
-            by=m_i.to_bytes(self.size,"little")
-            for j in range(self.size):
-                self.data[j]=by[j]
-        def __str__(self):
-            return f" {'W'if self.write else 'R'}@:{hex(self.daddr)}, d:{[hex(d) for d in self.to_list()]}, s:{hex(self.size)}"
-    @staticmethod
-    def _defaut_function(dev,p:Packet):
-        print(str(dev),str(p))
-    def __init__(self,function=_defaut_function.__func__, **kwargs):
-        self._function=function
-        super(fakePioDevice,self).__init__(**kwargs)
-        
-
-
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        #while True:
-        #    try:
-        #        code.interact(local=locals())
-        #    except SystemExit:
-        #        break
-        #    except:
-        #        print(traceback.format_exc())
-        #pdb.run("self._function(self,p2)",globals=globals(),locals=locals())
-        self._function(self,p2)
         
         
 

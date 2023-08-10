@@ -1,12 +1,9 @@
-from m5.defines import buildEnv
 import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *
-from rk_realview import fakePioDevice
-class RK_UART(PyAmbaDevice):
+from rk_device import *
+class RK_UART(RK_Amba):
     
     _REG_NAMES={
         0x0000:"UART_RBR", # Receive Buffer Register, defaut: 0x00000000
@@ -89,25 +86,12 @@ class RK_UART(PyAmbaDevice):
                 self._buff+=c
             self.writeToFile(c)
         except:
+            traceback.print_exc()
             print(str(self),": failed write",str(d))
     def __init__(self, **kwargs):
         super(RK_UART,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._file=None
-    def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
-    def triggerGdb(self): 
-        root=self._parent._parent._parent
-        root.system.workload.triggerGDB(7,0,"",0)
-    def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
+    def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
             return False
@@ -137,15 +121,15 @@ class RK_UART(PyAmbaDevice):
                 p.set_int(0x60)
              return True
         elif reg=="UART_MSR":#ReadOnly
-            self.triggerGdb()
+            #self.triggerGdb()
             if p.isRead():
                 p.set_int(self.regs[reg])
         elif reg=="UART_UCV":
-            self.triggerGdb()
+            #self.triggerGdb()
             if p.isRead():
                 p.set_int(self.regs[reg])
         elif reg=="UART_CTR":
-            self.triggerGdb()
+            #self.triggerGdb()
             if p.isRead():
                 p.set_int(self.regs[reg])
         else:

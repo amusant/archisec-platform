@@ -1,17 +1,20 @@
-from m5.defines import buildEnv
 import m5
 import _m5
 from m5.params import *
 from m5.proxy import *
 from m5.objects.Gic import *
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
-from rk_realview import fakePioDevice
+from rk_device import *
 from m5.objects.PyPower import PyPowerState
 from m5.objects.PyAmbaPower import PyAmbaPowerState
 from m5.objects.PowerState import PowerState
-class RK_PMU(PyAmbaDevice):
+
+UNDEFINED=_m5.enum_PwrState.enum_PwrState(0)
+ON=_m5.enum_PwrState.enum_PwrState(1)
+OFF=_m5.enum_PwrState.enum_PwrState(4)
+FORCE_OFF=_m5.enum_PwrState.enum_PwrState(5)
+FORCE_ON=_m5.enum_PwrState.enum_PwrState(6)
+class RK_PMU(RK_Amba):
     #PowerManagementUnit
     _REG_NAMES={
         0x0000:"PMU_WAKEUP_CFG0", # pmu wakeup configure register 0, defaut: 0x00000000
@@ -81,8 +84,8 @@ class RK_PMU(PyAmbaDevice):
         "PMU_WAKEUP_CFG2": 0x00000000,
         "PMU_WAKEUP_CFG3": 0x00000000,
         "PMU_WAKEUP_CFG4": 0x00000000,
-        "PMU_PWRDN_CON": 0x000000000,
-        "PMU_PWRDN_ST": 0x00000000,
+        "PMU_PWRDN_CON": 0x000000003e,
+        "PMU_PWRDN_ST": 0x00000003e,
         "PMU_PLL_CON": 0x00000000,
         "PMU_PWRMODE_CON": 0x00000000,
         "PMU_SFT_CON": 0x00000000,
@@ -137,67 +140,104 @@ class RK_PMU(PyAmbaDevice):
         "PMU_SYS_REG2": 0x00000000,
         "PMU_SYS_REG3": 0x00000000,
     }
+    _DM_ID={
+        0:"cpu_a0",
+        1:"cpu_a1",
+        2:"cpu_a2",
+        3:"cpu_a3",
+        4:"cpu_b0",
+        5:"cpu_b1",
+    }
     class PMU_PowerState(PyAmbaPowerState):
-        def __init__(self,**kwargs):
+        def __init__(self,pmu,id,**kwargs):
+            self.possible_states=["ON", "CLK_GATED", "OFF","FORCE_OFF","FORCE_ON"]
             super().__init__(**kwargs)
+            self._dm_id=id
+            self._pmu=pmu
+            self.default_state="FORCE_OFF"
+            if self._dm_id =="cpu_a0":
+                self.default_state="ON"
+                
         def updateCallback(self):
-            print(f"power {self._dm_id} updated to {self.get()}")
+            pwrState=self.get()
+            st=self._pmu.regs["PMU_PWRDN_ST"]
+            #print(f"power {self._dm_id} updated to {pwrState}:{st:x}")
+            if not self._pmu.domain_state(self._dm_id) and pwrState!=FORCE_OFF:
+                print(f"illegal state on {self._dm_id}:{st:x}")
+                self.set(FORCE_OFF)
+            if pwrState!=ON and pwrState!=FORCE_ON:
+                if self._pmu.domain_sleepy(self._dm_id):
+                    self.set(FORCE_OFF)
+        def update(self):
+            if not self._pmu.domain_state(self._dm_id):
+                self.set(FORCE_OFF)
+                return
+            if not self._pmu.domain_sleepy(self._dm_id):
+                self.set(FORCE_ON)
+                
+    def power_state(self,n):
+        cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
+        return cpus.power_state[n]
+
+
+    def domain_state(self,dm_id):#return 1 if on 0 if off
+        st=self.regs["PMU_PWRDN_ST"]
+        rev=dict((RK_PMU._DM_ID[k], k) for k in RK_PMU._DM_ID)
+        off=rev[dm_id]
+        mask=(1<<off)
+        pwrdn=((st&mask)>1)
+        return not pwrdn
+
+    def domain_wake(self,n):
+        mask=(1<<n)
+        if (self.regs["PMU_PWRDN_CON"]&mask)>1:
+            return #CPU is force down
+        self.regs["PMU_PWRDN_ST"]&=~mask
+        self.power_state(n).update()
+    def domain_sleepy(self,dm_id):
+        #domain is sleepy and can fall asleep
+        reg_dict={
+            "cpu_a0":"PMU_CPU0APM_CON",
+            "cpu_a1":"PMU_CPU1APM_CON",
+            "cpu_a2":"PMU_CPU2APM_CON",
+            "cpu_a3":"PMU_CPU3APM_CON",
+            "cpu_b0":"PMU_CPU0BPM_CON",
+            "cpu_b1":"PMU_CPU1BPM_CON",
+        }
+        reg=self.regs[reg_dict[dm_id]]
+        return (reg&0x1)
     def __init__(self,**kwargs):
         super(RK_PMU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._file=None
         self.interrupt=ArmSPI(num=86)
-        self._gdb_enabled=True
     def setup(self,system):
         self._power_states=[]
         self._cluster_a53=system.cpu_cluster[0]
         self._cluster_a72=system.cpu_cluster[1]
-        dm_id=["cpu_a0","cpu_a1","cpu_a2","cpu_a3","cpu_b0","cpu_b1"]
+        
+        i=0
         for cpu in self._cluster_a53.active_cpus():
-            possible_states=cpu.power_state.possible_states
             cpu.power_gating_on_idle=True
-            cpu.power_state=RK_PMU.PMU_PowerState(possible_states=possible_states)
+            cpu.power_state=RK_PMU.PMU_PowerState(self,self._DM_ID[i])
+            i+=1
             self._power_states.append(cpu.power_state)
         for cpu in self._cluster_a72.active_cpus():
-            possible_states=cpu.power_state.possible_states
-            cpu.power_state=RK_PMU.PMU_PowerState(possible_states=possible_states)
             cpu.power_gating_on_idle=True
+            cpu.power_state=RK_PMU.PMU_PowerState(self,self._DM_ID[i])
+            i+=1
             self._power_states.append(cpu.power_state)
-        for i in range(1,len(self._power_states)):
-            self._power_states[i]._dm_id=dm_id[i]
-            self._power_states[i].default_state="FORCE_OFF"
     
     def set_cpu_power_off(self,id):
         print(f"Switching cpu {id} off")
         cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
-        FORCE_OFF=_m5.enum_PwrState.enum_PwrState(5)
-        cpus[id].power_state.set(FORCE_OFF)
+        self.power_state(id).update()
     def set_cpu_power_on(self,id):
         print(f"Switching cpu {id} on")
-        cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
-        ON=_m5.enum_PwrState.enum_PwrState(1)
-        cpus[id].power_state.set(ON)
+        mask=(1<<id)
+        self.regs["PMU_PWRDN_ST"]&=~mask
+        self.power_state(id).update()
         self._parent.pmusgrf.start_sec_cpu()
-    def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
-    def triggerGdb(self): 
-        if self._gdb_enabled:
-            root=self._parent._parent._parent
-            root.system.workload.triggerGDB(7,0,"",0)
-    def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
-    def HandleRegPacket(self,p:fakePioDevice.Packet,reg):
-        if p.isRead():
-                p.set_int(self.regs[reg])
-        else:
-                self.regs[reg]=p.to_int()
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
+    def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
             return False
@@ -207,8 +247,6 @@ class RK_PMU(PyAmbaDevice):
         elif reg=="PMU_PWRDN_ST":
             if p.isRead():
                 p.set_int(self.regs["PMU_PWRDN_ST"])
-            else:
-                self.regs[reg]=p.to_int()
             #self.triggerGdb()
         elif reg=="PMU_CORE_PWR_ST":
             if p.isRead():
@@ -228,34 +266,77 @@ class RK_PMU(PyAmbaDevice):
                 p.set_int(self.regs[reg])
             else:
                 val=p.to_int()
+                oldval=self.regs[reg]
+                self.regs[reg]=val
                 for id in range(6):#6CPU
                     mask=(1<<id)
-                    if (val&mask)!=(self.regs[reg]&mask):
+                    if (val&mask)!=(oldval&mask):
                         if (val&mask)>0:#switing off
                             self.set_cpu_power_off(id)
                             #self.triggerGdb()
                         else:
                             self.set_cpu_power_on(id)
-                self.regs[reg]=val
-                self.regs["PMU_PWRDN_ST"]=val
+                
         elif reg=="PMU_CPU0APM_CON":
-            self.HandleRegPacket(p,reg)
-            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=3&val
+                if (val&0x4)>1:
+                    self.domain_wake(0)#FORCE_ON
+                if (val&0x1)>1:
+                    self.power_state(0).update()
         elif reg=="PMU_CPU1APM_CON":
-            self.HandleRegPacket(p,reg)
-            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=3&val
+                if (val&0x4)>1:
+                    self.domain_wake(1)
+                if (val&0x1)>1:
+                    self.power_state(1).update()
         elif reg=="PMU_CPU2APM_CON":
-            self.HandleRegPacket(p,reg)
-            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=3&val
+                if (val&0x4)>1:
+                    self.domain_wake(2)
+                if (val&0x1)>1:
+                    self.power_state(2).update()
         elif reg=="PMU_CPU3APM_CON":
-            self.HandleRegPacket(p,reg)
-            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=3&val
+                if (val&0x4)>1:
+                    self.domain_wake(3)
+                if (val&0x1)>1:
+                    self.power_state(3).update()
         elif reg=="PMU_CPU0BPM_CON":
-            self.HandleRegPacket(p,reg)
-            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=3&val
+                if (val&0x4)>1:
+                    self.domain_wake(4)
+                if (val&0x1)>1:
+                    self.power_state(4).update()
         elif reg=="PMU_CPU1BPM_CON":
-            self.HandleRegPacket(p,reg)
-            self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=3&val
+                if (val&0x4)>1:
+                    self.domain_wake(5)
+                if (val&0x1)>1:
+                    self.power_state(5).update()
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

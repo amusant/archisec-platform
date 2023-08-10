@@ -1,13 +1,10 @@
-from m5.defines import buildEnv
 import m5
 import _m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
-from rk_realview import fakePioDevice
-class RK_PMUSGRF(PyAmbaDmaDevice):
+from rk_device import *
+class RK_PMUSGRF(RK_PioDma):
     
     _REG_NAMES={
        0x0000:"SGRF_DDRRGN_CON0",
@@ -154,15 +151,6 @@ class RK_PMUSGRF(PyAmbaDmaDevice):
        "SGRF_SLV_SECURE_CON3" : 0x0,
        "SGRF_SLV_SECURE_CON4" : 0x0,
     }
-    def toDataVec(self,data,veclen):
-        veclen=min(len(data),veclen)
-        if type(data)!=_m5.DataVec:
-            tmpdata=_m5.DataVec(veclen)
-            for i in range(veclen):
-                tmpdata[i]=data[i]
-            return tmpdata
-        else:
-            return data
     def __init__(self, amba_id=0x0,**kwargs):
         self.amba_id =amba_id
         self.regs=self._REG_DEFAULT.copy()
@@ -192,14 +180,12 @@ class RK_PMUSGRF(PyAmbaDmaDevice):
             self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
         self._file.write(string)
         self._file.flush()
-    def HandleRegPacket(self,p:fakePioDevice.Packet,reg):
+    def HandleRegPacket(self,p:RK_Packet,reg):
         if p.isRead():
                 p.set_int(self.regs[reg])
         else:
                 self.regs[reg]=p.to_int()
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
+    def handlePacket(self,p:RK_Packet):
         #self.triggerGdb()
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
