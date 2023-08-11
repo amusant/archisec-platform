@@ -166,6 +166,7 @@ class RK_PMU(RK_Amba):
         def updateCallback(self):
             pwrState=self.get()
             st=self._pmu.regs["PMU_PWRDN_ST"]
+            id=self._pmu.dm_id_to_id(self._dm_id)
             #print(f"power {self._dm_id} updated to {pwrState}:{st:x}")
             if not self._pmu.domain_state(self._dm_id) and pwrState!=FORCE_OFF:
                 print(f"illegal state on {self._dm_id}:{st:x}")
@@ -174,9 +175,10 @@ class RK_PMU(RK_Amba):
                 #We are falling asleep
                 if self._pmu.domain_sleepy(self._dm_id):
                     #So we sleep
-                    self._pmu.set_cpu_power_off()
+                    self._pmu.set_cpu_power_off(id)
             if self.get()==FORCE_OFF:
                 if self._pmu.prevent_force_off(self._dm_id):
+                    print("preventing force off on",self._dm_id)
                     self.set(FORCE_ON)
         
         def update(self):
@@ -246,8 +248,7 @@ class RK_PMU(RK_Amba):
             self._power_states.append(cpu.power_state)
     def set_cpu_power_off(self,id):
         print(f"Switching cpu {id} off")
-        cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
-        self._pmu.regs["PMU_PWRDN_ST"]|=(1<<id)
+        self.regs["PMU_PWRDN_ST"]|=(1<<id)
         self.power_state(id).update()
     def set_cpu_power_on(self,id):
         print(f"Switching cpu {id} on")

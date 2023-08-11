@@ -209,10 +209,13 @@ class RK_Timer(RK_PioInt):
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
+                val= p.to_int()
                 #timer is enabled but other beat are modified
-                if((p.to_int()^self.regs[reg])&0x1==0):
+                if(self.regs[reg]&0x1>0 and 
+                   ((val^self.regs[reg])&0xe)>0
+                   and val&0x1>0):
                     self.timer_error()
-                self.regs[reg]=p.to_int()
+                self.regs[reg]=val
                 self.update_timer_control()
         else:
             if p.isRead():
