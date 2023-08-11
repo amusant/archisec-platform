@@ -171,11 +171,13 @@ class RK_PMU(RK_Amba):
             if not self._pmu.domain_state(self._dm_id) and pwrState!=FORCE_OFF:
                 print(f"illegal state on {self._dm_id}:{st:x}")
                 self.set(FORCE_OFF)#illegal state so we are fixing here
-            if pwrState!=ON and pwrState!=FORCE_ON:
-                #We are falling asleep
-                if self._pmu.domain_sleepy(self._dm_id):
-                    #So we sleep
-                    self._pmu.set_cpu_power_off(id)
+            else:
+                #even if current state is authorized we might want to change it
+                if pwrState!=ON and pwrState!=FORCE_ON:
+                    #We are falling asleep
+                    if self._pmu.domain_sleepy(self._dm_id):
+                        #So we sleep
+                        self._pmu.set_cpu_power_off(id)
             if self.get()==FORCE_OFF:
                 if self._pmu.prevent_force_off(self._dm_id):
                     print("preventing force off on",self._dm_id)
