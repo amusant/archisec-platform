@@ -153,19 +153,10 @@ from mmc.rk_emmc import RK_eMMC
 from mmc.rk_sdmmc import RK_sdMMC
 from devices.rk_uart import RK_UART
 from devices.rk_i2c import RK_I2C
-from soc.rk_cru import RK_CRU
-from soc.rk_grf import RK_GRF
-from soc.rk_pmucru import RK_PMUCRU
-from soc.rk_pmugrf import RK_PMUGRF
-from soc.rk_pmu import RK_PMU
-from soc.rk_cci import RK_CCI
-from soc.reseved import RK_Reserved
-from soc.rk_ddrc import RK_DDRC
+from soc import *
 from devices.rk_hdmi import RK_HDMI
 from devices.rk_timer import RK_Timer
-from soc.rk_mailbox import RK_Mailbox
-from soc.rk_pmusgrf import RK_PMUSGRF
-from soc.rk_cic import RK_CIC
+from devices.m5_device import M5_Device
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
@@ -192,6 +183,7 @@ class Rk_pi4_RealView(Rk_RealView):
     i2c5=RK_I2C(pio_addr=0xFF140000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=70))
     i2c6=RK_I2C(pio_addr=0xFF150000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=69))
     i2c7=RK_I2C(pio_addr=0xFF160000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=68))
+    m5_device=M5_Device(pio_addr=0xFF170000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=68))
     uart0=RK_UART(pio_addr=0xFF180000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=130))
     uart1=RK_UART(pio_addr=0xFF190000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=131))
     uart2=RK_UART(pio_addr=0xFF1A0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=132))
@@ -208,7 +200,7 @@ class Rk_pi4_RealView(Rk_RealView):
     spi3=RK_FakePio(pio_addr=0xFF350000,pio_size=0x10000)
     pmutimer0_1=RK_FakePio(pio_addr=0xFF360000,pio_size=0x10000)
     uart4=RK_UART(pio_addr=0xFF370000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=134))
-    wdt2=RK_FakePio(pio_addr=0xFF380000,pio_size=0x10000)
+    wdt2=RK_Watchdog(pio_addr=0xFF380000,pio_size=0x10000,interrupt=ArmSPI(num=154))
     mailbox1=RK_Mailbox(pio_addr=0xFF390000,pio_size=0x10000,amba_id=0x0)
     intmem1=SimpleMemory(range=AddrRange(start=0xFF3B0000,end=0xFF3C0000),conf_table_reported=False)
     i2c0=RK_I2C(pio_addr=0xFF3C0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=89))
@@ -240,8 +232,8 @@ class Rk_pi4_RealView(Rk_RealView):
     tcpd1=RK_FakePio(pio_addr=0xFF7B0000,pio_size=0x10000)
     typec_phy0=RK_FakePio(pio_addr=0xFF7C0000,pio_size=0x40000)
     typec_phy1=RK_FakePio(pio_addr=0xFF800000,pio_size=0x40000)
-    wdt1=RK_FakePio(pio_addr=0xFF840000,pio_size=0x8000)
-    wdt0=RK_FakePio(pio_addr=0xFF848000,pio_size=0x8000)
+    wdt1=RK_Watchdog(pio_addr=0xFF840000,pio_size=0x8000,interrupt=ArmSPI(num=152))
+    wdt0=RK_Watchdog(pio_addr=0xFF848000,pio_size=0x8000,interrupt=ArmSPI(num=153))
     #timer0_5_6ch
     timer0=RK_Timer(pio_addr=0xFF850000,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=113))
     timer1=RK_Timer(pio_addr=0xFF850200,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=114))
@@ -344,6 +336,7 @@ self.i2c3,
 self.i2c5,
 self.i2c6,
 self.i2c7,
+self.m5_device,
 self.uart0,
 self.uart1,
 self.uart2,
