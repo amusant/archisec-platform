@@ -5,6 +5,7 @@ bin
 *.ext2
 *.img
 *.log
+*.out
 *.ignore
 *.scr
 mnt

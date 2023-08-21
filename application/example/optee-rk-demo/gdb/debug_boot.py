@@ -32,8 +32,11 @@ gdb.execute("b *(dw_hdmi_phy_wait_for_hpd+72)\ncommand\nset $x0=0x200\nc\nend")
 gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf")
 gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot")
 gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/linux/vmlinux")
-
-gdb.execute("b rockchip_soc_cores_pwr_dm_on")#0x31d889c
+gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
+#gdb.execute("b platform_cpu_warmboot")#0x31d889c
+gdb.execute("b m0_start")#0x31d889c
+gdb.execute("b plat_panic_handler")
+#b sync_exception_aarch64 -> SMC bl31
 #(dw_hdmi_phy_wait_for_hpd+72)
 #gdb.execute("b *0x201dd0")
 #gdb.execute("b arch/arm/lib/relocate_64.S:23")

@@ -1,13 +1,10 @@
-from m5.defines import buildEnv
 from m5.params import *
 from m5.proxy import *
 import _m5
 import m5
 import os
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *
-from rk_realview import fakePioDevice
+from rk_device import *
 import queue
 
 class IDMAC_desc:
@@ -110,7 +107,7 @@ class IDMAC_desc:
             return tmpdata
         else:
             return data
-class RK_sdMMC(PyAmbaDevice):
+class RK_sdMMC(RK_Amba):
     
     _REG_NAMES={
         0x0000 :"SDMMC_CTRL", # Control register default: 0x01000000
@@ -280,23 +277,9 @@ class RK_sdMMC(PyAmbaDevice):
         return
     def IDMACenabled(self):
         return (self.regs["SDMMC_BMOD"]&0x80)>0
-    def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
-    def printToGem5(self,msg):
-        print(f"{str(self)}: {msg}",end='')
-    def triggerGdb(self): 
-        root=self._parent._parent._parent
-        root.system.workload.triggerGDB(7,0,"",0)
-    def handleRegister(self,reg,p):
-        if p.isRead():
-            p.set_int(self.regs[reg])
-        else:
-            self.regs[reg]=p.to_int()
+    
             
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
+    def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             if p.daddr>0x1000:
                 self.handleFifoReq(p)
@@ -310,7 +293,7 @@ class RK_sdMMC(PyAmbaDevice):
         reg=self._REG_NAMES[p.daddr]
         if reg=="SDMMC_STATUS":
             #self.triggerGdb()
-            self.handleRegister(reg,p)
+            self.handleRegPacket(reg,p)
         elif reg=="SDMMC_CTRL":
             if p.isRead():
                 p.set_int(0x0)
@@ -347,16 +330,16 @@ class RK_sdMMC(PyAmbaDevice):
                 self.regSet("SDMMC_MINTSTS",0x80f&p.to_int())
                 if 0x80f&p.to_int()!=0:
                     self.raiseInt()
-            self.handleRegister(reg,p)
+            self.handleRegPacket(reg,p)
         elif reg=="SDMMC_FIFO_BASE":
             #self.triggerGdb()
             self.handleFifoReq(p)
         elif reg=="SDMMC_DBADDR":
-            self.handleRegister(reg,p)
+            self.handleRegPacket(reg,p)
             #self.triggerGdb()
         else:
             
-            self.handleRegister(reg,p)
+            self.handleRegPacket(reg,p)
         sta=f"{reg}:{self.regs[reg]}-[{p.RorW()}{p.size}:{p.to_int():x}]"
         #self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         #self.sendToGdb(f"{reg}={self.regs[reg]:x}\n")
@@ -617,5 +600,4 @@ class RK_sdMMC(PyAmbaDevice):
         #print(str(self),"PUSH FIFO:",len(data),"fifo len=",self._fifo.qsize())
         self.regs["SDMMC_BYTCNT"]
         self.regResetBit("SDMMC_RINTSTS",5)
-        
         self.updateFifoRegs()

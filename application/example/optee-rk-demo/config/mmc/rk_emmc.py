@@ -1,12 +1,9 @@
-from m5.defines import buildEnv
 import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *
-from rk_realview import fakePioDevice
-class RK_eMMC(PyAmbaDevice):
+from rk_device import *
+class RK_eMMC(RK_Amba):
     
     _REG_NAMES={
         0x0000:"MMC_SADDR", # System address/ Argument 2 register , default: 0x00000000
@@ -150,21 +147,15 @@ class RK_eMMC(PyAmbaDevice):
     def __init__(self, **kwargs):
         super(RK_eMMC,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._file=None
-    def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
-    def triggerGdb(self): 
-        root=self._parent._parent._parent
-        root.system.workload.triggerGDB(7,0,"",0)
+        self._gdb_enabled=False
+
     def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
+        #if self._file==None:
+        #    self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        #self._file.write(string)
+        #self._file.flush()
+        return 
+    def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             #RESP registers unalign access(0x10->0x20):
             if p.daddr>=0x10 and p.daddr<0x20 and p.isRead():
@@ -222,8 +213,8 @@ class RK_eMMC(PyAmbaDevice):
                 self.regs[reg]=p.to_int()
             
             #self.triggerGdb()
-        self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
-        self.sendToGdb(f"{reg}={self.regs[reg]:x}\n")
+        #self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
+        #self.sendToGdb(f"{reg}={self.regs[reg]:x}\n")
         self.writeToFile(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         return True
     

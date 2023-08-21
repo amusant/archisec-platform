@@ -1,12 +1,9 @@
-from m5.defines import buildEnv
 import m5
 from m5.params import *
 from m5.proxy import *
 from m5.util.fdthelper import *
-from m5.objects.PyPio import *
-from m5.objects.PyAmba import *
-from rk_realview import fakePioDevice
-class RK_I2C(PyAmbaDevice):
+from rk_device import *
+class RK_I2C(RK_Amba):
     
     _REG_NAMES={
         0x0000:"RKI2C_CON", # control register, defaut: 0x00000000
@@ -66,26 +63,102 @@ class RK_I2C(PyAmbaDevice):
         "RKI2C_RXDATA7": 0x00000000,
         "RKI2C_ST": 0x00000000,
     }
-    def __init__(self, **kwargs):
+    def __init__(self, i2c_slaves=[],**kwargs):
         super(RK_I2C,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._file=None
-        self._gdb_enabled=True
-    def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
-    def triggerGdb(self): 
-        if self._gdb_enabled:
-            root=self._parent._parent._parent
-            root.system.workload.triggerGDB(7,0,"",0)
-    def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
-    def handlePacket(self,p):
-        p2=fakePioDevice.Packet(p.daddr,p.data,p.size,p.write)
-        p=p2
+        self._i2c_slaves= i2c_slaves
+        self._fake_i2c=[]
+        if self.connected():
+           print(self," i2c slave present:",self._i2c_slaves) 
+    def fake_transmit(self,tx_data):
+        addr=tx_data[0]>>1
+        write=(tx_data[0]&0x1)==0
+        if write:
+            self._fake_i2c[addr]=sum([(tx_data[i+1]<<(8*i)) for i in range(len(tx_data)-1)])
+            print(f"fake i2c_w[{addr:x}]={self._fake_i2c[addr]:x}")
+    def fake_receive(self,mxaddr,mxraddr,cnt):
+        addr=mxaddr[0]>>1
+        print(f"fake i2c_r[{addr:x}]={self._fake_i2c[addr]:x}")
+        return list(self._fake_i2c[addr].to_bytes(cnt,"little"))
+    def connected(self):
+        return len(self._i2c_slaves)>0
+    def connect(self,slave):
+        self._i2c_slaves.append(slave)
+    def i2c_stop(self):
+        self.regs["RKI2C_IPD"]|=(1<<5)
+    def i2c_start(self):
+        self.regs["RKI2C_IPD"]|=(1<<4)
+    def i2c_ack(self):
+        pass
+        #self.regs["RKI2C_IPD"]|=(1<<4)
+    def i2c_nak(self):
+        self.regs["RKI2C_IPD"]|=(1<<6)
+    def i2c_txdata(self):
+        cnt=self.regs["RKI2C_MTXCNT"]
+        all_data=sum([list(self.regs[f"RKI2C_TXDATA{i}"].to_bytes(min(cnt-i*4,4),"little")[:(cnt-i*4)]) for i in range(cnt//4+1)],[])
+        return all_data
+    def i2c_mrxaddr(self):
+        addr=self.regs["RKI2C_MRXADDR"]
+        if (addr&(1<<24))>0:
+            if (addr&(1<<25))>0:
+                if (addr&(1<<25))>0:
+                    return [addr&0xff,(addr&0xff00)>>8,(addr&0xff0000)>>16]
+                else:
+                    return [addr&0xff,(addr&0xff00)>>8]
+            else:
+              return [addr&0xff]
+        else:
+            return []
+    def i2c_mrxraddr(self):
+        addr=self.regs["RKI2C_MRXRADDR"]
+        if (addr&(1<<24))>0:
+            if (addr&(1<<25))>0:
+                if (addr&(1<<25))>0:
+                    return [addr&0xff,(addr&0xff00)>>8,(addr&0xff0000)>>16]
+                else:
+                    return [addr&0xff,(addr&0xff00)>>8]
+            else:
+              return [addr&0xff]
+        else:
+            return []
+    def i2c_rxdata(self,data):
+        for i in range(8):
+            self.regs[f"RKI2C_RXDATA{i}"]=0
+            if i*4 <len(data):#4byte per register
+                for k in range(4):
+                    if i*4+k<len(data):
+                        self.regs[f"RKI2C_RXDATA{i}"]=(data[i*4+k]<<(k*8))
+    def i2c_transmit(self):
+        txdata=self.i2c_txdata()
+        print(self,"sending:",txdata)
+        self.regs["RKI2C_MTXCNT"]=0
+        self.regs["RKI2C_IPD"]|=(1<<2)
+        if not self.connected():
+            self.fake_transmit(txdata)
+        else:
+             for s in self._i2c_slaves:
+                 if s.match(txdata):
+                     print(self,"match with",s)
+                     s.transmit(txdata)
+        
+    def i2c_receive(self):
+        addr=self.i2c_mrxaddr()
+        r_addr=self.i2c_mrxraddr()
+        cnt=self.regs["RKI2C_MRXCNT"]
+        self.regs["RKI2C_MRXCNT"]=0
+        print(self,"sending:",addr,r_addr,cnt)
+        self.regs["RKI2C_IPD"]|=(1<<3)
+        if not self.connected():
+            data=self.fake_receive(addr,r_addr,cnt)
+            self.i2c_rxdata(data)
+        else:
+             for s in self._i2c_slaves:
+                 if s.match_mrxaddr(addr):
+                     print(self,"match with",s)
+                     data=s.receive(addr,r_addr,cnt)
+                     self.i2c_rxdata(data)
+    
+    def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
             return False
@@ -95,9 +168,36 @@ class RK_I2C(PyAmbaDevice):
         if reg=="RKI2C_IPD":
             #self.triggerGdb()
             if p.isRead():
-                p.set_int(self.regs[reg]|(0x4))
+                p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
+        elif reg=="RKI2C_CON":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                val=p.to_int()
+                self.regs[reg]=val
+                if (val&(1<<4))>0:
+                    self.i2c_stop()
+                elif (val&(1<<3))>0:
+                    self.i2c_start()
+                elif (val&(1<<6))>0:
+                    self.i2c_nak()
+                elif (val&(1<<5))>0:
+                    self.i2c_ack()
+                    
+        elif reg=="RKI2C_MTXCNT":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+                self.i2c_transmit()
+        elif reg=="RKI2C_MRXCNT":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+                self.i2c_receive()
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

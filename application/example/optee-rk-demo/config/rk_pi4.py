@@ -148,99 +148,89 @@ Memory map:
         
 """
 from rk_realview import *
-from rk_device_impl import *
+from rk_device import *
 from mmc.rk_emmc import RK_eMMC
 from mmc.rk_sdmmc import RK_sdMMC
-from devices.rk_uart import RK_UART
-from devices.rk_i2c import RK_I2C
-from soc.rk_cru import RK_CRU
-from soc.rk_grf import RK_GRF
-from soc.rk_pmucru import RK_PMUCRU
-from soc.rk_pmugrf import RK_PMUGRF
-from soc.rk_pmu import RK_PMU
-from soc.rk_cci import RK_CCI
-from soc.reseved import RK_Reserved
-from soc.rk_ddrc import RK_DDRC
-from devices.rk_hdmi import RK_HDMI
-from devices.rk_timer import RK_Timer
-from soc.rk_mailbox import RK_Mailbox
-from soc.rk_pmusgrf import RK_PMUSGRF
+from devices import *
+from soc import *
+from devices.i2c.rk8xx import *
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
                     AddrRange(0x200000000, size='510GiB')
                     ]
-    pcie=fakePioDevice(pio_addr=0xF8000000,pio_size=0x6000000)
-    gmac=fakePioDevice(pio_addr=0xFE300000,pio_size=0x10000)
-    sdio=fakePioDevice(pio_addr=0xFE310000,pio_size=0x10000)
+    pcie=RK_FakePio(pio_addr=0xF8000000,pio_size=0x6000000)
+    gmac=RK_FakePio(pio_addr=0xFE300000,pio_size=0x10000)
+    sdio=RK_FakePio(pio_addr=0xFE310000,pio_size=0x10000)
     sdmmc=RK_sdMMC(pio_addr=0xFE320000,pio_size=0x10000,interrupt=ArmSPI(num=97),amba_id=0x0)
     emmc=RK_eMMC(pio_addr=0xFE330000,pio_size=0x10000,interrupt=ArmSPI(num=43),amba_id=0x0)
-    hsic=fakePioDevice(pio_addr=0xFE340000,pio_size=0x30000)
-    hsic_phy=fakePioDevice(pio_addr=0xFE370000,pio_size=0x10000)
-    usb2_0_host0=fakePioDevice(pio_addr=0xFE380000,pio_size=0x40000)
-    usb2_0_host1=fakePioDevice(pio_addr=0xFE3C0000,pio_size=0x40000)
-    debug=fakePioDevice(pio_addr=0xFE400000,pio_size=0x400000)
-    usb3_0_2_0_otg0=fakePioDevice(pio_addr=0xFE800000,pio_size=0x100000)
-    usb3_0_2_0_otg1=fakePioDevice(pio_addr=0xFE900000,pio_size=0x100000)
-    dp=fakePioDevice(pio_addr=0xFEC00000,pio_size=0x100000)
+    hsic=RK_FakePio(pio_addr=0xFE340000,pio_size=0x30000)
+    hsic_phy=RK_FakePio(pio_addr=0xFE370000,pio_size=0x10000)
+    usb2_0_host0=RK_FakePio(pio_addr=0xFE380000,pio_size=0x40000)
+    usb2_0_host1=RK_FakePio(pio_addr=0xFE3C0000,pio_size=0x40000)
+    debug=RK_FakePio(pio_addr=0xFE400000,pio_size=0x400000)
+    usb3_0_2_0_otg0=RK_FakePio(pio_addr=0xFE800000,pio_size=0x100000)
+    usb3_0_2_0_otg1=RK_FakePio(pio_addr=0xFE900000,pio_size=0x100000)
+    dp=RK_FakePio(pio_addr=0xFEC00000,pio_size=0x100000)
     gics500=Gicv3(dist_addr=0xFEE00000,redist_addr=0xFEF00000,maint_int=ArmPPI(num=25),gicv4=False,it_lines=288,its=Gicv3Its(pio_addr=0xFEE20000))
-    sar_adc=fakePioDevice(pio_addr=0xFF100000,pio_size=0x10000)
+    sar_adc=RK_FakePio(pio_addr=0xFF100000,pio_size=0x10000)
     i2c1=RK_I2C(pio_addr=0xFF110000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=91))
     i2c2=RK_I2C(pio_addr=0xFF120000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=67))
     i2c3=RK_I2C(pio_addr=0xFF130000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=66))
     i2c5=RK_I2C(pio_addr=0xFF140000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=70))
     i2c6=RK_I2C(pio_addr=0xFF150000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=69))
     i2c7=RK_I2C(pio_addr=0xFF160000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=68))
+    m5_device=M5_Device(pio_addr=0xFF170000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=68))
     uart0=RK_UART(pio_addr=0xFF180000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=130))
     uart1=RK_UART(pio_addr=0xFF190000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=131))
     uart2=RK_UART(pio_addr=0xFF1A0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=132))
     uart3=RK_UART(pio_addr=0xFF1B0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=133))
-    spi0=fakePioDevice(pio_addr=0xFF1C0000,pio_size=0x10000)
-    spi1=fakePioDevice(pio_addr=0xFF1D0000,pio_size=0x10000)
-    spi2=fakePioDevice(pio_addr=0xFF1E0000,pio_size=0x10000)
-    spi4=fakePioDevice(pio_addr=0xFF1F0000,pio_size=0x10000)
-    spi5=fakePioDevice(pio_addr=0xFF200000,pio_size=0x10000)
-    ts_adc=fakePioDevice(pio_addr=0xFF260000,pio_size=0x10000)
+    spi0=RK_FakePio(pio_addr=0xFF1C0000,pio_size=0x10000)
+    spi1=RK_FakePio(pio_addr=0xFF1D0000,pio_size=0x10000)
+    spi2=RK_FakePio(pio_addr=0xFF1E0000,pio_size=0x10000)
+    spi4=RK_FakePio(pio_addr=0xFF1F0000,pio_size=0x10000)
+    spi5=RK_FakePio(pio_addr=0xFF200000,pio_size=0x10000)
+    ts_adc=RK_FakePio(pio_addr=0xFF260000,pio_size=0x10000)
     pmu=RK_PMU(pio_addr=0xFF310000,pio_size=0x10000,amba_id=0x0)
     pmugrf=RK_PMUGRF(pio_addr=0xFF320000,pio_size=0x10000,amba_id=0x0)
     pmusgrf=RK_PMUSGRF(pio_addr=0xFF330000,pio_size=0x10000)
-    spi3=fakePioDevice(pio_addr=0xFF350000,pio_size=0x10000)
-    pmutimer0_1=fakePioDevice(pio_addr=0xFF360000,pio_size=0x10000)
+    spi3=RK_FakePio(pio_addr=0xFF350000,pio_size=0x10000)
+    pmutimer0_1=RK_FakePio(pio_addr=0xFF360000,pio_size=0x10000)
     uart4=RK_UART(pio_addr=0xFF370000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=134))
-    wdt2=fakePioDevice(pio_addr=0xFF380000,pio_size=0x10000)
+    wdt2=RK_Watchdog(pio_addr=0xFF380000,pio_size=0x10000,interrupt=ArmSPI(num=154))
     mailbox1=RK_Mailbox(pio_addr=0xFF390000,pio_size=0x10000,amba_id=0x0)
     intmem1=SimpleMemory(range=AddrRange(start=0xFF3B0000,end=0xFF3C0000),conf_table_reported=False)
     i2c0=RK_I2C(pio_addr=0xFF3C0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=89))
     i2c4=RK_I2C(pio_addr=0xFF3D0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=88))
     i2c8=RK_I2C(pio_addr=0xFF3E0000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=90))
-    pwm_4ch=fakePioDevice(pio_addr=0xFF420000,pio_size=0x10000)
-    cic=fakePioDevice(pio_addr=0xFF620000,pio_size=0x10000)
-    dfi_monitor=fakePioDevice(pio_addr=0xFF630000,pio_size=0x10000)
-    video_encoder=fakePioDevice(pio_addr=0xFF650000,pio_size=0x10000)
-    video_decoder=fakePioDevice(pio_addr=0xFF660000,pio_size=0x10000)
-    iep=fakePioDevice(pio_addr=0xFF670000,pio_size=0x10000)
-    rga=fakePioDevice(pio_addr=0xFF680000,pio_size=0x10000)
-    efuse=fakePioDevice(pio_addr=0xFF690000,pio_size=0x10000)
-    dcf=fakePioDevice(pio_addr=0xFF6A0000,pio_size=0x10000)
+    pwm_4ch=RK_FakePio(pio_addr=0xFF420000,pio_size=0x10000)
+    cic=RK_CIC(pio_addr=0xFF620000,pio_size=0x10000)
+    dfi_monitor=RK_FakePio(pio_addr=0xFF630000,pio_size=0x10000)
+    video_encoder=RK_FakePio(pio_addr=0xFF650000,pio_size=0x10000)
+    video_decoder=RK_FakePio(pio_addr=0xFF660000,pio_size=0x10000)
+    iep=RK_FakePio(pio_addr=0xFF670000,pio_size=0x10000)
+    rga=RK_FakePio(pio_addr=0xFF680000,pio_size=0x10000)
+    efuse=RK_FakePio(pio_addr=0xFF690000,pio_size=0x10000)
+    dcf=RK_FakePio(pio_addr=0xFF6A0000,pio_size=0x10000)
     mailbox0=RK_Mailbox(pio_addr=0xFF6B0000,pio_size=0x10000,amba_id=0x0)
-    dmac0=fakePioDevice(pio_addr=0xFF6D0000,pio_size=0x10000)
-    dmac1=fakePioDevice(pio_addr=0xFF6E0000,pio_size=0x10000)
-    gpio0=fakePioDevice(pio_addr=0xFF720000,pio_size=0x10000)
-    gpio1=fakePioDevice(pio_addr=0xFF730000,pio_size=0x10000)
+    dmac0=RK_FakePio(pio_addr=0xFF6D0000,pio_size=0x10000)
+    dmac1=RK_FakePio(pio_addr=0xFF6E0000,pio_size=0x10000)
+    gpio0=RK_FakePio(pio_addr=0xFF720000,pio_size=0x10000)
+    gpio1=RK_FakePio(pio_addr=0xFF730000,pio_size=0x10000)
     pmucru=RK_PMUCRU(pio_addr=0xFF750000,pio_size=0x10000,amba_id=0x0)
     cru=RK_CRU(pio_addr=0xFF760000,pio_size=0x10000,amba_id=0x0)
     grf=RK_GRF(pio_addr=0xFF770000,pio_size=0x10000,amba_id=0x0)
-    gpio2=fakePioDevice(pio_addr=0xFF780000,pio_size=0x8000)
-    gpio3=fakePioDevice(pio_addr=0xFF788000,pio_size=0x8000)
-    gpio4=fakePioDevice(pio_addr=0xFF790000,pio_size=0x8000)
-    intr_arb0=fakePioDevice(pio_addr=0xFF798000,pio_size=0x4000)
-    intr_arb1=fakePioDevice(pio_addr=0xFF79C000,pio_size=0x4000)
-    tcpd0=fakePioDevice(pio_addr=0xFF7A0000,pio_size=0x10000)
-    tcpd1=fakePioDevice(pio_addr=0xFF7B0000,pio_size=0x10000)
-    typec_phy0=fakePioDevice(pio_addr=0xFF7C0000,pio_size=0x40000)
-    typec_phy1=fakePioDevice(pio_addr=0xFF800000,pio_size=0x40000)
-    wdt1=fakePioDevice(pio_addr=0xFF840000,pio_size=0x8000)
-    wdt0=fakePioDevice(pio_addr=0xFF848000,pio_size=0x8000)
+    gpio2=RK_FakePio(pio_addr=0xFF780000,pio_size=0x8000)
+    gpio3=RK_FakePio(pio_addr=0xFF788000,pio_size=0x8000)
+    gpio4=RK_FakePio(pio_addr=0xFF790000,pio_size=0x8000)
+    intr_arb0=RK_FakePio(pio_addr=0xFF798000,pio_size=0x4000)
+    intr_arb1=RK_FakePio(pio_addr=0xFF79C000,pio_size=0x4000)
+    tcpd0=RK_FakePio(pio_addr=0xFF7A0000,pio_size=0x10000)
+    tcpd1=RK_FakePio(pio_addr=0xFF7B0000,pio_size=0x10000)
+    typec_phy0=RK_FakePio(pio_addr=0xFF7C0000,pio_size=0x40000)
+    typec_phy1=RK_FakePio(pio_addr=0xFF800000,pio_size=0x40000)
+    wdt1=RK_Watchdog(pio_addr=0xFF840000,pio_size=0x8000,interrupt=ArmSPI(num=152))
+    wdt0=RK_Watchdog(pio_addr=0xFF848000,pio_size=0x8000,interrupt=ArmSPI(num=153))
     #timer0_5_6ch
     timer0=RK_Timer(pio_addr=0xFF850000,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=113))
     timer1=RK_Timer(pio_addr=0xFF850200,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=114))
@@ -255,36 +245,36 @@ class Rk_pi4_RealView(Rk_RealView):
     timer9=RK_Timer(pio_addr=0xFF858600,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=122))
     timer10=RK_Timer(pio_addr=0xFF858800,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=123))
     timer11=RK_Timer(pio_addr=0xFF858a00,pio_size=0x200,amba_id=0x0,interrupt=ArmSPI(num=124))
-    stimer0_5_6ch=fakePioDevice(pio_addr=0xFF860000,pio_size=0x8000)
-    stimer6_11_6ch=fakePioDevice(pio_addr=0xFF868000,pio_size=0x8000)
-    spdif=fakePioDevice(pio_addr=0xFF870000,pio_size=0x10000)
-    i2s0_8ch=fakePioDevice(pio_addr=0xFF880000,pio_size=0x10000)
-    i2s1_8ch=fakePioDevice(pio_addr=0xFF890000,pio_size=0x10000)
-    i2s2_8ch=fakePioDevice(pio_addr=0xFF8A0000,pio_size=0x10000)
-    crypto0=fakePioDevice(pio_addr=0xFF8B0000,pio_size=0x8000)
-    crypto1=fakePioDevice(pio_addr=0xFF8B8000,pio_size=0x8000)
+    stimer0_5_6ch=RK_FakePio(pio_addr=0xFF860000,pio_size=0x8000)
+    stimer6_11_6ch=RK_FakePio(pio_addr=0xFF868000,pio_size=0x8000)
+    spdif=RK_FakePio(pio_addr=0xFF870000,pio_size=0x10000)
+    i2s0_8ch=RK_FakePio(pio_addr=0xFF880000,pio_size=0x10000)
+    i2s1_8ch=RK_FakePio(pio_addr=0xFF890000,pio_size=0x10000)
+    i2s2_8ch=RK_FakePio(pio_addr=0xFF8A0000,pio_size=0x10000)
+    crypto0=RK_FakePio(pio_addr=0xFF8B0000,pio_size=0x8000)
+    crypto1=RK_FakePio(pio_addr=0xFF8B8000,pio_size=0x8000)
     intmem0=SimpleMemory(range=AddrRange(start=0xFF8C0000,end=0xFF8F0000),conf_table_reported=False)
-    vop_lit=fakePioDevice(pio_addr=0xFF8F0000,pio_size=0x10000)
-    vop_big=fakePioDevice(pio_addr=0xFF900000,pio_size=0x10000)
-    isp0=fakePioDevice(pio_addr=0xFF910000,pio_size=0x10000)
-    isp1=fakePioDevice(pio_addr=0xFF920000,pio_size=0x10000)
-    hdcpmmu=fakePioDevice(pio_addr=0xFF930000,pio_size=0x10000)
+    vop_lit=RK_FakePio(pio_addr=0xFF8F0000,pio_size=0x10000)
+    vop_big=RK_FakePio(pio_addr=0xFF900000,pio_size=0x10000)
+    isp0=RK_FakePio(pio_addr=0xFF910000,pio_size=0x10000)
+    isp1=RK_FakePio(pio_addr=0xFF920000,pio_size=0x10000)
+    hdcpmmu=RK_FakePio(pio_addr=0xFF930000,pio_size=0x10000)
     hdmi=RK_HDMI(pio_addr=0xFF940000,pio_size=0x20000,amba_id=0x0)
-    dsi_host0=fakePioDevice(pio_addr=0xFF960000,pio_size=0x8000)
-    dsi_host1=fakePioDevice(pio_addr=0xFF968000,pio_size=0x8000)
-    edp=fakePioDevice(pio_addr=0xFF970000,pio_size=0x8000)
-    hdcp2_2=fakePioDevice(pio_addr=0xFF988000,pio_size=0x8000)
-    gpu=fakePioDevice(pio_addr=0xFF9A0000,pio_size=0x10000)
-    service_noc1=fakePioDevice(pio_addr=0xFFA50000,pio_size=0x30000)
+    dsi_host0=RK_FakePio(pio_addr=0xFF960000,pio_size=0x8000)
+    dsi_host1=RK_FakePio(pio_addr=0xFF968000,pio_size=0x8000)
+    edp=RK_FakePio(pio_addr=0xFF970000,pio_size=0x8000)
+    hdcp2_2=RK_FakePio(pio_addr=0xFF988000,pio_size=0x8000)
+    gpu=RK_FakePio(pio_addr=0xFF9A0000,pio_size=0x10000)
+    service_noc1=RK_FakePio(pio_addr=0xFFA50000,pio_size=0x30000)
     ddrc0=RK_DDRC(pio_addr=0xFFA80000,pio_size=0x4000,amba_id=0x0)
-    service_noc2=fakePioDevice(pio_addr=0xFFA84000,pio_size=0x4000)
+    service_noc2=RK_FakePio(pio_addr=0xFFA84000,pio_size=0x4000)
     ddrc1=RK_DDRC(pio_addr=0xFFA88000,pio_size=0x4000,amba_id=0x0)
-    service_noc3=fakePioDevice(pio_addr=0xFFA8C000,pio_size=0x4000)
-    service_noc4=fakePioDevice(pio_addr=0xFFA90000,pio_size=0x70000)
+    service_noc3=RK_FakePio(pio_addr=0xFFA8C000,pio_size=0x4000)
+    service_noc4=RK_FakePio(pio_addr=0xFFA90000,pio_size=0x70000)
     cci500=RK_CCI(pio_addr=0xFFB00000,pio_size=0x100000,amba_id=0x0)
-    efuse1=fakePioDevice(pio_addr=0xFFFA0000,pio_size=0x10000)
-    sdmac0=fakePioDevice(pio_addr=0xFFFB0000,pio_size=0x10000)
-    sdmac1=fakePioDevice(pio_addr=0xFFFC0000,pio_size=0x10000)
+    efuse1=RK_FakePio(pio_addr=0xFFFA0000,pio_size=0x10000)
+    sdmac0=RK_FakePio(pio_addr=0xFFFB0000,pio_size=0x10000)
+    sdmac1=RK_FakePio(pio_addr=0xFFFC0000,pio_size=0x10000)
     bootrom=SimpleMemory(range=AddrRange(start=0xFFFD0000,end=0xFFFF0000),conf_table_reported=False)
     intmem0_bootrom=SimpleMemory(range=AddrRange(start=0xFFFF0000,end=0x100000000),conf_table_reported=False)
     
@@ -343,6 +333,7 @@ self.i2c3,
 self.i2c5,
 self.i2c6,
 self.i2c7,
+self.m5_device,
 self.uart0,
 self.uart1,
 self.uart2,
@@ -443,13 +434,9 @@ self.reserved[1]
         #self.timer0_5_6ch._function=timerPacket
         #self.timer6_11_6ch._function=timerPacket
         #self.reserved[0]._function=packetTriggerGdb
-        self.grf._function=grfPacket
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
-        self.efuse1._function=efusePacket
-        self.cru._function=cruPacket
-        self.cic._function=cicPacket
-        self.pmu._function=pmuPacket
+        self.i2c0.connect(RK_809())
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
         #self.watchdog.clk_domain = self.clock32KHz
 

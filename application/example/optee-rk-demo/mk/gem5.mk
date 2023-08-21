@@ -45,6 +45,8 @@ default: opt
 
 opt: $(GEM5_CL)
 	$(GEM5_CL)  $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
+fast: $(GEM5_CL)
+	$(GEM5_CL)  $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
 debug:$(GEM5_DBG_CL)
 	$(HOST_GDB) -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
 
