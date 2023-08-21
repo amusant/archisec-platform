@@ -27,6 +27,7 @@ class RK_Watchdog(RK_PioInt):
         0x000c: "WDT_CRR", #  Counter restart Register default=0x00000000
         0x0010: "WDT_STAT",# Interrupt status Register default=0x00000000
         0x0014: "WDT_EOI", # Interrupt clear Register default=0x00000000
+        0x00f4: "WDT_COMP_PARAMS_1",#Compatibility param default=0x00000040
             }
     _REG_DEFAULT={
         "WDT_CR":0x0000000a,
@@ -35,6 +36,7 @@ class RK_Watchdog(RK_PioInt):
         "WDT_CRR":0x00000000,
         "WDT_STAT":0x00000000,
         "WDT_EOI":0x00000000,
+        "WDT_COMP_PARAMS_1":0x00000040,
         "WDT_START_TIME":0x0,
     }
     _saved_str={

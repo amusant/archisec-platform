@@ -56,11 +56,11 @@ class RK_Timer(RK_PioInt):
     
     def set_timer_starttime(self,val):
         self._start_time=val
-        self.config[f"TIMER_START_TIME"]=str(val)
+        self.saved[f"TIMER_START_TIME"]=str(val)
     def get_timer_starttime(self,):
         if hasattr(self,"_start_time"):
             return self._start_time
-        self._start_time=int(self.config[f"TIMER_START_TIME"])
+        self._start_time=int(self.saved[f"TIMER_START_TIME"])
         return self._start_time
     
     def get_timer_endtime(self,):
@@ -70,8 +70,9 @@ class RK_Timer(RK_PioInt):
         return et
             
     def raise_timer_interrupt(self):
-        if self.regs[f"TIMER_INTSTATUS"]==0x0:
+        if self.regs[f"TIMER_INTSTATUS"]==0x0 or not self.isIntActive():
             self.raiseInt()
+            self.triggerGdb()
             print(self,"interupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()))
             self.regs[f"TIMER_INTSTATUS"]=0x1
         
@@ -88,7 +89,7 @@ class RK_Timer(RK_PioInt):
     def update_timer_regs(self):
         if self.is_timer_enabled():
             val=self.update_timer_currvalue()
-            if val > self.get_timer_loadcount10():
+            if val >= self.get_timer_loadcount10():
                 if self.is_timer_interrupt():
                     self.raise_timer_interrupt()
                 #we reach the end
@@ -124,10 +125,11 @@ class RK_Timer(RK_PioInt):
             self.timer=timer
             self.eventq = m5.event.getEventQueue(timer.eventq_index)
         def __call__(self):
+            print(str(self.timer), "event called")
             self.timer.update_timer_regs()
         def schedule(self,expected_end):
             if not self.scheduled():
-                print(str(self.timer), "event schedule for",expected_end)
+                print(str(self.timer), "event schedule for",expected_end,f"(curr{m5.curTick()})")
                 self.eventq.schedule(self, expected_end)
         def deschedule(self):
             if self.scheduled():

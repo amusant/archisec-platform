@@ -151,12 +151,9 @@ from rk_realview import *
 from rk_device import *
 from mmc.rk_emmc import RK_eMMC
 from mmc.rk_sdmmc import RK_sdMMC
-from devices.rk_uart import RK_UART
-from devices.rk_i2c import RK_I2C
+from devices import *
 from soc import *
-from devices.rk_hdmi import RK_HDMI
-from devices.rk_timer import RK_Timer
-from devices.m5_device import M5_Device
+from devices.i2c.rk8xx import *
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
@@ -439,6 +436,7 @@ self.reserved[1]
         #self.reserved[0]._function=packetTriggerGdb
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
+        self.i2c0.connect(RK_809())
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
         #self.watchdog.clk_domain = self.clock32KHz
 

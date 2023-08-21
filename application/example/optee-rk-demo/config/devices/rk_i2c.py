@@ -67,18 +67,23 @@ class RK_I2C(RK_Amba):
         super(RK_I2C,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self._i2c_slaves= i2c_slaves
-        self._fake_i2c={}
+        self._fake_i2c=[]
         if self.connected():
            print(self," i2c slave present:",self._i2c_slaves) 
     def fake_transmit(self,tx_data):
         addr=tx_data[0]>>1
         write=(tx_data[0]&0x1)==0
-        if write==0:
+        if write:
             self._fake_i2c[addr]=sum([(tx_data[i+1]<<(8*i)) for i in range(len(tx_data)-1)])
+            print(f"fake i2c_w[{addr:x}]={self._fake_i2c[addr]:x}")
     def fake_receive(self,mxaddr,mxraddr,cnt):
-        return list(self._fake_i2c[mxaddr[0]>>1].to_bytes(cnt,"little"))
+        addr=mxaddr[0]>>1
+        print(f"fake i2c_r[{addr:x}]={self._fake_i2c[addr]:x}")
+        return list(self._fake_i2c[addr].to_bytes(cnt,"little"))
     def connected(self):
         return len(self._i2c_slaves)>0
+    def connect(self,slave):
+        self._i2c_slaves.append(slave)
     def i2c_stop(self):
         self.regs["RKI2C_IPD"]|=(1<<5)
     def i2c_start(self):
@@ -130,6 +135,11 @@ class RK_I2C(RK_Amba):
         self.regs["RKI2C_IPD"]|=(1<<2)
         if not self.connected():
             self.fake_transmit(txdata)
+        else:
+             for s in self._i2c_slaves:
+                 if s.match(txdata):
+                     print(self,"match with",s)
+                     s.transmit(txdata)
         
     def i2c_receive(self):
         addr=self.i2c_mrxaddr()
@@ -141,6 +151,12 @@ class RK_I2C(RK_Amba):
         if not self.connected():
             data=self.fake_receive(addr,r_addr,cnt)
             self.i2c_rxdata(data)
+        else:
+             for s in self._i2c_slaves:
+                 if s.match_mrxaddr(addr):
+                     print(self,"match with",s)
+                     data=s.receive(addr,r_addr,cnt)
+                     self.i2c_rxdata(data)
     
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
@@ -150,7 +166,7 @@ class RK_I2C(RK_Amba):
         reg=self._REG_NAMES[p.daddr]
         #reg dispatch
         if reg=="RKI2C_IPD":
-            self.triggerGdb()
+            #self.triggerGdb()
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:

@@ -1,5 +1,4 @@
 echo boot.scr
-md 0xFF170000 1
 setenv bootdev unknown;
 setenv kernel_addr_a 0x2200000;
 setenv kernel /boot/Image;

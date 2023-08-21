@@ -30,6 +30,16 @@ class DisableAttack (gdb.Command):
 
 DisableAttack()
 
+class TickCommand (gdb.Command):
+    """ debug flag on"""
+    def __init__ (self,name):
+        super ().__init__ (
+            name,gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        print(monitor("tick",to_string=True))
+TickCommand("curTick")
+TickCommand("tick")
 class DebugFlagOn (gdb.Command):
     """ debug flag on"""
     def __init__ (self):
