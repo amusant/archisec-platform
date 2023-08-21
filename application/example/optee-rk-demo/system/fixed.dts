@@ -1686,27 +1686,6 @@
 		};
 	};
 
-	dma-controller@ff6d0000 {
-		compatible = "arm,pl330\0arm,primecell";
-		reg = <0x00 0xff6d0000 0x00 0x4000>;
-		interrupts = <0x00 0x05 0x04 0x00 0x00 0x06 0x04 0x00>;
-		#dma-cells = <0x01>;
-		arm,pl330-periph-burst;
-		clocks = <0x08 0xd3>;
-		clock-names = "apb_pclk";
-		phandle = <0x5e>;
-	};
-
-	dma-controller@ff6e0000 {
-		compatible = "arm,pl330\0arm,primecell";
-		reg = <0x00 0xff6e0000 0x00 0x4000>;
-		interrupts = <0x00 0x07 0x04 0x00 0x00 0x08 0x04 0x00>;
-		#dma-cells = <0x01>;
-		arm,pl330-periph-burst;
-		clocks = <0x08 0xd4>;
-		clock-names = "apb_pclk";
-		phandle = <0x4d>;
-	};
 
 	clock-controller@ff750000 {
 		compatible = "rockchip,rk3399-pmucru";
