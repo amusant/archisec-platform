@@ -65,18 +65,17 @@ u-boot:
 	git clone https://github.com/u-boot/u-boot.git -b $(UBOOT_VERSION)
 REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_examples\
  optee_client rkdeveloptool u-boot trusted-firmware-a
+sources: $(REPOS)
+toolchains:
+	make -C build -f rockpi4.mk toolchains
 
-all:|$(REPOS)
-	make -C build -f rockpi4.mk toolchains
+all:|$(REPOS) toolchains|
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
-all_wsl:
-	make -C build -f rockpi4.mk toolchains
+all_wsl:toolchains
 	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
 boot-img:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
 .PHONY:toolchains
-toolchains:
-	make -C build -f rockpi4.mk toolchains
 flash:
 	make -C build -f rockpi4.mk flash 
 #install repo
