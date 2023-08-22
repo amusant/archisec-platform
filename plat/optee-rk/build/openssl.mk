@@ -10,6 +10,7 @@ default: $(OPENSSL_SRC) $(INSTALL_DIR)
 	cd $< && ./Configure --prefix=$(realpath $(INSTALL_DIR)) linux-x86_64
 	make -C $<
 	make -C $< install
+	rm -rf $<
 
 $(SRC_DIR):
 	mkdir -p $@

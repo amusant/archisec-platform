@@ -25,6 +25,7 @@ install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	make -C $< clean
 	make -C $< -j$(JOBS)
 	make -C $< install -j$(JOBS)
+	rm -rf $<
 
 $(DL_DIR)/Python-%.tgz:
 	cd $(DL_DIR) && wget $(PYTHON_WGET_URL)$*/Python-$*.tgz
