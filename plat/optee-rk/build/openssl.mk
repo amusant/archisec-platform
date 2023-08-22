@@ -1,0 +1,27 @@
+
+
+OPENSSl_URL=https://github.com/openssl/openssl.git
+OPENSSl_VERSION=openssl-3.0
+SRC_DIR=toolchains/src
+INSTALL_DIR=toolchains/local
+OPENSSL_SRC=$(SRC_DIR)/openssl
+
+default: $(OPENSSL_SRC) $(INSTALL_DIR)
+	cd $< && ./Configure --prefix=$(realpath $(INSTALL_DIR)) linux-x86_64
+	make -C $<
+	make -C $< install
+
+$(SRC_DIR):
+	mkdir -p $@
+$(INSTALL_DIR):
+	mkdir -p $@
+
+
+$(SRC_DIR):
+	mkdir -P $(SRC_DIR)
+
+$(OPENSSL_SRC):$(SRC_DIR)
+	git clone $(OPENSSl_URL) -b$(OPENSSl_VERSION) $@
+
+clean_sources:
+	rm -rf $(OPENSSL_SRC)

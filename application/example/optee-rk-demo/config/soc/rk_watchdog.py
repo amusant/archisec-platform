@@ -111,7 +111,7 @@ class RK_Watchdog(RK_PioInt):
         self.raiseInt()
         self.regs["WDT_STAT"]=0x1
     def handlePacket(self,p:RK_Packet):
-        self.triggerGdb()
+        #self.triggerGdb()
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
             return False

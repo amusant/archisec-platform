@@ -1,0 +1,35 @@
+PYTHON_WGET_URL=https://www.python.org/ftp/python/
+PYTHON_CONFIGURE_CMD=--prefix=$(realpath $(INSTALL_DIR)) --disable-optimizations  
+SRC_DIR=toolchains/src
+
+DL_DIR=toolchains/dl/
+INSTALL_DIR=toolchains/local
+JOBS=4
+VERSION=3.6.15
+#don't use GCC 10 for python
+default:install-python-$(VERSION)
+
+$(DL_DIR):
+	mkdir -p $@
+$(SRC_DIR):
+	mkdir -p $@
+$(INSTALL_DIR):
+	mkdir -p $@
+
+install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
+	cd $< && ./configure $(PYTHON_CONFIGURE_CMD) --enable-shared --with-suffix=d
+	make -C $< clean
+	make -C $< -j$(JOBS)
+	make -C $< install -j$(JOBS)
+	cd $< && ./configure $(PYTHON_CONFIGURE_CMD) --disable-shared 
+	make -C $< clean
+	make -C $< -j$(JOBS)
+	make -C $< install -j$(JOBS)
+
+$(DL_DIR)/Python-%.tgz:
+	cd $(DL_DIR) && wget $(PYTHON_WGET_URL)$*/Python-$*.tgz
+$(SRC_DIR)/Python-%: $(DL_DIR)/Python-%.tgz $(SRC_DIR)
+	tar -xf $(DL_DIR)/Python-$*.tgz -C $(SRC_DIR)
+	rm -rf $(DL_DIR)/Python-$*.tgz
+clean_sources:
+	rm -rf $(SRC_DIR)/Python-*

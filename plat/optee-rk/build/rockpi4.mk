@@ -92,9 +92,11 @@ UBOOT_DEFCONFIG_FILES := $(UBOOT_PATH)/configs/rock-pi-4-rk3399_defconfig \
 
 UBOOT_FLAGS ?= CROSS_COMPILE=$(CROSS_COMPILE_NS_KERNEL) \
 	       CC=$(CROSS_COMPILE_NS_KERNEL)gcc \
-	       HOSTCC="$(CCACHE) gcc"
+	       HOSTCC="gcc -L$(realpath $(ROOT)/toolchains/local/lib64) -I $(realpath $(ROOT)/toolchains/local/include)"
 
-UBOOT_EXPORTS ?= BL31=$(TF_A_OUT)/bl31/bl31.elf TEE=$(OPTEE_OS_BIN)
+UBOOT_EXPORTS ?= BL31=$(TF_A_OUT)/bl31/bl31.elf TEE=$(OPTEE_OS_BIN) \
+LD_LIBRARY_PATH=$(realpath $(ROOT)/toolchains/local/lib64) \
+PATH=$(realpath $(ROOT)/toolchains/local/bin):$(PATH)
 
 u-boot-defconfig: $(UBOOT_PATH)/.config
 
@@ -105,6 +107,7 @@ $(UBOOT_PATH)/.config: $(UBOOT_DEFCONFIG_FILES)
 .PHONY: u-boot-defconfig
 
 .PHONY: u-boot
+ 
 u-boot: $(UBOOT_PATH)/.config optee-os tfa
 	$(UBOOT_EXPORTS) $(MAKE) -C $(UBOOT_PATH) $(UBOOT_FLAGS)
 
@@ -169,7 +172,10 @@ clean: optee-os-clean
 ################################################################################
 # Boot image, shall be copied to SD card
 ################################################################################
-
+PARTED=LD_LIBRARY_PATH=$(ROOT)/out-br/host/lib $(ROOT)/out-br/host/sbin/parted
+SGDISK=LD_LIBRARY_PATH=$(ROOT)/out-br/host/lib $(ROOT)/out-br/host/sbin/sgdisk
+E2CP=LD_LIBRARY_PATH=$(ROOT)/out-br/host/lib $(ROOT)/out-br/host/bin/e2cp
+E2MKDIR=LD_LIBRARY_PATH=$(ROOT)/out-br/host/lib $(ROOT)/out-br/host/bin/e2mkdir
 # U-Boot offset comes from CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR=0x4000
 # Partition no. 5 ends at 12288 + BR2_TARGET_ROOTFS_EXT2_SIZE (in kiB)
 # File size needs to be slightly bigger to accomodate for whatever meta-data
@@ -182,22 +188,23 @@ boot-img: u-boot buildroot $(LINUX_PATH)/arch/arm64/boot/Image.gz
 	mkdir -p $(BINARIES_PATH)
 	rm -f $(BOOT_IMG)
 	truncate -s $(img-size-kib)KiB $(BOOT_IMG)
-	parted -s $(BOOT_IMG) \
+	$(PARTED) --script $(BOOT_IMG) \
 		unit kiB \
 		mklabel gpt \
 		mkpart idbloader 32 4032 \
 		mkpart primary fat32 4032 4096 \
 		mkpart primary fat32 4096 8192 \
 		mkpart uboot 8192 12288 \
-		mkpart root fat32 12288 $(p5-end-kib)
-	sgdisk -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $(BOOT_IMG)
+		mkpart root fat32 12288 $(p5-end-kib) \
+		print || true
+	$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $(BOOT_IMG)
 	dd if=$(UBOOT_PATH)/idbloader.img of=$(BOOT_IMG) bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$(BOOT_IMG) bs=1kiB seek=8192 conv=notrunc
-	e2mkdir $(ROOT_IMG):/boot
-	e2cp $(LINUX_PATH)/arch/arm64/boot/Image.gz $(ROOT_IMG):/boot
-	e2cp $(LINUX_PATH)/arch/arm64/boot/dts/rockchip/rk3399-rock-pi-4b.dtb $(ROOT_IMG):/boot
+	$(E2MKDIR) $(ROOT_IMG):/boot
+	$(E2CP) $(LINUX_PATH)/arch/arm64/boot/Image.gz $(ROOT_IMG):/boot
+	$(E2CP) $(LINUX_PATH)/arch/arm64/boot/dts/rockchip/rk3399-rock-pi-4b.dtb $(ROOT_IMG):/boot
 ifeq ($(LINUX_MODULES),y)
-	find $(BINARIES_PATH)/modules -type f | while read f; do e2cp -a $$f $(ROOT_IMG):$$(echo $$f | sed s@$(BINARIES_PATH)/modules@@); done
+	find $(BINARIES_PATH)/modules -type f | while read f; do $(E2CP) -a $$f $(ROOT_IMG):$$(echo $$f | sed s@$(BINARIES_PATH)/modules@@); done
 endif
 	dd if=$(ROOT_IMG) of=$(BOOT_IMG) bs=1kiB seek=12288 conv=notrunc
 

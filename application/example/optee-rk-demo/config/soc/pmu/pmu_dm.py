@@ -260,13 +260,13 @@ class PMU_DM():
             self.power_set(ON)
             self.wake()
             self._wake_request=True
-            self.pmu().triggerGdb()
+            #self.pmu().triggerGdb()
             return True#return True to reset
         else:
             return False
     def clearWakeRequest(self):
         print(self,"Wakeup cleared by GIC")
-        self.pmu().triggerGdb()
+        #self.pmu().triggerGdb()
         self._wake_request=False
     def __str__(self):
         return self.name

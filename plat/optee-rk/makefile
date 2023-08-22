@@ -69,7 +69,7 @@ sources: $(REPOS)
 toolchains:
 	make -C build -f rockpi4.mk toolchains
 
-all:|$(REPOS) toolchains|
+all:|$(REPOS) toolchains
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:toolchains
 	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
@@ -102,6 +102,8 @@ ubuntu_deps:
 #*****************************
 build_u-boot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 u-boot
+config_u-boot:
+	$(MAKE) -C u-boot ARCH=arm64 menuconfig
 clean_u-boot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 u-boot-clean
 #******************************
@@ -109,6 +111,8 @@ clean_u-boot:
 #*****************************
 build_buildroot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot
+config_buildroot:
+	make -C out-br menuconfig
 clean_buildroot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot-clean
 
