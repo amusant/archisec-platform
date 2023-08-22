@@ -15,7 +15,7 @@ GEM5_CL=$(GEM5_PATH)/$(GEM5)
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
 EXAMPLE_SYSTEM=$(realpath $(PWD)/system/)
 
-JOBS= 8
+JOBS?= 8
 
 
 ARM_TOOLCHAIN=$(realpath ../arm-toolchain/local)
@@ -68,10 +68,10 @@ REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_exa
 sources: $(REPOS)
 toolchains:
 	make -C build -f rockpi4.mk toolchains
-toolchain_python:
+toolchains_python:
 	make -f build/python.mk
-toolchain_openssl:
-	make -f build/python.mk
+toolchains_openssl:
+	make -f build/openssl.mk
 
 
 all:|$(REPOS) toolchains

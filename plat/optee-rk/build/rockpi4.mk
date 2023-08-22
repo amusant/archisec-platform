@@ -92,7 +92,7 @@ UBOOT_DEFCONFIG_FILES := $(UBOOT_PATH)/configs/rock-pi-4-rk3399_defconfig \
 
 UBOOT_FLAGS ?= CROSS_COMPILE=$(CROSS_COMPILE_NS_KERNEL) \
 	       CC=$(CROSS_COMPILE_NS_KERNEL)gcc \
-	       HOSTCC="gcc -L$(realpath $(ROOT)/toolchains/local/lib64) -I $(realpath $(ROOT)/toolchains/local/include)"
+	       HOSTCC="gcc -L$(realpath $(ROOT)/toolchains)/local/lib64 -I $(realpath  $(ROOT)/toolchains)/local/include"
 
 UBOOT_EXPORTS ?= BL31=$(TF_A_OUT)/bl31/bl31.elf TEE=$(OPTEE_OS_BIN) \
 LD_LIBRARY_PATH=$(realpath $(ROOT)/toolchains/local/lib64) \
