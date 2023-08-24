@@ -215,14 +215,14 @@ class Rk_pi4_RealView(Rk_RealView):
     mailbox0=RK_Mailbox(pio_addr=0xFF6B0000,pio_size=0x10000,amba_id=0x0)
     dmac0=RK_FakePio(pio_addr=0xFF6D0000,pio_size=0x10000)
     dmac1=RK_FakePio(pio_addr=0xFF6E0000,pio_size=0x10000)
-    gpio0=RK_FakePio(pio_addr=0xFF720000,pio_size=0x10000)
-    gpio1=RK_FakePio(pio_addr=0xFF730000,pio_size=0x10000)
+    gpio0=RK_GPIO(pio_addr=0xFF720000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=46))
+    gpio1=RK_GPIO(pio_addr=0xFF730000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=47))
     pmucru=RK_PMUCRU(pio_addr=0xFF750000,pio_size=0x10000,amba_id=0x0)
     cru=RK_CRU(pio_addr=0xFF760000,pio_size=0x10000,amba_id=0x0)
     grf=RK_GRF(pio_addr=0xFF770000,pio_size=0x10000,amba_id=0x0)
-    gpio2=RK_FakePio(pio_addr=0xFF780000,pio_size=0x8000)
-    gpio3=RK_FakePio(pio_addr=0xFF788000,pio_size=0x8000)
-    gpio4=RK_FakePio(pio_addr=0xFF790000,pio_size=0x8000)
+    gpio2=RK_GPIO(pio_addr=0xFF780000,pio_size=0x8000,amba_id=0x0,interrupt=ArmSPI(num=48))
+    gpio3=RK_GPIO(pio_addr=0xFF788000,pio_size=0x8000,amba_id=0x0,interrupt=ArmSPI(num=49))
+    gpio4=RK_GPIO(pio_addr=0xFF790000,pio_size=0x8000,amba_id=0x0,interrupt=ArmSPI(num=50))
     intr_arb0=RK_FakePio(pio_addr=0xFF798000,pio_size=0x4000)
     intr_arb1=RK_FakePio(pio_addr=0xFF79C000,pio_size=0x4000)
     tcpd0=RK_FakePio(pio_addr=0xFF7A0000,pio_size=0x10000)
@@ -436,7 +436,7 @@ self.reserved[1]
         #self.reserved[0]._function=packetTriggerGdb
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
-        self.i2c0.connect(RK_809())
+        #self.i2c0.connect(RK_808())
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
         #self.watchdog.clk_domain = self.clock32KHz
 

@@ -185,6 +185,10 @@ If you change the architecture and or you face problem with the checkpoint. You 
     make clean_m5out
 
 
+# Connecting to physical board
+# C232HM-DDHSL-0 and C232HM-EDSL-0
+# 2		Orange	ADBUS0	RX
+# 3		Yellow  ADBUS1	TX
 
 # Debugging 
 You can also debug everything that is not dynamically loaded: Trusted firmware, OP-TEE, U-boot and Linux

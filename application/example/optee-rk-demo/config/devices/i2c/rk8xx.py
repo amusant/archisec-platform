@@ -32,7 +32,8 @@ class RK_8XX(I2C_slave):
         else:
             return self.regs_read(self.reg,cnt)
 class RK_808(RK_8XX):
-    pass
+    ID_MSB=0
+    ID_LSB=0
 class RK_809(RK_8XX):
     ID_MSB=0x80
     ID_LSB=0x90

@@ -8,6 +8,7 @@ bin
 *.out
 *.ignore
 *.scr
+*.dtb
 mnt
 lib/libteec.so
 obj/

@@ -72,10 +72,14 @@ class BaseRKDevice():
         root.system.workload.sendToGdb(msg)
     def printToGem5(self,msg):
         print(f"{str(self)}:{msg}",end='')
-    def triggerGdb(self): 
+    def triggerGdb(self,msg=""): 
         if self._gdb_enabled:
-            root=self._parent._parent._parent
-            root.system.workload.triggerGDB(7,0,"",0)
+            if self._parent!=None:
+                if self._parent._parent!=None:    
+                    root=self._parent._parent._parent
+                    if root!=None:
+                        self.sendToGdb(f"Triggered from {self} with {msg}")
+                        root.system.workload.triggerGDB(7,0,"",0)
     def writeToFile(self, string):
         if self._file==None:
             self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
@@ -121,6 +125,9 @@ class BaseRKDeviceInt(BaseRKDevice):
         pass
     def raiseInt():
         pass
+    def isIntActive(self)->bool:
+        return False
+    
 class BaseRKDeviceAmba(BaseRKDevice):
     def __init__(self,**kwargs):
         super(BaseRKDeviceAmba,self).__init__(**kwargs)
@@ -132,6 +139,8 @@ class BaseRKDeviceAmba(BaseRKDevice):
         pass
     def raiseInt():
         pass
+    def isIntActive(self)->bool:
+        return False
 
 
 class RK_Pio(PyAmbaPioDevice,BaseRKDevice):

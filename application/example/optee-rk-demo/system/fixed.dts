@@ -24,8 +24,6 @@
 		serial3 = "/serial@ff1b0000";
 		serial4 = "/serial@ff370000";
 		mmc0 = "/mmc@fe320000";
-		mmc1 = "/mmc@fe330000";
-		mmc2 = "/mmc@fe310000";
 	};
 
 	cpus {
@@ -302,42 +300,6 @@
 		rx_delay = <0x11>;
 	};
 
-	mmc@fe310000 {
-		compatible = "rockchip,rk3399-dw-mshc\0rockchip,rk3288-dw-mshc";
-		reg = <0x00 0xfe310000 0x00 0x4000>;
-		interrupts = <0x00 0x40 0x04 0x00>;
-		max-frequency = <0x8f0d180>;
-		clocks = <0x08 0x1ee 0x08 0x4d 0x08 0x9c 0x08 0x9d>;
-		clock-names = "biu\0ciu\0ciu-drive\0ciu-sample";
-		fifo-depth = <0x100>;
-		power-domains = <0x1d 0x1c>;
-		resets = <0x08 0x79>;
-		reset-names = "reset";
-		status = "okay";
-		#address-cells = <0x01>;
-		#size-cells = <0x00>;
-		bus-width = <0x04>;
-		clock-frequency = <0x2faf080>;
-		cap-sdio-irq;
-		cap-sd-highspeed;
-		keep-power-in-suspend;
-		mmc-pwrseq = <0x23>;
-		non-removable;
-		pinctrl-names = "default";
-		pinctrl-0 = <0x24 0x25 0x26>;
-		sd-uhs-sdr104;
-
-		wifi@1 {
-			compatible = "brcm,bcm4329-fmac";
-			reg = <0x01>;
-			interrupt-parent = <0x27>;
-			interrupts = <0x03 0x04>;
-			interrupt-names = "host-wake";
-			pinctrl-names = "default";
-			pinctrl-0 = <0x28>;
-		};
-	};
-
 	mmc@fe320000 {
 		compatible = "rockchip,rk3399-dw-mshc\0rockchip,rk3288-dw-mshc";
 		reg = <0x00 0xfe320000 0x00 0x4000>;
@@ -361,130 +323,6 @@
 		pinctrl-0 = <0x29 0x2a 0x2b 0x2c>;
 	};
 
-	mmc@fe330000 {
-		compatible = "rockchip,rk3399-sdhci-5.1\0arasan,sdhci-5.1";
-		reg = <0x00 0xfe330000 0x00 0x10000>;
-		interrupts = <0x00 0x0b 0x04 0x00>;
-		arasan,soc-ctl-syscon = <0x1e>;
-		assigned-clocks = <0x08 0x4e>;
-		assigned-clock-rates = <0xbebc200>;
-		clocks = <0x08 0x4e 0x08 0xf0>;
-		clock-names = "clk_xin\0clk_ahb";
-		clock-output-names = "emmc_cardclock";
-		#clock-cells = <0x00>;
-		phys = <0x2d>;
-		phy-names = "phy_arasan";
-		power-domains = <0x1d 0x17>;
-		disable-cqe-dcmd;
-		status = "okay";
-		bus-width = <0x08>;
-		mmc-hs400-1_8v;
-		mmc-hs400-enhanced-strobe;
-		non-removable;
-		phandle = <0x98>;
-	};
-
-	usb@fe380000 {
-		compatible = "generic-ehci";
-		reg = <0x00 0xfe380000 0x00 0x20000>;
-		interrupts = <0x00 0x1a 0x04 0x00>;
-		clocks = <0x08 0x1c8 0x08 0x1c9 0x2e>;
-		phys = <0x2f>;
-		phy-names = "usb";
-		status = "okay";
-	};
-
-	usb@fe3a0000 {
-		compatible = "generic-ohci";
-		reg = <0x00 0xfe3a0000 0x00 0x20000>;
-		interrupts = <0x00 0x1c 0x04 0x00>;
-		clocks = <0x08 0x1c8 0x08 0x1c9 0x2e>;
-		phys = <0x2f>;
-		phy-names = "usb";
-		status = "okay";
-	};
-
-	usb@fe3c0000 {
-		compatible = "generic-ehci";
-		reg = <0x00 0xfe3c0000 0x00 0x20000>;
-		interrupts = <0x00 0x1e 0x04 0x00>;
-		clocks = <0x08 0x1ca 0x08 0x1cb 0x30>;
-		phys = <0x31>;
-		phy-names = "usb";
-		status = "okay";
-	};
-
-	usb@fe3e0000 {
-		compatible = "generic-ohci";
-		reg = <0x00 0xfe3e0000 0x00 0x20000>;
-		interrupts = <0x00 0x20 0x04 0x00>;
-		clocks = <0x08 0x1ca 0x08 0x1cb 0x30>;
-		phys = <0x31>;
-		phy-names = "usb";
-		status = "okay";
-	};
-
-	usb@fe800000 {
-		compatible = "rockchip,rk3399-dwc3";
-		#address-cells = <0x02>;
-		#size-cells = <0x02>;
-		ranges;
-		clocks = <0x08 0x81 0x08 0x83 0x08 0xf6 0x08 0xf8 0x08 0xf4 0x08 0xf9>;
-		clock-names = "ref_clk\0suspend_clk\0bus_clk\0aclk_usb3_rksoc_axi_perf\0aclk_usb3\0grf_clk";
-		resets = <0x08 0x125>;
-		reset-names = "usb3-otg";
-		status = "okay";
-
-		usb@fe800000 {
-			compatible = "snps,dwc3";
-			reg = <0x00 0xfe800000 0x00 0x100000>;
-			interrupts = <0x00 0x69 0x04 0x00>;
-			clocks = <0x08 0x81 0x08 0xf6 0x08 0x83>;
-			clock-names = "ref\0bus_early\0suspend";
-			dr_mode = "host";
-			phys = <0x32 0x33>;
-			phy-names = "usb2-phy\0usb3-phy";
-			phy_type = "utmi_wide";
-			snps,dis_enblslpm_quirk;
-			snps,dis-u2-freeclk-exists-quirk;
-			snps,dis_u2_susphy_quirk;
-			snps,dis-del-phy-power-chg-quirk;
-			snps,dis-tx-ipgap-linecheck-quirk;
-			power-domains = <0x1d 0x18>;
-			status = "disabled";
-		};
-	};
-
-	usb@fe900000 {
-		compatible = "rockchip,rk3399-dwc3";
-		#address-cells = <0x02>;
-		#size-cells = <0x02>;
-		ranges;
-		clocks = <0x08 0x82 0x08 0x84 0x08 0xf7 0x08 0xf8 0x08 0xf4 0x08 0xf9>;
-		clock-names = "ref_clk\0suspend_clk\0bus_clk\0aclk_usb3_rksoc_axi_perf\0aclk_usb3\0grf_clk";
-		resets = <0x08 0x126>;
-		reset-names = "usb3-otg";
-		status = "okay";
-
-		usb@fe900000 {
-			compatible = "snps,dwc3";
-			reg = <0x00 0xfe900000 0x00 0x100000>;
-			interrupts = <0x00 0x6e 0x04 0x00>;
-			clocks = <0x08 0x82 0x08 0xf7 0x08 0x84>;
-			clock-names = "ref\0bus_early\0suspend";
-			dr_mode = "host";
-			phys = <0x34 0x35>;
-			phy-names = "usb2-phy\0usb3-phy";
-			phy_type = "utmi_wide";
-			snps,dis_enblslpm_quirk;
-			snps,dis-u2-freeclk-exists-quirk;
-			snps,dis_u2_susphy_quirk;
-			snps,dis-del-phy-power-chg-quirk;
-			snps,dis-tx-ipgap-linecheck-quirk;
-			power-domains = <0x1d 0x18>;
-			status = "okay";
-		};
-	};
 
 	dp@fec00000 {
 		compatible = "rockchip,rk3399-cdn-dp";

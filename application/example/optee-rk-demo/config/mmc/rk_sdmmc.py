@@ -33,7 +33,7 @@ class IDMAC_desc:
             self.buffer2Addr=(DES3[3]<<24)+(DES3[2]<<16)+(DES3[1]<<8)+(DES3[0])
     def push(self,data):
         tmpdata=self.toDataVec(data,self.buffer1Size)
-        string=f"{str(self.dev)}:IDMAC,push@{str(data)}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
+        string=f"{str(self.dev)}:IDMAC,push->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
         print(string)
         self.dev.writeToFile(string)
         self.dev.dmaWrite(self.buffer1Addr,tmpdata)
@@ -50,7 +50,7 @@ class IDMAC_desc:
         tmpdata=self.toDataVec(data,len(data))
         string=f"{str(self.dev)}:IDMAC,read@{offset}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
         print(string)
-        self.dev.writeToFile(self.datahex(data)+"\n")
+        #self.dev.writeToFile(self.datahex(data)+"\n")
         self.dev.writeToFile(string)
         self.dev.dmaWrite(self.buffer1Addr,tmpdata)
         next=self.next()
@@ -64,7 +64,7 @@ class IDMAC_desc:
         tmpdata=self.toDataVec(data,len(data))
         
         string=f"{str(self.dev)}:IDMAC,read@{offset}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}\n"
-        self.dev.writeToFile(self.datahex(data)+"\n")
+        #self.dev.writeToFile(self.datahex(data)+"\n")
         self.dev.writeToFile(string)
         self.dev.dmaWrite(self.buffer1Addr,tmpdata)
     def next(self):
@@ -174,15 +174,15 @@ class RK_sdMMC(RK_Amba):
         "SDMMC_RINTSTS": 0x00000000,
         "SDMMC_STATUS": 0x00000504,#adding card present
         "SDMMC_FIFOTH": 0x00000000,
-        "SDMMC_CDETECT": 0x00000000,
+        "SDMMC_CDETECT": 0x00000001,
         "SDMMC_WRTPRT": 0x00000000,
         "SDMMC_TCBCNT": 0x00000000,
         "SDMMC_TBBCNT": 0x00000000,
         "SDMMC_DEBNCE": 0x00ffffff,
-        "SDMMC_USRID": 0x07967797,
-        "SDMMC_VERID": 0x5342270a,
-        "SDMMC_HCON": 0x00000000,
-        "SDMMC_UHS_REG": 0x00000000,
+        "SDMMC_USRID": 0x00000000,
+        "SDMMC_VERID": 0x270a,
+        "SDMMC_HCON": 0x04C434C1,
+        "SDMMC_UHS_REG": 0x00010000,
         "SDMMC_RST_n": 0x00000001,
         "SDMMC_BMOD": 0x00000000,
         "SDMMC_PLDMND": 0x00000000,
@@ -197,7 +197,25 @@ class RK_sdMMC(RK_Amba):
         "SDMMC_FIFO_BASE": 0x00001000,
         "SDCARD_BLOCKLEN": 0x00000200,
     }
-   
+    def check_interrupt(self):
+        #check if we should trigger an interrupt (b7fe)
+        intmask=self.regs["SDMMC_INTMASK"]
+        inter=self.regs["SDMMC_RINTSTS"]
+        mintsts=inter&intmask
+        if mintsts&self.regs["SDMMC_MINTSTS"]!=mintsts:
+            self.regSet("SDMMC_MINTSTS",mintsts)
+            self.triggerGdb()
+            self.raiseInt()
+        
+    def trigger_interupt(self,mask):
+        if self.regs["SDMMC_INTMASK"]&mask>0:
+            self.regSet("SDMMC_MINTSTS",mask)
+            self.triggerGdb()
+            self.raiseInt()
+    def reset_interrupt(self,mask):
+        self.regReset("SDMMC_MINTSTS",mask)
+        if self.regs["SDMMC_MINTSTS"]==0:
+            self.clearInt()
     def regSet(self,reg,mask):
         self.regs[reg]=self.regs[reg]|mask
     def regReset(self,reg,mask):
@@ -270,10 +288,10 @@ class RK_sdMMC(RK_Amba):
             d=f.read(blklen)
             return list(d)
     def writeToFile(self, string):
-        #if self._file==None:
-        #    self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        #self._file.write(string)
-        #self._file.flush()
+        if self._file==None:
+            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
+        self._file.write(string)
+        self._file.flush()
         return
     def IDMACenabled(self):
         return (self.regs["SDMMC_BMOD"]&0x80)>0
@@ -296,11 +314,11 @@ class RK_sdMMC(RK_Amba):
             self.handleRegPacket(reg,p)
         elif reg=="SDMMC_CTRL":
             if p.isRead():
-                p.set_int(0x0)
-            if p.isWrite():
+                p.set_int(self.regs[reg])
+            else:
                 if p.to_int()&0x2:
                   self.resetFifo()
-                self.regs[reg]=p.to_int()
+                self.regs[reg]=(~0x7)&p.to_int()
         elif reg=="SDMMC_BMOD":
             if p.isRead():
                 p.set_int(self.regs[reg]&0xfffffffe)
@@ -327,24 +345,39 @@ class RK_sdMMC(RK_Amba):
         elif reg =="SDMMC_MASKINT":
             self.triggerGdb()
             if p.isWrite():
-                self.regSet("SDMMC_MINTSTS",0x80f&p.to_int())
-                if 0x80f&p.to_int()!=0:
-                    self.raiseInt()
+                self.trigger_interupt(p.to_int())
+                if p.to_int()>0:
+                    self.triggerGdb()
             self.handleRegPacket(reg,p)
+        elif reg =="SDMMC_MINTSTS":
+            if p.isWrite():
+                self.reset_interrupt(p.to_int())
+            else:
+                p.set_int(self.regs[reg])
         elif reg=="SDMMC_FIFO_BASE":
             #self.triggerGdb()
             self.handleFifoReq(p)
         elif reg=="SDMMC_DBADDR":
             self.handleRegPacket(reg,p)
             #self.triggerGdb()
-        else:
-            
+        elif reg=="SDMMC_HCON":
             self.handleRegPacket(reg,p)
-        sta=f"{reg}:{self.regs[reg]}-[{p.RorW()}{p.size}:{p.to_int():x}]"
+            self.triggerGdb()
+        elif reg=="SDMMC_UHS_REG":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+            #self.triggerGdb()
+        else:
+            self.handleRegPacket(reg,p)
+            
+        sta=f"{reg}:{self.regs[reg]}-[{p.RorW()}{p.size()}:{p.to_int():x}]"
         #self.sendToGdb(f"{str(self)}:{reg}:{p.RorW()}{p.size}:{p.to_int():x}\n")
         #self.sendToGdb(f"{reg}={self.regs[reg]:x}\n")
         #print(str(self),":",sta)
         self.writeToFile(sta+"\n")
+        self.check_interrupt()
         return True
     def dmaEnabled(self):
         return (self.regs["SDMMC_CTRL"]&(1<<5))>0
@@ -496,8 +529,8 @@ class RK_sdMMC(RK_Amba):
         
         #self.triggerGdb()
         resp=self.regs["SDMMC_RESP0"]
-        print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):",hex(arg),"->",hex(resp))
-        msg=f"{str(self)}: 0x{raw_cmd:x}:cmd({cmd_type}:{cmd}):{arg:x}->{resp:x}\n"
+        print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd}):",hex(arg),"->",hex(resp))
+        msg=f"{str(self)}: 0x{raw_cmd:x}:cmd({cmd}):{arg:x}->{resp:x}\n"
         self.sendToGdb(msg)
         self.writeToFile(msg)
         

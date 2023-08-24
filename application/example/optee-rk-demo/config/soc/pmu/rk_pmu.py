@@ -154,49 +154,64 @@ class RK_PMU(RK_Amba):
         super(RK_PMU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self.interrupt=ArmSPI(num=86)
-    def domains(self,id):
-        return self._domains[id]
     def setup(self,system):
         self._power_states=[]
         self._cluster_a53=system.cpu_cluster[0]
         self._cluster_a72=system.cpu_cluster[1]
-        self._domains={
-            0:PMU_CPU_DM(self,"cpu_l0",0,None,True,0,"PMU_CPU0APM_CON"),
-            1:PMU_CPU_DM(self,"cpu_l1",1,None,False,1,"PMU_CPU1APM_CON"),
-            2:PMU_CPU_DM(self,"cpu_l2",2,None,False,2,"PMU_CPU2APM_CON"),
-            3:PMU_CPU_DM(self,"cpu_l3",3,None,False,3,"PMU_CPU3APM_CON"),
-            4:PMU_CPU_DM(self,"cpu_b0",4,None,False,4,"PMU_CPU0BPM_CON"),
-            5:PMU_CPU_DM(self,"cpu_b1",5,None,False,5,"PMU_CPU1BPM_CON"),
-            6:PMU_DM(self,"scu_l",6,None,True,None),
-            7:PMU_DM(self,"scu_b",7,None,False,None),
-            8:PMU_DM(self,"tcpd0",8,None,False,None),
-            9:PMU_DM(self,"tcpd1",9,None,False,None),
-            10:PMU_DM(self,"cci",10,None,False,None),
-            11:PMU_DM(self,"perilp",11,1,False,None),
-            12:PMU_DM(self,"perihp",12,2,False,None),
-            13:PMU_DM(self,"center",13,14,False,None),
-            14:PMU_DM(self,"vio",14,17,False,None),
-            15:PMU_DM(self,"gpu",15,0,False,None),
-            16:PMU_DM(self,"vcodec",16,3,False,None),
-            17:PMU_DM(self,"vdu",17,4,False,None),
-            18:PMU_DM(self,"rga",18,5,False,None),
-            19:PMU_DM(self,"iep",19,6,False,None),
-            20:PMU_DM(self,"vo",20,[7,8],False,None),
-            21:None,
-            22:PMU_DM(self,"isp0",22,9,False,None),
-            23:PMU_DM(self,"isp1",23,10,False,None),
-            24:PMU_DM(self,"hdcp",24,11,False,None),
-            25:PMU_DM(self,"gmac",25,23,False,None),
-            26:PMU_DM(self,"emmc",26,24,False,None),
-            27:PMU_DM(self,"usb3",27,12,False,None),
-            28:PMU_DM(self,"edp",28,22,False,None),
-            29:PMU_DM(self,"gic",29,27,False,None),
-            30:PMU_DM(self,"sd",30,28,False,None),
-            31:PMU_DM(self,"sdioaudio",31,29,False,None),
-            }
+        self._domains=[
+            PMU_CPU_DM(self,"cpu_l0",0,None,True,0,"PMU_CPU0APM_CON"),
+            PMU_CPU_DM(self,"cpu_l1",1,None,False,1,"PMU_CPU1APM_CON"),
+            PMU_CPU_DM(self,"cpu_l2",2,None,False,2,"PMU_CPU2APM_CON"),
+            PMU_CPU_DM(self,"cpu_l3",3,None,False,3,"PMU_CPU3APM_CON"),
+            PMU_CPU_DM(self,"cpu_b0",4,None,False,4,"PMU_CPU0BPM_CON"),
+            PMU_CPU_DM(self,"cpu_b1",5,None,False,5,"PMU_CPU1BPM_CON"),
+            PMU_DM(self,"scu_l",6,None,True,None),
+            PMU_DM(self,"scu_b",7,None,False,None),
+            PMU_DM(self,"tcpd0",8,None,False,None),
+            PMU_DM(self,"tcpd1",9,None,False,None),
+            PMU_DM(self,"cci",10,None,False,None),
+            PMU_DM(self,"perilp",11,1,False,None),
+            PMU_DM(self,"perihp",12,2,False,None),
+            PMU_DM(self,"center",13,14,False,None),
+            PMU_DM(self,"vio",14,17,False,None),
+            PMU_DM(self,"gpu",15,0,False,None),
+            PMU_DM(self,"vcodec",16,3,False,None),#in pd_center
+            PMU_DM(self,"vdu",17,4,False,None),#in pd_center
+            PMU_DM(self,"rga",18,5,False,None),#in pd_center
+            PMU_DM(self,"iep",19,6,False,None),#in pd_center
+            PMU_DM(self,"vo",20,[7,8],False,None),#in pd_vio contains vopb and vopl
+            PMU_DM(self,"isp0",22,9,False,None),#in pd_vio
+            PMU_DM(self,"isp1",23,10,False,None),#in pd_vio
+            PMU_DM(self,"hdcp",24,11,False,None),#in pd_vio
+            PMU_DM(self,"gmac",25,23,False,None),
+            PMU_DM(self,"emmc",26,24,False,None),
+            PMU_DM(self,"usb3",27,12,False,None),
+            PMU_DM(self,"edp",28,22,False,None),
+            PMU_DM(self,"gic",29,27,False,None),
+            PMU_DM(self,"sd",30,28,False,None),
+            PMU_DM(self,"sdioaudio",31,29,False,None),
+            
+            PMU_DM(self,"pmum0",None,26,False,None),
+            PMU_DM(self,"center1",None,25,False,None),
+            PMU_DM(self,"pmu",None,21,False,None),
+            PMU_DM(self,"alive",None,20,False,None),
+            PMU_DM(self,"msch1",None,19,True,None),#in pd_center
+            PMU_DM(self,"msch0",None,18,True,None),#in pd_center
+            PMU_DM(self,"ccim1",None,16,False,None),
+            PMU_DM(self,"ccim0",None,15,False,None),
+            PMU_DM(self,"perilpm0",None,13,False,None),
+        ]
     def active_cpus(self,n):
         l=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
         return l[n]
+    def pwrdn_domain(self,id): #return a list of power domain that correspond to an id
+        for dm in self._domains:
+            if id==dm.pwrdn_id():
+                return dm
+    def bus_domain(self,id):
+        for dm in self._domains:
+            if id in dm.bus_ids():
+                return dm
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
@@ -208,6 +223,30 @@ class RK_PMU(RK_Amba):
             if p.isRead():
                 p.set_int(self.regs["PMU_PWRDN_ST"])
             #self.triggerGdb()
+        elif reg=="PMU_BUS_IDLE_REQ":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                #self.regs[reg]=p.to_int()
+                val=p.to_int()
+                #oldval=self.regs[reg]
+                #self.regs[reg]=val
+                for id in range(30):#6CPU
+                    mask=(1<<id)
+                    if self.bus_domain(id)==None:
+                        continue
+                    if (val&mask)>0:#doing req
+                        self.bus_domain(id).bus_req(id)
+                    else:
+                        self.bus_domain(id).bus_clr_req(id)
+                        #self.triggerGdb()
+                #self.triggerGdb()
+        elif reg=="PMU_BUS_CLR":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+                #self.triggerGdb()
         elif reg=="PMU_CORE_PWR_ST":
             if p.isRead():
                 p.set_int(self.regs[reg])
@@ -217,10 +256,7 @@ class RK_PMU(RK_Amba):
         elif reg=="PMU_BUS_IDLE_ST":
             if p.isRead():
                 p.set_int(self.regs[reg])
-                #DDR fixup (need to finish TPL)
-                self.regs[reg]=(0x3<<18)^self.regs[reg]
-            else:
-                self.regs[reg]=p.to_int()
+                #self.triggerGdb()
             #self.triggerGdb()
         elif reg=="PMU_PWRDN_CON":
             if p.isRead():
@@ -229,14 +265,16 @@ class RK_PMU(RK_Amba):
                 val=p.to_int()
                 oldval=self.regs[reg]
                 self.regs[reg]=val
-                for id in self._domains:#6CPU
+                for id in range(32):
                     mask=(1<<id)
+                    if self.pwrdn_domain(id)==None:
+                        continue
                     if (val&mask)!=(oldval&mask):
-                        if (val&mask)>0:#switing off
-                            self.domains(id).pwrdn()
+                        if (val&mask)>0:#switching off
+                            self.pwrdn_domain(id).pwrdn()
                             #self.triggerGdb()
                         else:
-                            self.domains(id).pwrup()
+                            self.pwrdn_domain(id).pwrup()
                 
         elif reg=="PMU_CPU0APM_CON":
             if p.isRead():

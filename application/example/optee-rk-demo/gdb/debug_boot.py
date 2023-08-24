@@ -36,6 +36,8 @@ gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
 #gdb.execute("b platform_cpu_warmboot")#0x31d889c
 gdb.execute("b m0_start")#0x31d889c
 gdb.execute("b plat_panic_handler")
+gdb.execute("b sdhci_setup_host")
+gdb.execute("aw *(int*)0xffff000001938324")
 #b sync_exception_aarch64 -> SMC bl31
 #(dw_hdmi_phy_wait_for_hpd+72)
 #gdb.execute("b *0x201dd0")

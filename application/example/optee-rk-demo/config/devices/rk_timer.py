@@ -30,13 +30,14 @@ class RK_Timer(RK_PioInt):
     def timer_error(self):
         print(f"{self}:timer error")
         traceback.print_stack()
+        self.triggerGdb()
     def is_timer_enabled(self):
         controlreg=self.regs[f"TIMER_CONTROLREG"]
         return controlreg&0x1>0
     def is_timer_running(self):
         return self.get_timer_starttime()>0
     def disable_timer(self):
-        self.regs[f"TIMER_CONTROLREG"]=~0x1&self.regs[f"TIMER_CONTROLREG"]
+        self.regs[f"TIMER_CONTROLREG"]&=~0x1
         self.set_timer_starttime(0)
         
     def is_timer_interrupt(self):
@@ -57,6 +58,7 @@ class RK_Timer(RK_PioInt):
     def set_timer_starttime(self,val):
         self._start_time=val
         self.saved[f"TIMER_START_TIME"]=str(val)
+        self.writeToFile(f"{m5.curTick()}: start time={val}\n")
     def get_timer_starttime(self,):
         if hasattr(self,"_start_time"):
             return self._start_time
@@ -72,7 +74,7 @@ class RK_Timer(RK_PioInt):
     def raise_timer_interrupt(self):
         if self.regs[f"TIMER_INTSTATUS"]==0x0 or not self.isIntActive():
             self.raiseInt()
-            self.triggerGdb()
+            #self.triggerGdb()
             print(self,"interupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()))
             self.regs[f"TIMER_INTSTATUS"]=0x1
         
@@ -91,12 +93,14 @@ class RK_Timer(RK_PioInt):
             val=self.update_timer_currvalue()
             if val >= self.get_timer_loadcount10():
                 if self.is_timer_interrupt():
+                    self.writeToFile(f"{m5.curTick()}: interrupt\n")
                     self.raise_timer_interrupt()
                 #we reach the end
                 if self.is_timer_freerunning():
                      #starting again
                      self.set_timer_starttime(m5.curTick())
                      self.update_timer_currvalue()
+                     self.writeToFile(f"{m5.curTick()}: free-running auto schedule\n")
                      self.update_event()
                 else:
                     #disabling timer
@@ -107,12 +111,14 @@ class RK_Timer(RK_PioInt):
                     
     #modify timer state according to control register
     def update_timer_control(self):
+        self.writeToFile(
+            f"{m5.curTick()}: reg updated {self.regs['TIMER_CONTROLREG']:x}, {self.get_timer_loadcount10():x}\n")
         if not self.is_timer_enabled():
             self.disable_timer()
             self.update_event()
         else:
             #is timer running
-            if self.is_timer_running():
+            if not self.is_timer_running():
                 #enabling timer
                 self.set_timer_starttime(m5.curTick())
                 self.update_event()
@@ -129,33 +135,38 @@ class RK_Timer(RK_PioInt):
             self.timer.update_timer_regs()
         def schedule(self,expected_end):
             if not self.scheduled():
+                self.expected_end=expected_end
                 print(str(self.timer), "event schedule for",expected_end,f"(curr{m5.curTick()})")
+                self.timer.writeToFile(f"{m5.curTick()}: scheduled for {expected_end}\n")
                 self.eventq.schedule(self, expected_end)
+            else:
+                self.timer.writeToFile(f"{m5.curTick()}:already scheduled {self.expected_end}")
         def deschedule(self):
             if self.scheduled():
                 self.eventq.deschedule(self)
+                print(str(self.timer),"timer deschedule")
         
     def update_event(self):
         if self.is_timer_enabled():
+            et=self.get_timer_endtime()
+            self._event.schedule(et)
             if not self._event.scheduled():
-                et=self.get_timer_endtime()
-                self._event.schedule(et)
-                if not self._event.scheduled():
-                    self.timer_error()
-            else:
-                self._event.deschedule()
-                if self._event.scheduled():
-                    self.timer_error()
+                self.timer_error()
+        else:
+            self._event.deschedule()
+            if self._event.scheduled():
+                self.timer_error()
                     
     def period(self):
         return self._period
     def __init__(self, **kwargs):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-        self._period=1
+        self._period=1000
         
     def startup(self):
         self._event=RK_Timer.TimerEvent(self)
+        self.update_event()
     
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():

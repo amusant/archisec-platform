@@ -223,11 +223,12 @@ class PMU_DM():
         def updateCallback(self):
             self._pmu_dm.update_power_state()
         def setStandByWfi(self):
-            pass
-            #print(self._pmu_dm, "enter WFI")
+            self._pmu_dm._in_wfi=True
+
 
         def clearStandByWfi(self):
-            print(self._pmu_dm, "Left WFI")
+            self._pmu_dm._in_wfi=False
+            #print(self._pmu_dm, "Left WFI")
 
         def setWakeRequest(self):
             return self._pmu_dm.setWakeRequest()
@@ -238,15 +239,21 @@ class PMU_DM():
             
 
             
-    def __init__(self,pmu,name,id,bus_id=None,default_on=False,sim_o=None):
+    def __init__(self,pmu,name,pwrdn_id,bus_id=None,default_on=False,sim_o=None):
         self._pmu=pmu
         self.name=name
-        self._id=id
-        self._bus_id=bus_id
+        self._pwrdn_id=pwrdn_id
+        if bus_id==None:
+            self._bus_ids=[]
+        else:
+            if type(bus_id)!=list:
+                bus_id=[bus_id]
+            self._bus_ids=bus_id
         self._sim_o=sim_o
         #init power_state
         pstate=self.power_state()
         self._wake_request=False
+        self._in_wfi=False
         if default_on:
             self.pwrup()
         else:
@@ -255,14 +262,16 @@ class PMU_DM():
     def setWakeRequest(self):
         print(self, "Wakeup by GIC"  
             ,self.power_state().get(),
-            f"active:{self.isActive()} sleepy:{self.sleepy()} wake:{self._wake_request}")
-        if self.sleepy():
+            f"active:{self.isActive()} sleepy:{self.sleepy()}",
+            f"wake:{self._wake_request} asleep:{self.asleep()}")
+        if self.asleep():
             self.power_set(ON)
             self.wake()
             self._wake_request=True
             #self.pmu().triggerGdb()
             return True#return True to reset
         else:
+            #wake ignored
             return False
     def clearWakeRequest(self):
         print(self,"Wakeup cleared by GIC")
@@ -283,25 +292,43 @@ class PMU_DM():
     def pmu(self):
         return self._pmu
     def pwrdn_id(self):
-        return self.id
+        return self._pwrdn_id
+    def bus_ids(self):
+        return self._bus_ids
     def pwrdn_mask(self):
-        return (1<<self._id)
-    def bus_mask(self):
-        return (1<<self._bus_id)
+        if self.pwrdn_id()==None:
+            return None
+        return (1<<self.pwrdn_id())
+    def bus_masks(self):
+        if self._bus_ids==None:
+            return []
+        if type(self._bus_ids) ==list:
+            return [(1<<id)for id in self._bus_ids]
+        else:
+            return [(1<<self._bus_ids)]
     def isActive(self):
+        if self.pwrdn_mask()==None:
+            return True
         return not((self.pmu().regs["PMU_PWRDN_ST"]&self.pwrdn_mask())>0)
+    def asleep(self):
+        return not self.isActive() and not self.isPwrdn()
     def isPwrdn(self):
+        if self.pwrdn_mask()==None:
+            return False
         return (self.pmu().regs["PMU_PWRDN_CON"]&self.pwrdn_mask())>0
     def pwrdn(self):
         print("power down ",self.name)
         mask=self.pwrdn_mask()
-        self.pmu().regs["PMU_PWRDN_CON"]|=mask
+        if mask!=None:
+            self.pmu().regs["PMU_PWRDN_CON"]|=mask
         self.sleep()
         self.update_power_state()
     def pwrup(self):
         print("power up ",self.name)
+        #self.pmu().triggerGdb()
         mask=self.pwrdn_mask()
-        self.pmu().regs["PMU_PWRDN_CON"]&=~mask
+        if mask!=None:
+            self.pmu().regs["PMU_PWRDN_CON"]&=~mask
         self.wake()
         self.update_power_state()
     def poweron(self):
@@ -309,27 +336,26 @@ class PMU_DM():
     def poweroff(self):
         return self.pwrdn()
     def bus_wake(self):
-        if self._bus_id !=None:
-            if type(self._bus_id) ==list:
-                for id in self._bus_id:
-                    bus_mask=(1<<id)
-                    self.pmu().regs["PMU_BUS_IDLE_ST"]|=bus_mask
-                    self.pmu().regs["PMU_BUS_IDLE_ACK"]|=bus_mask
-            else:
-                bus_mask=self.bus_mask()
-                self.pmu().regs["PMU_BUS_IDLE_ST"]|=bus_mask
-                self.pmu().regs["PMU_BUS_IDLE_ACK"]|=bus_mask
+            for bus_mask in self.bus_masks():
+                self.pmu().regs["PMU_BUS_IDLE_ST"]&=~bus_mask
+                self.pmu().regs["PMU_BUS_IDLE_REQ"]&=~bus_mask
+                self.pmu().regs["PMU_BUS_IDLE_ACK"]&=~bus_mask
+    def bus_req(self,id): #"PMU_BUS_IDLE_REQ"
+        if id not in self._bus_ids:
+            return
+        bus_mask=(1<<id)
+        self.pmu().regs["PMU_BUS_IDLE_ACK"]|=bus_mask
+        self.pmu().regs["PMU_BUS_IDLE_ST"]|=bus_mask
+    def bus_clr_req(self,id):#"PMU_BUS_IDLE_REQ"
+        if id not in self._bus_ids:
+            return
+        bus_mask=(1<<id)
+        self.pmu().regs["PMU_BUS_IDLE_ACK"]&=~bus_mask
+        self.pmu().regs["PMU_BUS_IDLE_ST"]&=~bus_mask
     def bus_sleep(self):
-        if self._bus_id !=None:
-          if type(self._bus_id) ==list:
-              for id in self._bus_id:
-                  bus_mask=(1<<id)
+        for bus_mask in self.bus_masks():
                   self.pmu().regs["PMU_BUS_IDLE_ST"]&=~bus_mask
                   self.pmu().regs["PMU_BUS_IDLE_ACK"]&=~bus_mask
-          else:
-              bus_mask=self.bus_mask()
-              self.pmu().regs["PMU_BUS_IDLE_ST"]&=~bus_mask
-              self.pmu().regs["PMU_BUS_IDLE_ACK"]&=~bus_mask
     def cpuWake(self):
         pstate=self.power_state()
         if pstate:
@@ -346,16 +372,18 @@ class PMU_DM():
         #CPU command only apply if the state 
         self.cpuWake()
         mask=self.pwrdn_mask()
-        self.pmu().regs["PMU_PWRDN_STATUS"]&=~mask
-        self.pmu().regs["PMU_PWRDN_ST"]&=~mask
+        if mask!=None:
+            self.pmu().regs["PMU_PWRDN_STATUS"]&=~mask
+            self.pmu().regs["PMU_PWRDN_ST"]&=~mask
         self.bus_wake()
         
     def sleep(self):
         self.cpuSleep()
         #doesn't update automatically power state
         mask=self.pwrdn_mask()
-        self.pmu().regs["PMU_PWRDN_STATUS"]|=mask
-        self.pmu().regs["PMU_PWRDN_ST"]|=mask
+        if mask!=None:
+            self.pmu().regs["PMU_PWRDN_STATUS"]|=mask
+            self.pmu().regs["PMU_PWRDN_ST"]|=mask
         self.bus_sleep()
     def power_set(self,val):
         pstate=self.power_state()
@@ -400,21 +428,10 @@ class PMU_DM():
                     
 class PMU_CPU_DM(PMU_DM):
     def __init__(self,pmu,name,id,bus_id=None,default_on=False,cpu_n=0,CPU_PM_REGS="PMU_CPU0APM_CON"):
-        self._pmu=pmu
-        self.name=name
-        self._id=id
-        self._bus_id=bus_id
         self._cpu_n=cpu_n
         self.CPU_PM_REGS=CPU_PM_REGS
         #init power_state
-        self.power_state()
-        if default_on:
-            self.pwrup()
-            self.power_state().default_state="ON"
-        else:
-            self.pwrdn()
-            self.power_state().default_state="FORCE_OFF"
-            
+        super().__init__(pmu,name,id,bus_id,default_on,None)
     def power_state(self):
         sim_o=self._pmu.active_cpus(self._cpu_n)
         #sim_o=self._pmu.active_cpus(cpu_n)
