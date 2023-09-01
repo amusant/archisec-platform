@@ -90,6 +90,7 @@ class RK_I2C(RK_Amba):
             print(f"fake i2c_w[{addr:x}]={self._fake_i2c[addr]:x}")
     def fake_receive(self,mxaddr,mxraddr,cnt):
         addr=mxaddr[0]>>1
+        raddr=mxraddr[0]>>1
         print(f"fake i2c_r[{addr:x}]={self._fake_i2c[addr]:x}")
         return list(self._fake_i2c[addr].to_bytes(cnt,"little"))
     def connected(self):
@@ -163,7 +164,8 @@ class RK_I2C(RK_Amba):
                  if s.match(txdata):
                      
                      print(self,"match with",s)
-                     s.transmit(txdata)
+                     if not s.transmit(txdata):
+                        self.i2c_nak()
                      return
         self.i2c_nak()
         

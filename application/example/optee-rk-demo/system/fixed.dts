@@ -316,6 +316,7 @@
 		status = "okay";
 		bus-width = <0x04>;
 		cap-mmc-highspeed;
+		no-sdio;
 		cap-sd-highspeed;
 		cd-gpios = <0x27 0x07 0x01>;
 		disable-wp;

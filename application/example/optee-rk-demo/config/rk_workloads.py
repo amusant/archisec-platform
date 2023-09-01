@@ -49,7 +49,7 @@ class RKPiFirmware(ArmFsWorkload):
         
         # Arm Trusted Firmware will provide a PSCI implementation
         system._have_psci = True
-    def midr(self):
-        return 0x4100d030 #0x4100d030(A53),0x4100d080(A72)
+    def midr(self):#variant[4:7] and revision[0:3]
+        return 0x4100d035 #0x4100d030(A53),0x4100d080(A72)
     def start_addr(self):
         return self._start_addr

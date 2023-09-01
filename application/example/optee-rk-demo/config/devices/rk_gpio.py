@@ -45,10 +45,13 @@ class RK_GPIO(RK_PioInt):
     def startup(self):
         pass
     def check_interrupt(self):
+        if self._ccObject==None:
+            return
         vec=0
         intmask=self.regs["GPIO_INTMASK"]
         in_vec=self.regs["GPIO_EXT_PORTA"]
         in_vec_old=self.regs["GPIO_EXT_PORTA_OLD"]
+        #polarity => 0 active-low, A active-high
         polarity=self.regs["GPIO_INT_POLARITY"]
         edge_mask=self.regs["GPIO_INTTYPE_LEVEL"]
         eoi=self.regs["GPIO_PORTA_EOI"]
@@ -72,7 +75,13 @@ class RK_GPIO(RK_PioInt):
             if self.isIntActive():
                 self.writeToFile(f"{m5.curTick()}:Interrupt cleared\n")
                 self.clearInt()
-            
+        string=(f"polarity={polarity:x},edge_vec={edge_vec:x},level_vec={level_vec:x},"+
+              f"raw_int={raw_int:x},rising_edge_vec={rising_edge_vec:x},"+
+              f"falling_edge_vec={falling_edge_vec:x},eoi={eoi:x},in_vec={in_vec:x},"+
+              f"in_vec_old={in_vec_old:x},intmask={intmask:x},"+
+              f"int_status={int_status:x}, vec={vec}\n")
+        self.writeToFile(string)
+        print(string)
         self.regs["GPIO_EXT_PORTA_OLD"]=in_vec
     def output(self,pin):
         return (self.regs["GPIO_SWPORTA_DDR"]&(1<<pin))
@@ -80,7 +89,7 @@ class RK_GPIO(RK_PioInt):
         if one_or_zero==1:
             self.regs["GPIO_EXT_PORTA"]|=(1<<pin)
         else:
-            self.regs["GPIO_EXT_PORTA"]&=(1<<pin)
+            self.regs["GPIO_EXT_PORTA"]&=~(1<<pin)
         self.check_interrupt()
     def is_output(self,pin)->bool:
         return (self.regs["GPIO_SWPORTA_DDR"]&(1<<pin))>0
@@ -96,13 +105,19 @@ class RK_GPIO(RK_PioInt):
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
-                self.triggerGdb(reg)
+                #self.triggerGdb(reg)
                 self.regs[reg]=p.to_int()
         elif reg=="GPIO_INTEN":
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
-                self.triggerGdb(reg)
+                #self.triggerGdb(reg)
+                self.regs[reg]=p.to_int()
+        elif reg=="GPIO_INT_POLARITY":
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                #self.triggerGdb(reg)
                 self.regs[reg]=p.to_int()
         elif reg=="GPIO_PORTA_EOI":
             if p.isWrite():#set 1 to clear

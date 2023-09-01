@@ -2,7 +2,7 @@ echo boot.scr
 setenv bootdev unknown;
 setenv kernel_addr_a 0x2200000;
 setenv kernel /boot/Image;
-setenv bootargs console=ttyS2,1500000 root=PARTUUID=17d61bff-8fdc-4089-b675-9be21b9f6ac7 loglevel=6 rootwait debug;
+setenv bootargs earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000 root=PARTUUID=17d61bff-8fdc-4089-b675-9be21b9f6ac7 ignore_loglevel ro rootwait debug dyndbg='module dwmmc_rockchip +p';
 for d in 1 0;
 do 
 test ${bootdev} = unknown && echo .. Looking for ${kernel} in mmc ${d}:5 && test -e mmc ${d}:5 ${kernel} && setenv bootdev ${d} && echo .. Found;

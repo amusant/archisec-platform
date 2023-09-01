@@ -38,6 +38,18 @@ gdb.execute("b m0_start")#0x31d889c
 gdb.execute("b plat_panic_handler")
 gdb.execute("b sdhci_setup_host")
 gdb.execute("aw *(int*)0xffff000001938324")
+gdb.execute("b do_one_initcall\ncommand\n\nc\nend")
+#gdb.execute("b dw_mci_rk3288_set_ios")
+#gdb.execute("b platform_get_irq")
+
+#gdb.execute("b dw_mci_set_ios")
+#gdb.execute("b mmc_attach_sd")
+#gdb.execute("b mmc_attach_mmc")
+#gdb.execute("b mmc_send_if_cond_pcie")
+#gdb.execute("b mmc_rescan_try_freq")
+#gdb.execute("b mmc_decode_scr")
+#gdb.execute("b mmc_app_send_scr")
+#gdb.execute("b mmc_rescan")
 #b sync_exception_aarch64 -> SMC bl31
 #(dw_hdmi_phy_wait_for_hpd+72)
 #gdb.execute("b *0x201dd0")

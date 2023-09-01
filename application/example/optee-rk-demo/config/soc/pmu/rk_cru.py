@@ -250,7 +250,7 @@ class RK_CRU(RK_Pio):
         "CRU_CLKSEL_CON13":0x00000361,
         "CRU_CLKSEL_CON14":0x00003181,
         "CRU_CLKSEL_CON15":0x00000500,
-        "CRU_CLKSEL_CON16":0x00000500,
+        "CRU_CLKSEL_CON16":0x00000007,
         "CRU_CLKSEL_CON17":0x00000300,
         "CRU_CLKSEL_CON18":0x00004a87,
         "CRU_CLKSEL_CON19":0x00000100,
@@ -380,7 +380,9 @@ class RK_CRU(RK_Pio):
     def __init__(self, **kwargs):
         super(RK_CRU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-
+    def write_with_mask(self,reg,p):
+        mask=((p.to_int()>>16)&0xffff)
+        self.regs[reg]=(self.regs[reg]&~mask)|(p.to_int()&mask)
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             print(self,"error unknow register:",hex(p.daddr))
@@ -390,32 +392,35 @@ class RK_CRU(RK_Pio):
             if p.isRead():
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.write_with_mask(reg,p)
         elif reg=="CRU_LPLL_CON2":
             if p.isRead():
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.write_with_mask(reg,p)
         elif reg=="CRU_BPLL_CON2":
             if p.isRead():
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.write_with_mask(reg,p)
         elif reg=="CRU_GPLL_CON2":
             if p.isRead():
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.write_with_mask(reg,p)
         elif reg=="CRU_CPLL_CON2":
             if p.isRead():
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
-                self.regs[reg]=p.to_int()|(1<<31)#PLL locked
+                self.write_with_mask(reg,p)
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])
             else:
-                self.regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
+                self.write_with_mask(reg,p)
+                
+        stra=f"{str(self)}:{reg}:0x{self.regs[reg]:x}-[{p.RorW()}{p.size()}:0x{p.to_int():x}]\n"
+        print(stra,end="")
+        self.writeToFile(stra)
         return True
             

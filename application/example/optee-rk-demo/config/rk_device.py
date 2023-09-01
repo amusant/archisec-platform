@@ -6,6 +6,7 @@ import optee_main
 import m5
 import os
 import _m5
+import sys
 from m5.objects.PyPio import *
 from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
 
@@ -80,6 +81,20 @@ class BaseRKDevice():
                     if root!=None:
                         self.sendToGdb(f"Triggered from {self} with {msg}")
                         root.system.workload.triggerGDB(7,0,"",0)
+    def print(self,*args,sep=" ",end="\n",output=["gdb","gem5","file"]):
+        real_msg=sep.join([str(a) for a in args])+end
+        for o in output:
+            if o not in["gdb","gem5","file"]:
+                print("unknow output:",o)
+        if "gdb" in output:
+            gdb_msg=f"{self}: {real_msg}"
+            self.sendToGdb(gdb_msg)
+        if "gem5" in output:
+            gem_msg=f"{self}: {real_msg}"
+            print(gem_msg,end="")
+        if "file" in output:
+            file_msg=f"{m5.curTick()}: {real_msg}"
+            self.writeToFile(file_msg)
     def writeToFile(self, string):
         if self._file==None:
             self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
@@ -99,7 +114,14 @@ class BaseRKDevice():
             p.set_int(self.regs[reg])
         else:
             self.regs[reg]=p.to_int()
-    
+    def print_dbg_reg(self,p,reg,output=["file","gem5","gdb"]):
+        self.print(f"{reg}:{self.regs[reg]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",)
+    def refresh_module(instance):
+        cls=instance.__class__
+        modname=cls.__module__
+        del sys.modules[modname]
+        module=__import__(modname)
+        instance.__class__=getattr(module,cls.__name__)
     def runHandlePacket(self,p):
         while True:
             try:
@@ -189,7 +211,22 @@ class RK_PioDma(PyAmbaDmaDevice,BaseRKDeviceDma):
 class RK_FakePio(RK_Pio):
     def __init__(self, **kwargs):
         self.amba_id=0
+        self.regs={}
         super().__init__(**kwargs)
+        self._fake_regs=False
+        self._trigger_gdb=False
     def handlePacket(self,p:BaseRKDevice.Packet):
-        print(f"{str(self)}:0x{p.daddr:x}-{p.RorW()}:0x{p.to_int():x}")
+        if self._trigger_gdb:
+            self.triggerGdb()
+        if self._fake_regs:
+            if p.isWrite():
+                val=p.to_int()
+                self.regs[hex(p.daddr)]=val
+            else:
+                if hex(p.daddr) not in self.regs.keys():
+                    self.regs[hex(p.daddr)]=0x0
+                    p.set_int(p.daddr)
+            self.print(f"0x{p.daddr:x}:{self.regs[p.daddr]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=["file","gem5"])
+        else:
+            self.print(f"0x{p.daddr:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=["file","gem5"])
 #PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice

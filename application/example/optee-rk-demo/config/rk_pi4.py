@@ -154,6 +154,7 @@ from mmc.rk_sdmmc import RK_sdMMC
 from devices import *
 from soc import *
 from devices.i2c.rk8xx import *
+from devices.i2c.fan53555 import *
 class Rk_pi4_RealView(Rk_RealView):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
@@ -434,9 +435,12 @@ self.reserved[1]
         #self.timer0_5_6ch._function=timerPacket
         #self.timer6_11_6ch._function=timerPacket
         #self.reserved[0]._function=packetTriggerGdb
+        #self.gpio0.input(7,1)#SD card detect
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
-        #self.i2c0.connect(RK_808())
+        self.i2c0.connect(RK_809())
+        self.i2c0.connect(AN_SYR83X(0x41))
+        self.i2c0.connect(AN_SYR83X(0x40))
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
         #self.watchdog.clk_domain = self.clock32KHz
 

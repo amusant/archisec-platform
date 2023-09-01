@@ -72,6 +72,12 @@ class RK_UART(RK_Amba):
         "UART_UCV": 0x0330372a,
         "UART_CTR": 0x44570110,
     }
+    def terminal_print(self,c):
+        if not hasattr(self,"_terminal_file"):
+            path=os.path.join(m5.options.outdir,str(self)+".terminal")
+            self._terminal_file=open(path,"w")
+        self._terminal_file.write(c)
+        self._terminal_file.flush()
     def uart_print(self,d):
         if not hasattr(self,"_buff"):
             self._buff=""
@@ -84,7 +90,7 @@ class RK_UART(RK_Amba):
                     self._buff=""
             else:    
                 self._buff+=c
-            self.writeToFile(c)
+            self.terminal_print(c)
         except:
             traceback.print_exc()
             print(str(self),": failed write",str(d))
@@ -137,5 +143,5 @@ class RK_UART(RK_Amba):
                 p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
+        self.print_dbg_reg(p,reg,output=["gem5","file"])
             

@@ -149,6 +149,7 @@ class RK_PMU(RK_Amba):
         4:"cpu_b0",
         5:"cpu_b1",
     }
+    #pd status 3e
 
     def __init__(self,**kwargs):
         super(RK_PMU,self).__init__(**kwargs)
@@ -166,35 +167,35 @@ class RK_PMU(RK_Amba):
             PMU_CPU_DM(self,"cpu_b0",4,None,False,4,"PMU_CPU0BPM_CON"),
             PMU_CPU_DM(self,"cpu_b1",5,None,False,5,"PMU_CPU1BPM_CON"),
             PMU_DM(self,"scu_l",6,None,True,None),
-            PMU_DM(self,"scu_b",7,None,False,None),
-            PMU_DM(self,"tcpd0",8,None,False,None),
-            PMU_DM(self,"tcpd1",9,None,False,None),
-            PMU_DM(self,"cci",10,None,False,None),
-            PMU_DM(self,"perilp",11,1,False,None),
-            PMU_DM(self,"perihp",12,2,False,None),
-            PMU_DM(self,"center",13,14,False,None),
-            PMU_DM(self,"vio",14,17,False,None),
-            PMU_DM(self,"gpu",15,0,False,None),
-            PMU_DM(self,"vcodec",16,3,False,None),#in pd_center
-            PMU_DM(self,"vdu",17,4,False,None),#in pd_center
-            PMU_DM(self,"rga",18,5,False,None),#in pd_center
-            PMU_DM(self,"iep",19,6,False,None),#in pd_center
-            PMU_DM(self,"vo",20,[7,8],False,None),#in pd_vio contains vopb and vopl
-            PMU_DM(self,"isp0",22,9,False,None),#in pd_vio
-            PMU_DM(self,"isp1",23,10,False,None),#in pd_vio
-            PMU_DM(self,"hdcp",24,11,False,None),#in pd_vio
-            PMU_DM(self,"gmac",25,23,False,None),
-            PMU_DM(self,"emmc",26,24,False,None),
-            PMU_DM(self,"usb3",27,12,False,None),
-            PMU_DM(self,"edp",28,22,False,None),
-            PMU_DM(self,"gic",29,27,False,None),
-            PMU_DM(self,"sd",30,28,False,None),
-            PMU_DM(self,"sdioaudio",31,29,False,None),
+            PMU_DM(self,"scu_b",7,None,True,None),
+            PMU_DM(self,"tcpd0",8,None,True,None),
+            PMU_DM(self,"tcpd1",9,None,True,None),
+            PMU_DM(self,"cci",10,None,True,None),
+            PMU_DM(self,"perilp",11,1,True,None),
+            PMU_DM(self,"perihp",12,2,True,None),
+            PMU_DM(self,"center",13,14,True,None),
+            PMU_DM(self,"vio",14,17,True,None),
+            PMU_DM(self,"gpu",15,0,True,None),
+            PMU_DM(self,"vcodec",16,3,True,None),#in pd_center
+            PMU_DM(self,"vdu",17,4,True,None),#in pd_center
+            PMU_DM(self,"rga",18,5,True,None),#in pd_center
+            PMU_DM(self,"iep",19,6,True,None),#in pd_center
+            PMU_DM(self,"vo",20,[7,8],True,None),#in pd_vio contains vopb and vopl
+            PMU_DM(self,"isp0",22,9,True,None),#in pd_vio
+            PMU_DM(self,"isp1",23,10,True,None),#in pd_vio
+            PMU_DM(self,"hdcp",24,11,True,None),#in pd_vio
+            PMU_DM(self,"gmac",25,23,True,None),
+            PMU_DM(self,"emmc",26,24,True,None),
+            PMU_DM(self,"usb3",27,12,True,None),
+            PMU_DM(self,"edp",28,22,True,None),
+            PMU_DM(self,"gic",29,27,True,None),
+            PMU_DM(self,"sd",30,28,True,None),
+            PMU_DM(self,"sdioaudio",31,29,True,None),
             
             PMU_DM(self,"pmum0",None,26,False,None),
-            PMU_DM(self,"center1",None,25,False,None),
+            PMU_DM(self,"center1",None,25,True,None),
             PMU_DM(self,"pmu",None,21,False,None),
-            PMU_DM(self,"alive",None,20,False,None),
+            PMU_DM(self,"alive",None,20,True,None),
             PMU_DM(self,"msch1",None,19,True,None),#in pd_center
             PMU_DM(self,"msch0",None,18,True,None),#in pd_center
             PMU_DM(self,"ccim1",None,16,False,None),
