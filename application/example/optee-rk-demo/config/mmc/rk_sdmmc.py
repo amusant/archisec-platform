@@ -6,227 +6,7 @@ import os
 from m5.util.fdthelper import *
 from rk_device import *
 import queue
-
-class IDMAC_desc:
-    def __init__(self,addr,dev:RK_Amba) -> None:
-        self.addr=addr
-        self.dev=dev
-        DES0=self.DES(0)
-        self.DES0=DES0
-        DES1=self.DES(1)
-        DES2=self.DES(2)
-        DES3=self.DES(3)
-        self.dev.print("new IDMAC:",hex(addr),DES0,DES1,DES2,DES3,output=["gem5","file"])
-        self.disableInteruptOnComplete=(DES0[0]&0x2)>0
-        self.firstDesc=(DES0[0]&0x8)>0
-        self.lastDesc=(DES0[0]&0x4)>0
-        self.chain=(DES0[0]&0x10)>0
-        self.EndOfRing=(DES0[0]&0x20)>0
-        self.errorSummary=(DES0[3]&0x40)>0
-        
-        self.buffer2Size=((DES1[3]&0x3)<<11)+((DES1[2]&0xff)<<3)+((DES1[1]&0xe0)>>5)
-        self.buffer1Size=((DES1[1]&0x1f)<<8)+(DES1[0]&0xff)
-        self.buffer1Size=0x2000 if self.buffer1Size==0 else self.buffer1Size
-        self.buffer1Addr=(DES2[3]<<24)+(DES2[2]<<16)+(DES2[1]<<8)+(DES2[0])
-        if self.chain:
-            self.nextChain=(DES3[3]<<24)+(DES3[2]<<16)+(DES3[1]<<8)+(DES3[0])
-        else:
-            self.buffer2Addr=(DES3[3]<<24)+(DES3[2]<<16)+(DES3[1]<<8)+(DES3[0])
-        self.dev.print(f"decoded {self.about()}",output=["gem5","file"])
-    def about(self):
-        out=f"{self}:start:{self.firstDesc},end:{self.lastDesc},c:{self.chain},EoR:{self.EndOfRing},"
-        out+=f"b1@{self.buffer1Addr:x}:0x{self.buffer1Size:x},"
-        if not self.chain:
-            out+=f"b2@{self.buffer2Addr:x}:0X{self.buffer2Size:x},"
-        else:
-            out+=f"nx@{self.nextChain:x},b2s:0x{self.buffer2Size:x},"
-        return out
-    def pushAll(self,data):
-        next=self
-        remainingData=data
-        while(next!=None and len(remainingData)>0):
-            next_next=next.next()
-            string=f"{next}:push {next.total_size()}/{len(data)} ,nx={next_next}"
-            self.dev.print(string,output=["gem5","file"])
-            byte_len=next.pushToBuffers(remainingData)
-            remainingData=remainingData[byte_len:]
-            next.clearOwn()
-            next=next_next
-            
-    def total_size(self):
-        if self.chain:
-            return self.buffer1Size
-        else:
-            return self.buffer1Size + self.buffer2Size
-                
-    def pushToBuffers(self,data:list):
-        #return accessed sized
-        if len(data)==0:
-            return 0
-        data_1=data[0:self.buffer1Size]
-        string=f"IDMAC {len(data_1)} to buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
-        self.dev.print(string,output=["gem5","file"])
-        if len(data_1)>0:
-            tmpdata=self.toDataVec(data,len(data_1))
-            self.dev.dmaWrite(self.buffer1Addr,tmpdata)
-            self.setIDSTS(False)
-        if self.chain or len(data_1)>=len(data):
-            return len(data_1)
-        data_2=data[self.buffer1Size:self.buffer1Size+self.buffer2Size]
-        string=f"IDMAC {len(data_2)} to buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
-        self.dev.print(string,output=["gem5","file"])
-        if len(data_2)>0:
-            tmpdata=self.toDataVec(data,len(data_2))
-            self.dev.dmaWrite(self.buffer2Addr,tmpdata)
-            self.setIDSTS(False)
-        return len(data_2)+len(data_1)
-    def pullFromBuffers(self):
-        #return data
-        data=[]
-        data_1=self.newDataVec(self.buffer1Size)
-        
-        string=f"IDMAC {len(data_1)} from buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
-        self.dev.print(string,output=["gem5","file"])
-        if len(data_1)>0:
-            self.dev.dmaRead(self.buffer1Addr,data_1)
-            self.setIDSTS(True)
-            data+=self.toList(data_1)
-        if self.chain:
-            return data
-        data_2=self.newDataVec(self.buffer2Size)
-        string=f"IDMAC {len(data_2)} from buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
-        self.dev.print(string,output=["gem5","file"])
-        if len(data_2)>0:
-            self.dev.dmaRead(self.buffer2Addr,data_2)
-            self.setIDSTS(True)
-            data+=self.toList(data_2)
-        return data    
-    def readToBuffers(self,offset,max_byte_len=None):
-        #return next and data_len
-        byte_len=self.total_size()
-        if max_byte_len!=None:
-            byte_len=min(max_byte_len,byte_len)
-        data=self.dev.readBlock(offset,byte_len)
-        next=self.next()
-        self.dev.print(f"{self}: read nx={next}",output=["gem5","file"])
-        data_len=self.pushToBuffers(data)
-        
-        self.clearOwn()
-        if next!=None:
-            return next,data_len
-        else:
-            return None,data_len
-    def writeFromBuffers(self,offset,max_byte_len=None):
-        byte_len=self.total_size()
-        if max_byte_len!=None:
-            byte_len=min(max_byte_len,byte_len)
-        next=self.next()
-        self.dev.print(f"{self}: write nx={next}",output=["gem5","file"])
-        data=self.pullFromBuffers()
-        tmpdata=data[:byte_len]
-        self.dev.writeBlock(offset,tmpdata)
-        
-        self.clearOwn()
-        if next!=None:
-            return next,len(tmpdata)
-        else:
-            return None,len(tmpdata)
-        
-            #
-    def readAll(self,base_offset,max_block_cnt=None):
-        blk_len=self.dev.getSD_BlockLen()
-        next=self
-        max_len=None
-        if max_block_cnt!=None:
-            max_len=max_block_cnt*blk_len
-        offset=base_offset
-        while(next!=None and (max_len==None or max_len>0)):
-            next,byte_len=next.readToBuffers(offset,max_len)
-            if max_len!=None:
-                max_len-=byte_len
-            offset+=byte_len//blk_len
-    def writeAll(self,base_offset,max_block_cnt=None):
-        blk_len=self.dev.getSD_BlockLen()
-        next=self
-        max_len=None
-        if max_block_cnt!=None:
-            max_len=max_block_cnt*blk_len
-        offset=base_offset
-        while(next!=None and (max_len==None or max_len>0)):
-            next,byte_len=next.writeFromBuffers(offset,max_len)
-            if max_len!=None:
-                max_len-=byte_len
-            offset+=byte_len//blk_len
-    
-    #def readSingleBlock(self,offset):
-    #    blklen=self.dev.getSD_BlockLen()
-    #    data=self.dev.readBlock(offset,blklen)
-    #    tmpdata=self.toDataVec(data,len(data))
-    #    
-    #    string=f"IDMAC,read@{offset}->{self.buffer1Addr:x}:,{len(data)},bsize={self.buffer1Size}"
-    #    #self.dev.writeToFile(self.datahex(data)+"\n")
-    #    self.dev.print(string,output=["gem5","file"])
-    #    self.dev.dmaWrite(self.buffer1Addr,tmpdata)
-    #    self.setIDSTS(False)
-    #    self.clearOwn()
-    def setIDSTS(self,transmit=True):
-        #False for receive
-        if not self.disableInteruptOnComplete:
-            if transmit:
-                self.dev.regSetBit("SDMMC_IDSTS",0)
-            else:
-                self.dev.regSetBit("SDMMC_IDSTS",1)
-            
-    def next(self):
-            if self.EndOfRing:
-                return None
-            if self.chain:
-                if self.lastDesc:
-                    return None
-                if self.nextChain!=0:
-                    return IDMAC_desc(self.nextChain,self.dev)
-                else:
-                    return None
-            else:
-                if self.lastDesc:
-                    return None
-                DSL=(self.dev.regs["SDMMC_BMOD"]&0x7c)>>2
-                DSL=DSL*4
-                return IDMAC_desc(self.addr+DSL,self.dev)
-    def DES(self,i):
-        DES=_m5.DataVec(4)
-        self.dev.dmaRead(self.addr+i*4,DES)
-        return DES
-    def setOwn(self):
-        DES0=self.DES(0)
-        DES0[3]=0x80|DES0[3]
-        self.dev.dmaWrite(self.addr,DES0)
-    def clearOwn(self):
-        #The IDMAC clears this bit when it completes the data
-        #transfer.
-        DES0=self.DES(0)
-        DES0[3]=0x7f&DES0[3]
-        self.dev.dmaWrite(self.addr,DES0)
-    def datahex(self,d):
-        out=""
-        for a in d:
-            out+=f"{a:x}, "
-        return out
-    def __str__(self):
-        return f"IDMAC_desc@0x{self.addr:x}"
-    def newDataVec(self,veclen):
-        return _m5.DataVec(veclen)
-    def toDataVec(self,data,veclen):
-        veclen=min(len(data),veclen)
-        if type(data)!=_m5.DataVec:
-            tmpdata=self.newDataVec(veclen)
-            for i in range(veclen):
-                tmpdata[i]=data[i]
-            return tmpdata
-        else:
-            return data
-    def toList(self,data_vec):
-        return [data_vec[i] for i in range(len(data_vec))]
+from .rk_sd_idmac import IDMAC_desc
 class RK_sdMMC(RK_Amba):
     
     _REG_NAMES={
@@ -480,19 +260,64 @@ class RK_sdMMC(RK_Amba):
         self.regSetBit("SDMMC_RINTSTS",2)#CD
         self.regResetBit("SDMMC_CMD",31)
     def getSDStatus(self):#/sys/block/mmcblk0/device/ssr
-        ssr=0x000000000000000004009000080a3700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+        ssr=0x0000000000000028000090000b050900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+        #ssr=ssr&~(0x3<<510)|(0x0<<510)#modding bus width => 1bit
         ssr=ssr.to_bytes(512,"little")
         ssr_out=[]
         for i in range(0,512,4):
              ssr_out+=[ssr[i+3],ssr[i+2],ssr[i+1],ssr[i]]
         return ssr_out
-    def getSCR(self):
-        scr=0x0245804300000000
-        msb_scr=0x00450040#moding command support
+    def getSCR(self):#/sys/block/mmcblk0/device/scr
+        scr=0x0225800000000000
+        #scr=scr&~(0xf<<56)|(0x0<<56)#Modding SD version (spec 1.0)
+        #scr=scr&~(0x1<<47)|(0x0<<47)#removing spec3 bit
+        #scr=scr&~(0xf<<48)|(0x0<<48)#Modding Bus width 1 bit
+        #scr=scr&~(0x7<<54)|(0x0<<54)#Modding Security => no security
+        msb_scr=(scr>>32)&0xffffffff
+        
+        #msb_scr=0x00258000#Modding SD version (spec 1.0)
         lsb_scr=0x00000000
         msb=list(msb_scr.to_bytes(4,"big"))
         lsb=list(lsb_scr.to_bytes(4,"big"))
         return msb+msb
+    def getCSD(self):#/sys/block/mmcblk0/device/csd
+        csd=0x002600325f5a83aefefbcfff928040df
+        m=0xffffffff
+        return [(csd>>0)&m,(csd>>32)&m,(csd>>64)&m,(csd>>96)&m]
+    def getCID(self):
+        cid=0x035344535530324780073e139800c87d
+        m=0xffffffff
+        return [(cid>>0)&m,(cid>>32)&m,(cid>>64)&m,(cid>>96)&m]
+    def getOCR(self):
+        ocr=0xc0ff8000 
+        return ocr
+    def getSwitchFunctionStatus(self):
+        sfs=0x0
+        sfs|=(1&0xffff)<<496#Maxium current consumption (1mA)
+        sfs|=(0x0&0xffff)<<480#function group 6
+        sfs|=(0x0&0xffff)<<464#function group 5
+        sfs|=(0x0&0xffff)<<448#function group 4
+        sfs|=(0x0&0xffff)<<432#function group 3
+        sfs|=(0x0&0xffff)<<416#function group 2
+        sfs|=(0x0&0xffff)<<400#function group 1
+        sfs|=(0x0&0xf)<<396#function group 6 info
+        sfs|=(0x0&0xf)<<392#function group 5 info
+        sfs|=(0x0&0xf)<<388#function group 4 info
+        sfs|=(0x0&0xf)<<384#function group 3 info
+        sfs|=(0x0&0xf)<<380#function group 2 info
+        sfs|=(0x0&0xf)<<376#function group 1 info
+        sfs|=(0x0&0xff)<<368#data structure 
+        #following bit only exit if data structure is 0x1
+        sfs|=(0x0&0xffff)<<352#busy status for function group 6
+        sfs|=(0x0&0xffff)<<336#busy status for function group 5
+        sfs|=(0x0&0xffff)<<320#busy status for function group 4
+        sfs|=(0x0&0xffff)<<304#busy status for function group 3
+        sfs|=(0x0&0xffff)<<288#busy status for function group 2
+        sfs|=(0x0&0xffff)<<272#busy status for function group 1
+        sfs=sfs.to_bytes(512,"little")
+        return list(sfs)
+        
+        
     def getSD_BlockLen(self):
         return self.regs["SDCARD_BLOCKLEN"]
     def __init__(self, **kwargs):
@@ -594,6 +419,9 @@ class RK_sdMMC(RK_Amba):
         elif reg=="SDMMC_DBADDR":
             self.handleRegPacket(reg,p)
             #self.triggerGdb()
+        elif reg=="SDMMC_RESP2":
+            self.handleRegPacket(reg,p)
+            #self.triggerGdb()
         elif reg=="SDMMC_HCON":
             self.handleRegPacket(reg,p)
             #self.triggerGdb()
@@ -618,6 +446,7 @@ class RK_sdMMC(RK_Amba):
         return True
     def dmaEnabled(self):
         return (self.regs["SDMMC_CTRL"]&(1<<5))>0
+    
     #CMD
     def illegalCmdR1(self):
         self.regs["SDMMC_RESP0"]=0x5
@@ -646,6 +475,8 @@ class RK_sdMMC(RK_Amba):
         self.regs["SDMMC_RESP2"]=0x0
         self.regs["SDMMC_RESP3"]=0x0
         
+        cmd_name_code=f"{'A' if self._acmd else ''}CMD{cmd}"
+        
         if volt_switch:
             self.regSetBit("SDMMC_RINTSTS",10)#Volt_switch_int
         if update_clock_registers_only:
@@ -660,7 +491,7 @@ class RK_sdMMC(RK_Amba):
         #    return
         
         
-        print(str(self),":",f"0x{raw_cmd:x}:cmd({cmd}):",hex(arg))
+        print(str(self),":",f"0x{raw_cmd:x}:{cmd_name_code}:",hex(arg))
         
         if cmd==0:
             if send_initialization:
@@ -670,13 +501,15 @@ class RK_sdMMC(RK_Amba):
                 self.regs["SDMMC_RESP0"]=0x1
                 self.commandDone()
             #self.triggerGdb()
-        elif cmd==1:
-            self.illegalCmdR1()
-        elif cmd==2:
-            self.regs["SDMMC_RESP3"]=0x03534453   
-            self.regs["SDMMC_RESP2"]=0x4c3634478
-            self.regs["SDMMC_RESP1"]=0x0eb103ab
-            self.regs["SDMMC_RESP0"]=0xb0124bf1
+        elif cmd==1:#SEND_OP_COND => OCR
+            self.regs["SDMMC_RESP0"]= self.getOCR()
+            self.commandDone()
+        elif cmd==2:#ALL_SEND_CID
+            format_cid=self.getCID()
+            self.regs["SDMMC_RESP3"]=format_cid[3]  
+            self.regs["SDMMC_RESP2"]=format_cid[2]
+            self.regs["SDMMC_RESP1"]=format_cid[1]
+            self.regs["SDMMC_RESP0"]=format_cid[0]
             self.commandDone()
         elif cmd==3:
             self.idleR1()
@@ -693,17 +526,19 @@ class RK_sdMMC(RK_Amba):
             if self._acmd:
                 self.regs["SDMMC_RESP0"]=1
                 self.commandDone()
-            else:
-                fifo=[i+1 for i in range((0x40))]
-                fifo[49]=0x2 # (local_2e >> 1 & 1) != 0
-                fifo[44]=0x1# (local_31 & 0xf) == 1) 
-                fifo[50]=0x0 #(local_2f & 0xf) && ((local_2f & 0xf0) != 0xf0
-                fifo[51]=0x0 # (local_30 & 0xf) != 0xf) (local_30 & 0xf0) != 0xf0
-                fifo[32]=0x1# || (local_31 == 1 && ((local_3d >> 1 & 1) == 0)), (local_31 & 0xf0) != 0xf0)
+            else:#CMD6=Switch Function Status
+                #fifo=[i+1 for i in range((0x40))]
+                #fifo[49]=0x2 # (local_2e >> 1 & 1) != 0
+                #fifo[44]=0x1# (local_31 & 0xf) == 1) 
+                #fifo[50]=0x0 #(local_2f & 0xf) && ((local_2f & 0xf0) != 0xf0
+                #fifo[51]=0x0 # (local_30 & 0xf) != 0xf) (local_30 & 0xf0) != 0xf0
+                #fifo[32]=0x1# || (local_31 == 1 && ((local_3d >> 1 & 1) == 0)), (local_31 & 0xf0) != 0xf0)
+                sfs=self.getSwitchFunctionStatus()
+                #self.triggerGdb()
                 if self.dmaEnabled():
-                    self.IDMAC_pushdata(fifo)
+                    self.IDMAC_pushdata(sfs)
                 else:
-                    self.pushFifo(fifo)
+                    self.pushFifo(sfs)
                     self.fifoRXDR()
                 self.commandDone()
                 self.dataTransferOver()
@@ -715,10 +550,11 @@ class RK_sdMMC(RK_Amba):
             #self.regs["SDMMC_RESP0"]=0x000001AA
             self.commandDone()
         elif cmd==9:#SEND_CSD:/sys/block/device/mmcblk1/csd
-            self.regs["SDMMC_RESP3"]=0x400e0032
-            self.regs["SDMMC_RESP2"]=0x53590000
-            self.regs["SDMMC_RESP1"]=0xe8f37f80 
-            self.regs["SDMMC_RESP0"]=0x0a4040df
+            format_csd=self.getCSD()
+            self.regs["SDMMC_RESP3"]=format_csd[3]
+            self.regs["SDMMC_RESP2"]=format_csd[2]
+            self.regs["SDMMC_RESP1"]=format_csd[1]
+            self.regs["SDMMC_RESP0"]=format_csd[0]
             self.commandDone()
             #self.triggerGdb()
         elif cmd==12:#Interupt multiple block OP
@@ -756,6 +592,9 @@ class RK_sdMMC(RK_Amba):
             self.dataTransferOver()
             self.commandDone()
         elif cmd==18:#READ_MULTIPLE_BLOCK
+            if arg==0x4000:
+                #self.triggerGdb()
+                pass
             self.idleR1()
             if self.dmaEnabled():
                 self.IDMAC_readMultipleBlock(arg)
@@ -790,9 +629,10 @@ class RK_sdMMC(RK_Amba):
             self.regs["SDMMC_RESP0"]=0x7F#why does this work ?
             self.commandDone()
         elif cmd==41:#send OCR
-            self.regs["SDMMC_RESP0"]= 0xc0ff8000 
-            #self.regs["SDMMC_RESP0"]=int(input("input RESP0:"),16)
-            self.commandDone()
+            if self._acmd:
+                self.regs["SDMMC_RESP0"]= self.getOCR()
+                #self.regs["SDMMC_RESP0"]=int(input("input RESP0:"),16)
+                self.commandDone()
         elif cmd==51:
             blk_count=self.regs["SDMMC_BYTCNT"]
             blk_size=self.regs["SDMMC_BLKSIZ"]
@@ -820,8 +660,14 @@ class RK_sdMMC(RK_Amba):
         #self.triggerGdb()
         if ccs_expected:
             self.dataTransferOver()
-        resp=self.regs["SDMMC_RESP0"]
-        self.print(f"0x{raw_cmd:x}:cmd({cmd}):{arg:x}->{resp:x}")
+        resp=f'{self.regs["SDMMC_RESP0"]:x}'
+        if response_length:
+            resp0=self.regs["SDMMC_RESP0"]
+            resp1=self.regs["SDMMC_RESP1"]
+            resp2=self.regs["SDMMC_RESP2"]
+            resp3=self.regs["SDMMC_RESP3"]
+            resp=f'{resp0:x},{resp1:x},{resp2:x},{resp3:x}'
+        self.print(f"0x{raw_cmd:x}:{cmd_name_code}:{arg:x}->{resp}")
         
     #***********************************
     #DMA
@@ -832,8 +678,11 @@ class RK_sdMMC(RK_Amba):
     def IDMAC_readMultipleBlock(self,offset):
         addr=self.regs["SDMMC_DBADDR"]
         desc=IDMAC_desc(addr,self)
-        desc.readAll(offset)
-
+        blkcnt=None
+        if self.regs["SDMMC_BYTCNT"]!=0:
+            blkcnt=self.regs["SDMMC_BYTCNT"]//self.getSD_BlockLen()
+        desc.readAll(offset,blkcnt)
+        self.regs["SDMMC_BYTCNT"]=0
     def IDMAC_pushdata(self,data):
         addr=self.regs["SDMMC_DBADDR"]
         desc=IDMAC_desc(addr,self)
@@ -846,7 +695,11 @@ class RK_sdMMC(RK_Amba):
     def IDMAC_writeMultipleBlock(self,offset):
         addr=self.regs["SDMMC_DBADDR"]
         desc=IDMAC_desc(addr,self)
-        desc.writeAll(offset)
+        blkcnt=None
+        if self.regs["SDMMC_BYTCNT"]!=0:
+            blkcnt=self.regs["SDMMC_BYTCNT"]//self.getSD_BlockLen()
+        desc.writeAll(offset,blkcnt)
+        self.regs["SDMMC_BYTCNT"]=0
     def IDMAC_writeSingleBlock(self,offset):
         addr=self.regs["SDMMC_DBADDR"]
         desc=IDMAC_desc(addr,self)
@@ -871,11 +724,16 @@ class RK_sdMMC(RK_Amba):
         self.fifoRXDR()
         #self.updateFifo()
     def updateFifo(self):
+        blksiz=self.getSD_BlockLen()
         if self._readingMultipleBlock:
-            blklen=self.getSD_BlockLen()
+            bytcnt=self.regs["SDMMC_BYTCNT"]
             if self.fifo_len()<self.fifo_rx_wmark():
                 self.FIFO_readSingleBlock(self._readoffset)
+                self.regs["SDMMC_BYTCNT"]-=blksiz
                 self._readoffset+=1
+        if bytcnt>0 and self.regs["SDMMC_BYTCNT"]<=0:
+            #automatically stoping transmission
+            self._readingMultipleBlock=False
         self.updateFifoRegs()
     def FIFO_readMultipleBlock(self,offset):
         blklen=self.getSD_BlockLen()

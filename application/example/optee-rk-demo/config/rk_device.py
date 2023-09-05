@@ -66,7 +66,7 @@ class BaseRKDevice():
         else:
             return data
     def __init__(self,):
-        self._file=None
+        self._files={}
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
@@ -81,7 +81,7 @@ class BaseRKDevice():
                     if root!=None:
                         self.sendToGdb(f"Triggered from {self} with {msg}")
                         root.system.workload.triggerGDB(7,0,"",0)
-    def print(self,*args,sep=" ",end="\n",output=["gdb","gem5","file"]):
+    def print(self,*args,sep=" ",end="\n",output=["gdb","gem5","file"],file_ext=""):
         real_msg=sep.join([str(a) for a in args])+end
         for o in output:
             if o not in["gdb","gem5","file"]:
@@ -94,12 +94,13 @@ class BaseRKDevice():
             print(gem_msg,end="")
         if "file" in output:
             file_msg=f"{m5.curTick()}: {real_msg}"
-            self.writeToFile(file_msg)
-    def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
+            self.writeToFile(file_msg,file_ext)
+    def writeToFile(self, string,file_ext=""):
+        if file_ext not in self._files:
+            file_name=str(self)+file_ext
+            self._files[file_ext]=open(os.path.join(m5.options.outdir,file_name),"w")
+        self._files[file_ext].write(string)
+        self._files[file_ext].flush()
     def handlePacket(self,p):
         print("default function")
         return
