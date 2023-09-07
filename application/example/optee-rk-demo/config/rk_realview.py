@@ -87,6 +87,7 @@ class Rk_RealView(RealView):
                 mem_ports.append(mem.port)
 
     def _attach_device(self, device, bus, dma_ports=None):
+            
         if hasattr(device, "pio"):
             device.pio = bus.mem_side_ports
         if hasattr(device, "dma"):
@@ -99,6 +100,8 @@ class Rk_RealView(RealView):
                 device.ma = bus.cpu_side_ports
             else:
                 dma_ports.append(device.ma)
+        if hasattr(device, "connect"):
+                device.connect(bus)
 
     def _attach_io(self, devices, *args, **kwargs):
         for d in devices:

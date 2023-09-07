@@ -3301,13 +3301,6 @@
 		regulator-max-microvolt = <0x155cc0>;
 	};
 
-	firmware {
-
-		optee {
-			compatible = "linaro,optee-tz";
-			method = "smc";
-		};
-	};
 
 	reserved-memory {
 		#address-cells = <0x02>;

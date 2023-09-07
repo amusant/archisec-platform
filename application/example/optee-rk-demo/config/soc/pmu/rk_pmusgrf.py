@@ -175,11 +175,6 @@ class RK_PMUSGRF(RK_PioDma):
         if self._gdb_enabled:
             root=self._parent._parent._parent
             root.system.workload.triggerGDB(7,0,"",0)
-    def writeToFile(self, string):
-        if self._file==None:
-            self._file=open(os.path.join(m5.options.outdir,str(self)),"w")
-        self._file.write(string)
-        self._file.flush()
     def HandleRegPacket(self,p:RK_Packet,reg):
         if p.isRead():
                 p.set_int(self.regs[reg])

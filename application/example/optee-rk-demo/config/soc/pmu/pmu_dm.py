@@ -201,6 +201,7 @@ import _m5
 from m5.objects.PyPower import PyPowerState
 from m5.objects.PyAmbaPower import PyAmbaPowerState
 from m5.objects.PowerState import PowerState
+from rk_device import *
 UNDEFINED=_m5.enum_PwrState.enum_PwrState.UNDEFINED
 ON=_m5.enum_PwrState.enum_PwrState.ON
 OFF=_m5.enum_PwrState.enum_PwrState.OFF
@@ -226,6 +227,7 @@ class PMU_DM():
             self._pmu_dm._in_wfi=True
 
 
+        
         def clearStandByWfi(self):
             self._pmu_dm._in_wfi=False
             #print(self._pmu_dm, "Left WFI")
@@ -239,7 +241,7 @@ class PMU_DM():
             
 
             
-    def __init__(self,pmu,name,pwrdn_id,bus_id=None,default_on=False,sim_o=None):
+    def __init__(self,pmu:RK_Amba,name,pwrdn_id,bus_id=None,default_on=False,sim_o=None):
         self._pmu=pmu
         self.name=name
         self._pwrdn_id=pwrdn_id
@@ -260,11 +262,14 @@ class PMU_DM():
             self.pwrdn()
    
     def setWakeRequest(self):
-        print(self, "Wakeup by GIC"  
+        self.pmu().print(self, "Wakeup by GIC"  
             ,self.power_state().get(),
             f"active:{self.isActive()} sleepy:{self.sleepy()}",
-            f"wake:{self._wake_request} asleep:{self.asleep()}")
-        if self.asleep():
+            f"wake:{self._wake_request} asleep:{self.asleep()}",
+            f"wfi:{self.inWfi()}"
+            ,output=["file"])
+        #preventing from falling asleep
+        if self.sleepy()or self.asleep():
             self.power_set(ON)
             self.wake()
             self._wake_request=True
@@ -274,13 +279,15 @@ class PMU_DM():
             #wake ignored
             return False
     def clearWakeRequest(self):
-        print(self,"Wakeup cleared by GIC")
+        self.pmu().print(self,"Wakeup cleared by GIC",output=["file"])
         #self.pmu().triggerGdb()
         self._wake_request=False
     def __str__(self):
         return self.name
     def sleepy(self):
         return not self._wake_request
+    def inWfi(self):
+            return self._in_wfi
     def power_state(self):
         if self._sim_o!=None:
             if type(self._sim_o.power_state)!=PMU_DM.DM_PowerState:
@@ -317,14 +324,14 @@ class PMU_DM():
             return False
         return (self.pmu().regs["PMU_PWRDN_CON"]&self.pwrdn_mask())>0
     def pwrdn(self):
-        print("power down ",self.name)
+        self.pmu().print("power down ",self.name,output=["gem5","file"])
         mask=self.pwrdn_mask()
         if mask!=None:
             self.pmu().regs["PMU_PWRDN_CON"]|=mask
         self.sleep()
         self.update_power_state()
     def pwrup(self):
-        print("power up ",self.name)
+        self.pmu().print("power up ",self.name,output=["gem5","file"])
         #self.pmu().triggerGdb()
         mask=self.pwrdn_mask()
         if mask!=None:
@@ -398,11 +405,11 @@ class PMU_DM():
             if pstate._ccObject!=None:
                 pwrState=pstate.get()
                 if self.isPwrdn():
-                    print(self, "is FORCE_OFF ")
+                    self.pmu().print(self, "is FORCE_OFF ")
                     pstate.set(FORCE_OFF)
                 elif not self.isActive():#We are not forced off but happened to be off
                     if pwrState in [FORCE_ON , ON]:
-                        print(self, "awake alone:",pwrState)
+                        self.pmu().print(self, "awake alone:",pwrState,"wfi:",self.inWfi())
                         self.wake()
                     else:#go back to sleep
                         pstate.set(FORCE_OFF)
@@ -410,7 +417,7 @@ class PMU_DM():
                     if pwrState==FORCE_ON:
                         pstate.set(ON)
                     elif pwrState !=ON:
-                        print(self,"fell asleep :",pwrState)
+                        self.pmu().print(self,"fell asleep :",pwrState,"wfi:",self.inWfi())
                         self.sleep()
                         pstate.set(FORCE_OFF)
                 elif pwrState==FORCE_OFF:
@@ -418,7 +425,7 @@ class PMU_DM():
                     pstate.set(ON)
                 else:
                     pass
-                   
+                self.pmu().power_state_verify()  
             else:
                 #simulation is not launched
                 if self.isPwrdn():
@@ -446,13 +453,16 @@ class PMU_CPU_DM(PMU_DM):
         #we can fall asleep
         #If the good register is set
         #And if we don't have a pending wake request
-        return ((self.pmu().regs[self.CPU_PM_REGS]&0x1)>0) and not self._wake_request
+        return (
+            ((self.pmu().regs[self.CPU_PM_REGS]&0x1)>0) and 
+            not self._wake_request
+            and self.inWfi())
     
     def force_wake(self):
         self.wake()
         pwrstate=self.power_state()
         if pwrstate!=None:
             #reset
-            print(self,"forced awake")
+            self.pmu().print(self,"forced awake")
             pwrstate.cpuReset()
             pwrstate.set(ON)

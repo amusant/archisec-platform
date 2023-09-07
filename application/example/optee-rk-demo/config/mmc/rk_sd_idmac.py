@@ -5,7 +5,7 @@ import m5
 import os
 from m5.util.fdthelper import *
 from rk_device import *
-
+#from .rk_sdmmc import RK_sdMMC
 class IDMAC_desc:
     def __init__(self,addr,dev:RK_Amba) -> None:
         self.addr=addr
@@ -63,18 +63,18 @@ class IDMAC_desc:
         if len(data)==0:
             return 0
         data_1=data[0:self.buffer1Size]
-        string=f"IDMAC {len(data_1)} to buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
-        self.dev.print(string,output=["gem5","file"])
         if len(data_1)>0:
+            string=f"IDMAC {len(data_1)} to buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
+            self.dev.print(string,output=["gem5","file"])
             tmpdata=self.toDataVec(data_1,len(data_1))
             self.dev.dmaWrite(self.buffer1Addr,tmpdata)
             self.setIDSTS(False)
         if self.chain or len(data_1)>=len(data):
             return len(data_1)
         data_2=data[self.buffer1Size:self.buffer1Size+self.buffer2Size]
-        string=f"IDMAC {len(data_2)} to buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
-        self.dev.print(string,output=["gem5","file"])
         if len(data_2)>0:
+            string=f"IDMAC {len(data_2)} to buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
+            self.dev.print(string,output=["gem5","file"])
             tmpdata=self.toDataVec(data_2,len(data_2))
             self.dev.dmaWrite(self.buffer2Addr,tmpdata)
             self.setIDSTS(False)
@@ -105,7 +105,7 @@ class IDMAC_desc:
         byte_len=self.total_size()
         if max_byte_len!=None:
             byte_len=min(max_byte_len,byte_len)
-        data=self.dev.readBlock(offset,byte_len)
+        data=self.dev.SD_readBlock(offset,byte_len)
         next=self.next()
         self.dev.print(f"{self}: read@{offset}->d[{len(data)}] nx={next}",output=["gem5","file"])
         data_len=self.pushToBuffers(data)
@@ -124,7 +124,7 @@ class IDMAC_desc:
         self.dev.print(f"{self}: writed@{offset}->d[{len(data)}  nx={next}",output=["gem5","file"])
         
         tmpdata=data[:byte_len]
-        self.dev.writeBlock(offset,tmpdata)
+        self.dev.SD_writeBlock(offset,tmpdata)
         
         self.clearOwn()
         if next!=None:
@@ -144,7 +144,7 @@ class IDMAC_desc:
             next,byte_len=next.readToBuffers(offset,max_len)
             if max_len!=None:
                 max_len-=byte_len
-            offset+=byte_len//blk_len
+            offset+=byte_len//self.dev.getSD_BlockUnit()
     def writeAll(self,base_offset,max_block_cnt=None):
         blk_len=self.dev.getSD_BlockLen()
         next=self
@@ -156,7 +156,7 @@ class IDMAC_desc:
             next,byte_len=next.writeFromBuffers(offset,max_len)
             if max_len!=None:
                 max_len-=byte_len
-            offset+=byte_len//blk_len
+            offset+=byte_len//self.dev.getSD_BlockUnit()
     
     def setIDSTS(self,transmit=True):
         #False for receive

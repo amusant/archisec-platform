@@ -25,7 +25,7 @@ BR2_TARGET_ROOTFS_EXT2_SIZE = 112M
 rootfs-size-kib := $(shell echo $(BR2_TARGET_ROOTFS_EXT2_SIZE) | sed 's/M/*1024/')
 p5-end-kib := $(shell echo $$((12288 + $(rootfs-size-kib))))
 img-size-kib := $(shell echo $$(($(p5-end-kib) + 1024)))
-img-size-kib := $(shell echo $$(($(2GB_CARD_EXACT_SIZE_KB))))
+#img-size-kib := $(shell echo $$(($(2GB_CARD_EXACT_SIZE_KB))))
  
 default:$(BOOT_IMG)
 export LD_LIBRARY_PATH:=
@@ -50,10 +50,9 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR)
 		mkpart primary fat32 4032 4096 \
 		mkpart primary fat32 4096 8192 \
 		mkpart uboot 8192 12288 \
-		mkpart root ext2 12288 $(p5-end-kib) \
-		mkpart user fat32 $(p5-end-kib) 100%\
-		print quit || true
-	$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
+		mkpart root fat32 12288 $(p5-end-kib) \
+		print  quit || true
+#$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
 	dd if=$(UBOOT_PATH)/idbloader.img of=$@ bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$@ bs=1kiB seek=8192 conv=notrunc
 	$(E2MKDIR) $(ROOT_IMG):/boot
@@ -61,7 +60,9 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR)
 	$(E2CP) $(DTB) $(ROOT_IMG):/boot/rk3399-rock-pi-4b.dtb
 	$(E2CP) $(BOOT_SCR) $(ROOT_IMG):/boot
 	dd if=$(ROOT_IMG) of=$@ bs=1kiB seek=12288 conv=notrunc
-
+	$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
+	$(PARTED) -s $@ unit kiB print|| true
+	$(SGDISK) -v $@
 original_mmc:system/mmc/ mk/mmc.mk system/fixed.dtb
 	echo $(LD_LIBRARY_PATH)
 	rm -f $(BOOT_IMG)

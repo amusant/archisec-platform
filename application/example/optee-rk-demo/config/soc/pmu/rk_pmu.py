@@ -348,6 +348,15 @@ class RK_PMU(RK_Amba):
                 p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
+        self.print(f"{reg}:0x{self.regs[reg]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=["file"])
         return True
             
+            
+    def power_state_verify(self):
+        one_active=False
+        for i in range(0,6):#CPUS:
+             if self._domains[i].isActive():
+                  one_active=True
+        if not one_active:
+            self.print("All CPU are inactive",output=["file"])
+            #self.triggerGdb()

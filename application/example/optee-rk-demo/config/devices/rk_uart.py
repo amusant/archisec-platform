@@ -72,6 +72,13 @@ class RK_UART(RK_Amba):
         "UART_UCV": 0x0330372a,
         "UART_CTR": 0x44570110,
     }
+    def check_interupt(self,acc_reg,write):
+        if self.regs["UART_IEN"]&0x2>0:
+            if acc_reg=="UART_RBR_THR" and write:
+                self.regs["UART_IIR"]=0x4
+                self.raiseInt()
+        else:
+            self.clearInt()
     def terminal_print(self,c):
         if not hasattr(self,"_terminal_file"):
             path=os.path.join(m5.options.outdir,str(self)+".terminal")
@@ -126,6 +133,14 @@ class RK_UART(RK_Amba):
              if p.isRead():
                 p.set_int(0x60)
              return True
+        elif reg=="UART_LCR":#ReadOnly
+            #self.triggerGdb()
+            if p.isRead():
+                p.set_int(self.regs[reg])
+            else:
+                self.regs[reg]=p.to_int()
+                #if self.regs[reg]&0x1>0:
+                #    self.triggerGdb("UART FIFO ENABLED !!")
         elif reg=="UART_MSR":#ReadOnly
             #self.triggerGdb()
             if p.isRead():
@@ -143,5 +158,6 @@ class RK_UART(RK_Amba):
                 p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
+        self.check_interupt(reg,p.isWrite())
         self.print_dbg_reg(p,reg,output=["gem5","file"])
             

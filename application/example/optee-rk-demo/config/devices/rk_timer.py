@@ -126,25 +126,24 @@ class RK_Timer(RK_PioInt):
         
             
     class TimerEvent(m5.event.Event):
-        def __init__(self, timer):
+        def __init__(self, timer:RK_Amba):
             super().__init__()
             self.timer=timer
             self.eventq = m5.event.getEventQueue(timer.eventq_index)
         def __call__(self):
-            print(str(self.timer), "event called")
+            self.timer.print("event called",output=["file"])
             self.timer.update_timer_regs()
         def schedule(self,expected_end):
             if not self.scheduled():
                 self.expected_end=expected_end
-                print(str(self.timer), "event schedule for",expected_end,f"(curr{m5.curTick()})")
-                self.timer.writeToFile(f"{m5.curTick()}: scheduled for {expected_end}\n")
+                self.timer.print("event schedule for",expected_end,f"(curr{m5.curTick()})",output=["file"])
                 self.eventq.schedule(self, expected_end)
             else:
-                self.timer.writeToFile(f"{m5.curTick()}:already scheduled {self.expected_end}")
+                self.timer.print(f"already scheduled {self.expected_end}",output=["file"])
         def deschedule(self):
             if self.scheduled():
                 self.eventq.deschedule(self)
-                print(str(self.timer),"timer deschedule")
+                self.timer.print("timer deschedule",output=["file"])
         
     def update_event(self):
         if self.is_timer_enabled():

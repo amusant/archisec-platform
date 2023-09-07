@@ -69,8 +69,11 @@ class BaseRKDevice():
         self._files={}
         self._gdb_enabled=True
     def sendToGdb(self,msg): 
-        root=self._parent._parent._parent
-        root.system.workload.sendToGdb(msg)
+        if self._parent!=None:
+                if self._parent._parent!=None:    
+                    root=self._parent._parent._parent
+                    if root!=None:
+                        root.system.workload.sendToGdb(msg)
     def printToGem5(self,msg):
         print(f"{str(self)}:{msg}",end='')
     def triggerGdb(self,msg=""): 
@@ -96,6 +99,8 @@ class BaseRKDevice():
             file_msg=f"{m5.curTick()}: {real_msg}"
             self.writeToFile(file_msg,file_ext)
     def writeToFile(self, string,file_ext=""):
+        if not "system" in self.path_list():
+            return
         if file_ext not in self._files:
             file_name=str(self)+file_ext
             self._files[file_ext]=open(os.path.join(m5.options.outdir,file_name),"w")
@@ -115,6 +120,15 @@ class BaseRKDevice():
             p.set_int(self.regs[reg])
         else:
             self.regs[reg]=p.to_int()
+    def regSet(self,reg,mask):
+        self.regs[reg]=self.regs[reg]|mask
+    def regReset(self,reg,mask):
+        self.regs[reg]=self.regs[reg]&~mask
+    def regSetBit(self,reg,bit):
+         self.regSet(reg,(1<<bit))
+    def regResetBit(self,reg,bit):
+        self.regReset(reg,(1<<bit))
+    
     def print_dbg_reg(self,p,reg,output=["file","gem5","gdb"]):
         self.print(f"{reg}:{self.regs[reg]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",)
     def refresh_module(instance):
