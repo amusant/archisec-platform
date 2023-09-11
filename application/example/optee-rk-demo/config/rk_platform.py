@@ -65,7 +65,7 @@ import pdb
         
 
         
-class Rk_RealView(RealView):
+class RkPlatform(RealView):
     _mem_regions = [AddrRange(0, size="256MiB")]
     _num_pci_dev = 0
 
@@ -116,11 +116,7 @@ class Rk_RealView(RealView):
             if hasattr(d, "clk_domain"):
                 d.clk_domain = clkdomain
 
-    def attachPciDevices(self):
-        pass
 
-    def enableMSIX(self):
-        pass
 
     def onChipIOClkDomain(self, clkdomain):
         self._attach_clk(self._on_chip_devices(), clkdomain)

@@ -7,6 +7,8 @@ LINUX_MODULES	= n
 IMAGE?=Image
 LINUX_KERNEL = $(LINUX_PATH)/arch/arm64/boot/$(IMAGE)
 
+INIT_D_M5= system/S99auto_m5_rcS.sh
+
 MKIMAGE= LD_LIBRARY_PATH=$(RK_DIR)/toolchains/local/lib64 $(UBOOT_PATH)/tools/mkimage
 PARTED=$(RK_DIR)/out-br/host/sbin/parted
 SGDISK=$(RK_DIR)/out-br/host/sbin/sgdisk
@@ -39,7 +41,7 @@ $(ROOT_IMG):$(RK_DIR)/out-br/images/rootfs.ext2
 %.scr:%.utxt
 	$(MKIMAGE) -T script -n 'RK3399 test' -d $< $@
 
-$(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR)
+$(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR) $(INIT_D_M5)
 	echo $(LD_LIBRARY_PATH)
 	rm -f $@
 	truncate -s $(img-size-kib)KiB $@
@@ -59,6 +61,7 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR)
 	$(E2CP) $(LINUX_KERNEL) $(ROOT_IMG):/boot
 	$(E2CP) $(DTB) $(ROOT_IMG):/boot/rk3399-rock-pi-4b.dtb
 	$(E2CP) $(BOOT_SCR) $(ROOT_IMG):/boot
+	$(E2CP) $(INIT_D_M5) $(ROOT_IMG):/etc/init.d/
 	dd if=$(ROOT_IMG) of=$@ bs=1kiB seek=12288 conv=notrunc
 	$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
 	$(PARTED) -s $@ unit kiB print|| true

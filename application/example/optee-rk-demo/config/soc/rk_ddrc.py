@@ -28,7 +28,7 @@ class RK_DDRC(RK_Pio):
                         p.set_int(self._unknown_reg[p.daddr])
                 else:
                     self._unknown_reg[p.daddr] =p.to_int()
-            print(f"{str(self)}:UNKNOWN_REG[0x{p.daddr:x}]:{p.RorW()}:0x{p.to_int():x}")
+            self.print_dbg_unknown(p)
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="":

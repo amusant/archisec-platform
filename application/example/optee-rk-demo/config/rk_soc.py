@@ -14,13 +14,14 @@ from common.cores.arm import HPI,CortexA53,ex5_LITTLE,ex5_big
 from m5.util.fdthelper import *
 from rk_misc import *
 
+from rk_pi4 import *
 # Pre-defined CPU configurations. Each tuple must be ordered as : (cpu_class,
 # l1_icache_class, l1_dcache_class, walk_cache_class, l2_Cache_class). Any of
 # the cache class may be 'None' if the particular cache is not present.
 HPI_WalkCacheI=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 HPI_WalkCacheD=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 
-class RKCpuClass:
+class RKSocClass:
     A72_cpu_voltage="1.15V"
     A72_cpu_clock="1.5GHz"
     A53_cpu_voltage="0.975V"
@@ -35,11 +36,12 @@ class RKCpuClass:
     A53_dcache_type=A53_RK3399_L1D
     A72_l2cache_type=A72_RK3399_L2
     A53_l2cache_type=A53_RK3399_L2
+    platform_class=RkPi4
     @classmethod
     def memory_mode(cls):
         return cls.A72_slowCPU_type.memory_mode()
 
-class FastCPUClass(RKCpuClass):
+class FastSocConf(RKSocClass):
 
     fastCPU_type=AtomicSimpleCPU
     A72_slowCPU_type=AtomicSimpleCPU
@@ -51,14 +53,15 @@ class FastCPUClass(RKCpuClass):
     A72_l2cache_type=None
     A53_l2cache_type=None
     #l3cache_type=None
+    platform_class=RkPi4
 
-class SlowCPUClass(RKCpuClass):
+class SlowSocConf(RKSocClass):
 
     fastCPU_type=AtomicSimpleCPU
 
     #l3cache_type=RK3399_L3
 
-class DebugCPUClass(RKCpuClass):
+class DebugSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
     A72_slowCPU_type=AtomicSimpleCPU
     A53_slowCPU_type=AtomicSimpleCPU
@@ -70,12 +73,12 @@ class DebugCPUClass(RKCpuClass):
     A53_l2cache_type=None
     A53_cpu_count=1
     A72_cpu_count=0
+    platform_class=RkPi4
 
     #l3cache_type=RK3399_L3
 
-
-cpu_types = {
-    "debug" :DebugCPUClass,
-    "fast" : FastCPUClass,
-    "slow" : SlowCPUClass
+soc_conf = {
+    "debug" : DebugSocConf,
+    "fast" : FastSocConf,
+    "slow" : SlowSocConf,
 }

@@ -6,7 +6,7 @@ from m5.proxy import *
 from m5.util.fdthelper import *
 from m5.objects.PyPio import *
 from m5.objects.PyAmba import *#PyAmbaPioDevice,PyAmbaDevice,PyAmbaIntDevice
-from rk_realview import fakePioDevice
+from rk_platform import fakePioDevice
 class RK_DeviceEx(PyAmbaDevice):
     #PowerManagementUnit
     _REG_NAMES={

@@ -67,7 +67,7 @@ class IDMAC_desc:
             string=f"IDMAC {len(data_1)} to buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
             self.dev.print(string,output=["gem5","file"])
             tmpdata=self.toDataVec(data_1,len(data_1))
-            self.dev.dmaWrite(self.buffer1Addr,tmpdata)
+            self.dev.dmaWrite(self.buffer1Addr,tmpdata,False)
             self.setIDSTS(False)
         if self.chain or len(data_1)>=len(data):
             return len(data_1)
@@ -76,7 +76,7 @@ class IDMAC_desc:
             string=f"IDMAC {len(data_2)} to buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
             self.dev.print(string,output=["gem5","file"])
             tmpdata=self.toDataVec(data_2,len(data_2))
-            self.dev.dmaWrite(self.buffer2Addr,tmpdata)
+            self.dev.dmaWrite(self.buffer2Addr,tmpdata,False)
             self.setIDSTS(False)
         return len(data_2)+len(data_1)
     def pullFromBuffers(self):
@@ -87,7 +87,7 @@ class IDMAC_desc:
         string=f"IDMAC {len(data_1)} from buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
         self.dev.print(string,output=["gem5","file"])
         if len(data_1)>0:
-            self.dev.dmaRead(self.buffer1Addr,data_1)
+            self.dev.dmaRead(self.buffer1Addr,data_1,False)
             self.setIDSTS(True)
             data+=self.toList(data_1)
         if self.chain:
@@ -96,7 +96,7 @@ class IDMAC_desc:
         string=f"IDMAC {len(data_2)} from buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
         self.dev.print(string,output=["gem5","file"])
         if len(data_2)>0:
-            self.dev.dmaRead(self.buffer2Addr,data_2)
+            self.dev.dmaRead(self.buffer2Addr,data_2,False)
             self.setIDSTS(True)
             data+=self.toList(data_2)
         return data    
@@ -184,18 +184,18 @@ class IDMAC_desc:
                 return IDMAC_desc(self.addr+DSL,self.dev)
     def DES(self,i):
         DES=_m5.DataVec(4)
-        self.dev.dmaRead(self.addr+i*4,DES)
+        self.dev.dmaRead(self.addr+i*4,DES,False)
         return DES
     def setOwn(self):
         DES0=self.DES(0)
         DES0[3]=0x80|DES0[3]
-        self.dev.dmaWrite(self.addr,DES0)
+        self.dev.dmaWrite(self.addr,DES0,False)
     def clearOwn(self):
         #The IDMAC clears this bit when it completes the data
         #transfer.
         DES0=self.DES(0)
         DES0[3]=0x7f&DES0[3]
-        self.dev.dmaWrite(self.addr,DES0)
+        self.dev.dmaWrite(self.addr,DES0,False)
     def datahex(self,d):
         out=""
         for a in d:

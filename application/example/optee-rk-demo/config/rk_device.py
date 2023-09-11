@@ -1,8 +1,7 @@
 
-from rk_realview import *
+from rk_platform import *
 import code
 import time
-import optee_main
 import m5
 import os
 import _m5
@@ -28,16 +27,19 @@ def data_to_int(p):
 
 class BaseRKDevice():
     class Packet:
-        def __init__(self,addr,data,write):
+        def __init__(self,addr,data,write,secure):
             self.daddr=addr
             self.data=data
             self.write=write
+            self.secure=secure
         def isRead(self):
             return not self.write
         def size(self):
             return len(self.data)
         def isWrite(self):
             return self.write
+        def isSecure(self):
+            return self.secure
         def RorW(self):
             return 'W'if self.write else 'R'
         def to_int(self):
@@ -109,11 +111,11 @@ class BaseRKDevice():
     def handlePacket(self,p):
         print("default function")
         return
-    def read(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,False)
+    def read(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
-    def write(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,True)
+    def write(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,True,secure)
         return self.handlePacket(p)
     def handleRegPacket(self,reg,p:Packet):
         if p.isRead():
@@ -130,7 +132,9 @@ class BaseRKDevice():
         self.regReset(reg,(1<<bit))
     
     def print_dbg_reg(self,p,reg,output=["file","gem5","gdb"]):
-        self.print(f"{reg}:{self.regs[reg]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",)
+        self.print(f"{reg}:{self.regs[reg]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=output)
+    def print_dbg_unknown(self,p,output=["file","gem5","gdb"]):
+        self.print(f"UNKNOWN_REG[{p.daddr:x}]-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=output)
     def refresh_module(instance):
         cls=instance.__class__
         modname=cls.__module__
@@ -151,9 +155,9 @@ class RK_Packet(BaseRKDevice.Packet):
 class BaseRKDeviceDma(BaseRKDevice):
     def __init__(self,**kwargs):
         super(BaseRKDeviceDma,self).__init__(**kwargs)
-    def dmaWrite(self,daddr,vec):
+    def dmaWrite(self,daddr,vec,secure):
         pass
-    def dmaRead(self,daddr,vec):
+    def dmaRead(self,daddr,vec,secure):
         pass
 class BaseRKDeviceInt(BaseRKDevice):
     def __init__(self,**kwargs):
@@ -168,57 +172,60 @@ class BaseRKDeviceInt(BaseRKDevice):
 class BaseRKDeviceAmba(BaseRKDevice):
     def __init__(self,**kwargs):
         super(BaseRKDeviceAmba,self).__init__(**kwargs)
-    def dmaWrite(self,daddr,vec):
+    def dmaWrite(self,daddr,vec,secure):
         pass
-    def dmaRead(self,daddr,vec):
+    def dmaRead(self,daddr,vec,secure):
         pass
     def clearInt():
+        print("ILLEGAL FUN")
         pass
     def raiseInt():
+        print("ILLEGAL FUN")
         pass
     def isIntActive(self)->bool:
-        return False
+        print("ILLEGAL FUN")
+        pass
 
 
 class RK_Pio(PyAmbaPioDevice,BaseRKDevice):
-    def read(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,False)
+    def read(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
-    def write(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,True)
+    def write(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,True,secure)
         return self.handlePacket(p)
     def __init__(self,**kwargs):
          super(RK_Pio,self).__init__(**kwargs)
          BaseRKDevice.__init__(self)
          
 class RK_PioInt(PyAmbaIntDevice,BaseRKDeviceInt):
-    def read(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,False)
+    def read(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
-    def write(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,True)
+    def write(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,True,secure)
         return self.handlePacket(p)
     def __init__(self,**kwargs):
          super(RK_PioInt,self).__init__(**kwargs)
          BaseRKDeviceInt.__init__(self)
          
 class RK_Amba(PyAmbaDevice,BaseRKDeviceAmba):
-    def read(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,False)
+    def read(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
-    def write(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,True)
+    def write(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,True,secure)
         return self.handlePacket(p)
     def __init__(self,**kwargs):
          super(RK_Amba,self).__init__(**kwargs)
          BaseRKDeviceAmba.__init__(self)
          
 class RK_PioDma(PyAmbaDmaDevice,BaseRKDeviceDma):
-    def read(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,False)
+    def read(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
-    def write(self,daddr,data):
-        p=BaseRKDevice.Packet(daddr,data,True)
+    def write(self,daddr,data,secure):
+        p=BaseRKDevice.Packet(daddr,data,True,secure)
         return self.handlePacket(p)
     def __init__(self,**kwargs):
         super(RK_PioDma,self).__init__(**kwargs)

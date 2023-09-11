@@ -17,7 +17,7 @@ class RK_Mailbox(RK_Pio):
     def handlePacket(self,p:RK_Packet):
         self.triggerGdb()
         if not p.daddr in self._REG_NAMES.keys():
-            print(self,"error unknow register:",hex(p.daddr))
+            self.print_dbg_unknown(p)
             return False
         reg=self._REG_NAMES[p.daddr]
         if reg=="":

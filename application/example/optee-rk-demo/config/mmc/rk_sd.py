@@ -81,7 +81,8 @@ class RK_SD(RK_Amba):
     def getSD_BlockLen(self):
         return self.regs["SDCARD_BLOCKLEN"]
     def getSD_Size(self):
-        return self._img
+        with open(self._img, 'rb+') as f:
+            return f.seek(0,2)
     def getSD_StatusRegister(self):#/sys/block/mmcblk0/device/ssr
         ssr=0x0000000000000028000090000b050900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
         #ssr=ssr&~(0x3<<510)|(0x0<<510)#modding bus width => 1bit
@@ -106,14 +107,25 @@ class RK_SD(RK_Amba):
     def getSD_CSD(self):#/sys/block/mmcblk0/device/csd
         csd=0x002600325f5a83aefefbcfff928040df
         READ_BL_LEN=(csd>>80)&(0xf) #83:80 (4bit)
+        #Three autorized value 
+        # 9 , 10,11
         BL_LEN=2**READ_BL_LEN
         C_SIZE_MULT=(csd>>47)&0x7 #(bit)
         C_SIZE=(csd>>62)&0xfff#device sise => 73:62 (12 bit)
         #memory=(C_SIZE+1)*(2**(C_SIZE_MULT+2))*BL_LEN
+        memory=self.getSD_Size()
         #modding everything for a size in MB
-        READ_BL_LEN=9 #512 bit => 1kiB
-        C_SIZE_MULT=7#2**(2+8)
-        C_SIZE=125*2*2-1
+        READ_BL_LEN=9 #512 bit => 0.5Kib
+        C_SIZE_MULT=0#2**(2+8)
+        C_SIZE=0x8000
+        while(C_SIZE>0xfff):
+            if READ_BL_LEN==11:    
+                C_SIZE_MULT+=1
+                READ_BL_LEN=9
+            else:
+                READ_BL_LEN+=1
+            C_SIZE=((memory//(2**READ_BL_LEN))//((2**(C_SIZE_MULT+2))))-1
+        self.print("CSD size:",hex(C_SIZE),hex(READ_BL_LEN),hex(C_SIZE_MULT),hex((C_SIZE+1)*(2**(C_SIZE_MULT+2))*(2**READ_BL_LEN)))
         csd=(csd&~(0xf<<80))|((READ_BL_LEN)<<80)
         csd=(csd&~(0x7<<47))|((C_SIZE_MULT)<<47)
         csd=(csd&~(0xfff<<62))|((C_SIZE)<<62)

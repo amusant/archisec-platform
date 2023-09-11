@@ -51,19 +51,6 @@ class A72_RK3399_L2(ex5_big.L2):
     size = '1MB'
     assoc = 16
 
-class OPTEE_firmware(SubSystem):
-    def __init__(self, *args, **kwargs):
-        super(OPTEE_firmware, self).__init__(*args,**kwargs)
-        pass
-
-    def generateDeviceTree(self, state):
-        node = FdtNode("firmware")
-        node_subnode = FdtNode("optee")
-        node_subnode.appendCompatible("linaro,optee-tz")
-        node_subnode.append(FdtPropertyStrings("method",["smc"]))
-        node.append(node_subnode)
-
-        yield node
 
 class MemBus(SystemXBar):
     badaddr_responder = BadAddr(warn_access="warn")

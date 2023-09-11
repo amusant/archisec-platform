@@ -22,6 +22,8 @@ class M5_Device(RK_Pio):
         root=self._parent._parent._parent
         if p.daddr==0:
             self.triggerGdb()
+            if p.isRead():
+                p.set_int(0xdeadbeef)
         else:
             self.triggerGdb()
         print(f"{str(self)}:{p.daddr:x}:{p.RorW()}:0x{p.to_int():x}")

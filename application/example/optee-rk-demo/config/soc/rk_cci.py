@@ -40,6 +40,6 @@ class RK_CCI(RK_Pio):
                 p.set_int(0x04)
         else:
             pass
-        self.printToGem5(f"UNKNOWN_REG[0x{p.daddr:x}]:{p.RorW()}:0x{p.to_int():x}\n")
+        self.print(f"UNKNOWN_REG[0x{p.daddr:x}]:{p.RorW()}{p.size()}:0x{p.to_int():x}\n")
         
     

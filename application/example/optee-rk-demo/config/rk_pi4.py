@@ -147,7 +147,7 @@ Memory map:
                
         
 """
-from rk_realview import *
+from rk_platform import *
 from rk_device import *
 from mmc.rk_emmc import RK_eMMC
 from mmc.rk_sdmmc import RK_sdMMC
@@ -155,7 +155,7 @@ from devices import *
 from soc import *
 from devices.i2c.rk8xx import *
 from devices.i2c.fan53555 import *
-class Rk_pi4_RealView(Rk_RealView):
+class RkPi4(RkPlatform):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
                     AddrRange(0x200000000, size='510GiB')
@@ -211,7 +211,7 @@ class Rk_pi4_RealView(Rk_RealView):
     video_decoder=RK_FakePio(pio_addr=0xFF660000,pio_size=0x10000)
     iep=RK_FakePio(pio_addr=0xFF670000,pio_size=0x10000)
     rga=RK_FakePio(pio_addr=0xFF680000,pio_size=0x10000)
-    efuse=RK_FakePio(pio_addr=0xFF690000,pio_size=0x10000)
+    efuse0=RK_efuse(pio_addr=0xFF690000,pio_size=0x10000)
     dcf=RK_FakePio(pio_addr=0xFF6A0000,pio_size=0x10000)
     mailbox0=RK_Mailbox(pio_addr=0xFF6B0000,pio_size=0x10000,amba_id=0x0)
     dmac0=RK_FakePio(pio_addr=0xFF6D0000,pio_size=0x10000)
@@ -273,7 +273,7 @@ class Rk_pi4_RealView(Rk_RealView):
     service_noc3=RK_FakePio(pio_addr=0xFFA8C000,pio_size=0x4000)
     service_noc4=RK_FakePio(pio_addr=0xFFA90000,pio_size=0x70000)
     cci500=RK_CCI(pio_addr=0xFFB00000,pio_size=0x100000,amba_id=0x0)
-    efuse1=RK_FakePio(pio_addr=0xFFFA0000,pio_size=0x10000)
+    efuse1=RK_efuse(pio_addr=0xFFFA0000,pio_size=0x10000,secure=True)
     sdmac0=RK_FakePio(pio_addr=0xFFFB0000,pio_size=0x10000)
     sdmac1=RK_FakePio(pio_addr=0xFFFC0000,pio_size=0x10000)
     bootrom=SimpleMemory(range=AddrRange(start=0xFFFD0000,end=0xFFFF0000),conf_table_reported=False)
@@ -363,7 +363,7 @@ self.video_encoder,
 self.video_decoder,
 self.iep,
 self.rga,
-self.efuse,
+self.efuse0,
 self.dcf,
 self.mailbox0,
 self.dmac0,
@@ -429,7 +429,7 @@ self.reserved[1]
 
 
     def __init__(self,system, **kwargs):
-        super(Rk_pi4_RealView,self).__init__()
+        super().__init__()
         self.pmu.setup(system)
         #self.uart2._function=uartPacket
         #self.timer0_5_6ch._function=timerPacket
@@ -487,59 +487,3 @@ self.reserved[1]
         #  loader, but this is the only place we can configure the
         #  system.
         cur_sys.m5ops_base = 0x10010000
-
-    def attachScmi(self, bus):
-        # Generate and attach the mailbox
-        self._attach_device(self.mailbox, bus)
-
-        # Generate and attach the SCMI platform
-        _scmi_comm = ScmiCommunication(
-            agent_channel=ScmiAgentChannel(
-                shmem=self.non_trusted_sram,
-                shmem_range=AddrRange(0x2E000000, size=0x200),
-                doorbell=self.mailbox.highp_ap2scp,
-            ),
-            platform_channel=ScmiPlatformChannel(
-                shmem=self.non_trusted_sram,
-                shmem_range=AddrRange(0x2E000000, size=0x200),
-                doorbell=self.mailbox.highp_scp2ap,
-            ),
-        )
-
-        self.scmi = ScmiPlatform(comms=[_scmi_comm])
-        self._attach_device(self.scmi, bus)
-
-    def generateDeviceTree(self, state):
-        # Generate using standard RealView function
-        dt = list(super().generateDeviceTree(state))
-        if len(dt) > 1:
-            raise Exception("System returned too many DT nodes")
-        node = dt[0]
-
-        node.appendCompatible(["arm,vexpress"])
-        node.append(FdtPropertyStrings("model", ["V2P-CA15"]))
-        node.append(FdtPropertyWords("arm,hbi", [0x0]))
-        node.append(FdtPropertyWords("arm,vexpress,site", [0xF]))
-
-        system = self.system.unproxy(self)
-        if system._have_psci:
-            # PSCI functions exposed to the kernel
-            if not system.release.has(ArmExtension("SECURITY")):
-                raise AssertionError("PSCI requires EL3 (have_security)")
-
-            psci_node = FdtNode("psci")
-            psci_node.appendCompatible(
-                ["arm,psci-1.0", "arm,psci-0.2", "arm,psci"]
-            )
-            method = "smc"
-            psci_node.append(FdtPropertyStrings("method", method))
-            psci_node.append(FdtPropertyWords("cpu_suspend", 0xC4000001))
-            psci_node.append(FdtPropertyWords("cpu_off", 0x84000002))
-            psci_node.append(FdtPropertyWords("cpu_on", 0xC4000003))
-            psci_node.append(FdtPropertyWords("sys_poweroff", 0x84000008))
-            psci_node.append(FdtPropertyWords("sys_reset", 0x84000009))
-            node.append(psci_node)
-
-        yield node
-
-
