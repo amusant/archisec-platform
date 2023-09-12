@@ -29,7 +29,7 @@ p5-end-kib := $(shell echo $$((12288 + $(rootfs-size-kib))))
 img-size-kib := $(shell echo $$(($(p5-end-kib) + 1024)))
 #img-size-kib := $(shell echo $$(($(2GB_CARD_EXACT_SIZE_KB))))
  
-default:$(BOOT_IMG)
+default:$(BOOT_IMG) $(BOOT_IMG).gz
 export LD_LIBRARY_PATH:=
 system/mmc/:
 	mkdir -p $@
@@ -40,7 +40,8 @@ $(ROOT_IMG):$(RK_DIR)/out-br/images/rootfs.ext2
 	cp $< $@
 %.scr:%.utxt
 	$(MKIMAGE) -T script -n 'RK3399 test' -d $< $@
-
+%.gz:%
+	gzip -kf $<
 $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR) $(INIT_D_M5)
 	echo $(LD_LIBRARY_PATH)
 	rm -f $@
@@ -53,8 +54,8 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR) $(INI
 		mkpart primary fat32 4096 8192 \
 		mkpart uboot 8192 12288 \
 		mkpart root fat32 12288 $(p5-end-kib) \
+		mkpart user ext2 $(p5-end-kib) 100% \
 		print  quit || true
-#$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
 	dd if=$(UBOOT_PATH)/idbloader.img of=$@ bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$@ bs=1kiB seek=8192 conv=notrunc
 	$(E2MKDIR) $(ROOT_IMG):/boot
@@ -66,6 +67,7 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR) $(INI
 	$(SGDISK) -u 5:17d61bff-8fdc-4089-b675-9be21b9f6ac7 $@
 	$(PARTED) -s $@ unit kiB print|| true
 	$(SGDISK) -v $@
+
 original_mmc:system/mmc/ mk/mmc.mk system/fixed.dtb
 	echo $(LD_LIBRARY_PATH)
 	rm -f $(BOOT_IMG)
