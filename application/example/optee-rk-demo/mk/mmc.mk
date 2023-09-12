@@ -54,7 +54,7 @@ $(BOOT_IMG):system/mmc/ mk/mmc.mk system/fixed.dtb $(ROOT_IMG) $(BOOT_SCR) $(INI
 		mkpart primary fat32 4096 8192 \
 		mkpart uboot 8192 12288 \
 		mkpart root fat32 12288 $(p5-end-kib) \
-		mkpart user ext2 $(p5-end-kib) 100% \
+		mkpart user ext2 $(p5-end-kib) 95% \
 		print  quit || true
 	dd if=$(UBOOT_PATH)/idbloader.img of=$@ bs=1kiB seek=32 conv=notrunc
 	dd if=$(UBOOT_PATH)/u-boot.itb of=$@ bs=1kiB seek=8192 conv=notrunc
