@@ -20,6 +20,9 @@ BOOT_SCR = system/boot.scr
 DTB=system/fixed.dtb
 
 2GB_CARD_EXACT_SIZE_KB=1931264
+1GB_CARD_EXACT_SIZE_KB=983040
+512MB_SIZE_KB=512000
+256MB_SIZE_KB=256000
 
 #DTB=$(LINUX_PATH)/arch/arm64/boot/dts/rockchip/rk3399-rock-pi-4b.dtb
 ################################################################
@@ -27,7 +30,7 @@ BR2_TARGET_ROOTFS_EXT2_SIZE = 112M
 rootfs-size-kib := $(shell echo $(BR2_TARGET_ROOTFS_EXT2_SIZE) | sed 's/M/*1024/')
 p5-end-kib := $(shell echo $$((12288 + $(rootfs-size-kib))))
 img-size-kib := $(shell echo $$(($(p5-end-kib) + 1024)))
-img-size-kib := $(shell echo $$(($(2GB_CARD_EXACT_SIZE_KB))))
+img-size-kib := $(shell echo $$(($(1GB_CARD_EXACT_SIZE_KB))))
  
 default:$(BOOT_IMG) $(BOOT_IMG).gz
 export LD_LIBRARY_PATH:=
