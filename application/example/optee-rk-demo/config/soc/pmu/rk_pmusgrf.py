@@ -118,7 +118,7 @@ class RK_PMUSGRF(RK_PioDma):
        "SGRF_SOC_CON22" : 0x0,
        
        "SGRF_SOC_CON0" : 0x0,
-       "SGRF_SOC_CON1" : 0x0,
+       "SGRF_SOC_CON1" : 0x0000ffff,
        "SGRF_SOC_CON2" : 0x0,
        "SGRF_PMU_CON0" : 0x0,
        "SGRF_PMU_CON1" : 0x0,
@@ -155,8 +155,11 @@ class RK_PMUSGRF(RK_PioDma):
         self.amba_id =amba_id
         self.regs=self._REG_DEFAULT.copy()
         super(RK_PMUSGRF,self).__init__(**kwargs)
-        self._file=None
         self._gdb_enabled=True
+        
+    def startup(self):
+        self.set_reset_addr()
+        
     def get_cpu_entry(self):
         pmu_sgrf_con1=self.regs["SGRF_SOC_CON1"]
         return (0xffff&pmu_sgrf_con1)<<16
@@ -166,6 +169,7 @@ class RK_PMUSGRF(RK_PioDma):
         d=self.toDataVec(self.get_cpu_entry().to_bytes(4,"little"),4)
         self.dmaWrite(0xff8c0008,d)
     def set_reset_addr(self):
+        self.print("RESET_ADDR:",hex(self.get_cpu_entry()),output=["gem5","file"])
         self._parent._parent.reset_addr=self.get_cpu_entry()
         self._parent._parent._ccParams.reset_addr=self.get_cpu_entry()
     def sendToGdb(self,msg): 

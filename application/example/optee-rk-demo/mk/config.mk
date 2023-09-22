@@ -43,37 +43,6 @@ export CONFIG:=$(CONFIG_FILE)
 $(info m5out $(M5OUT_DIR))
 -include mk/gem5.mk
 export DEBUG_FLAGS:=$(DEBUG_FLAGS)
-#*******************************************************
-#PREREQUISITES (FULL SYSTEM)
-#*******************************************************
-
-DEPS=system/semihosting/rockpi4.img\
-	system/binaries/bootrom.bin
-
-system/binaries/%: rk3399_src/%
-	$(MKDIR) -p system/binaries/
-	rm -f $@
-	ln -s ../../$< $@
-system/binaries/%: $(RK_DIR)/out/%
-	$(MKDIR) -p system/binaries/
-	rm -f $@
-	ln -s $< $@
-system/binaries/%: $(RK_DIR)/u-boot/%
-	$(MKDIR) -p system/binaries/
-	rm -f $@
-	ln -s  $< $@
-system/binaries/%: $(RK_DIR)/u-boot/spl/%
-	$(MKDIR) -p system/binaries/
-	rm -f $@
-	ln -s  $< $@
-system/binaries/%: $(RK_DIR)/u-boot/tpl/%
-	$(MKDIR) -p system/binaries/
-	rm -f $@
-	ln -s  $< $@
-system/semihosting/%: $(RK_DIR)/out/%
-	$(MKDIR) -p system/semihosting/
-	rm -f $@
-	ln -s  $< $@
 
 
 #***********************************************
@@ -88,9 +57,9 @@ $(BOOTPOINT): |$(DEPS)
 gem5: $(BOOTPOINT) 
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint"
 gem5_boot: $(DEPS)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS)"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
 gem5_bootgdb: $(DEPS)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb "
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb --build-bootpoint"
 gem5_w8gdb: $(BOOTPOINT)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint --wait_for_gdb"
 gem5_boot_w8gdb: 

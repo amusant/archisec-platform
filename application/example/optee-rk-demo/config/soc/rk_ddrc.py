@@ -15,7 +15,7 @@ class RK_DDRC(RK_Pio):
         super(RK_DDRC,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self._unknown_reg={}
-
+        self.saved={}
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             if p.daddr==0x32c:

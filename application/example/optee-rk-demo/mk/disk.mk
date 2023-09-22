@@ -3,7 +3,7 @@
 #not included in the basic makefile
 export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 
-TARGET_DISK_SIZE=128M
+
 #***************************************************************************************************
 DISK_DEPS= $(HOST_TA) \
 	$(TARGET_HOST) $(TARGET_ATTACK) \
@@ -48,5 +48,6 @@ test_sign:$(TARGET_DISKS_DIR)/private.pem
 $(TARGET_DISK): $(DISK_DEPS) 
 	rm -f $(TARGET_DISK)
 	mke2fs -b 1024  -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) $(TARGET_DISK_SIZE)
+	make -f mk/mmc.mk
 fix_disk:
 	fsck.ext2 $(TARGET_DISK) -y

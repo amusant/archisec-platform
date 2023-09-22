@@ -7,7 +7,7 @@ m5env={
     "victim_th":"0",
     "attack_th":"1",
     "attack_args":"",
-    "victim_args":"-demo message-test",
+    "victim_args":"-key-size 1024 message-test",
     "victim_fs_name":"/mnt/main"
 }
 

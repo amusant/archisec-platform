@@ -68,13 +68,17 @@ REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_exa
 sources: $(REPOS)
 toolchains:
 	make -C build -f rockpi4.mk toolchains
+#make toolchains_openssl
+#make toolchains_python
 toolchains_python:
 	make -f build/python.mk
 toolchains_openssl:
 	make -f build/openssl.mk
 
 
-all:|$(REPOS) toolchains
+all:|$(REPOS) toolchains 
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	make install-m5
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:toolchains
 	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
@@ -122,6 +126,8 @@ config_buildroot:
 clean_buildroot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot-clean
 
+install-m5:
+	make -f build/m5.mk m5  
 #******************************
 #linux
 #*****************************

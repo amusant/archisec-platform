@@ -87,7 +87,18 @@ class BaseRKDevice():
                         self.sendToGdb(f"Triggered from {self} with {msg}")
                         root.system.workload.triggerGDB(7,0,"",0)
     def print(self,*args,sep=" ",end="\n",output=["gdb","gem5","file"],file_ext=""):
-        real_msg=sep.join([str(a) for a in args])+end
+        
+        str_arg=[]
+        for a in args:
+            if type(a)==str:
+                str_arg.append(a)
+            elif hasattr(a,"__str__"):
+                str_arg.append(str(a))
+            elif hasattr(a,"__repr__"):
+                str_arg.append(a.__repr__())
+            else:
+                pass
+        real_msg=sep.join(str_arg)+end
         for o in output:
             if o not in["gdb","gem5","file"]:
                 print("unknow output:",o)
@@ -133,7 +144,7 @@ class BaseRKDevice():
     
     def print_dbg_reg(self,p,reg,output=["file","gem5","gdb"]):
         self.print(f"{reg}:{self.regs[reg]:x}-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=output)
-    def print_dbg_unknown(self,p,output=["file","gem5","gdb"]):
+    def print_dbg_unknown(self,p,output=["file"]):
         self.print(f"UNKNOWN_REG[{p.daddr:x}]-{p.RorW()}{p.size()}:0x{p.to_int():x}",output=output)
     def refresh_module(instance):
         cls=instance.__class__
@@ -234,6 +245,7 @@ class RK_FakePio(RK_Pio):
     def __init__(self, **kwargs):
         self.amba_id=0
         self.regs={}
+        self.saved={}
         super().__init__(**kwargs)
         self._fake_regs=False
         self._trigger_gdb=False

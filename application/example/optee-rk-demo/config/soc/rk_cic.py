@@ -15,7 +15,7 @@ class RK_CIC(RK_Pio):
         self.amba_id=0
         super(RK_CIC,self).__init__(**kwargs)
         #self.regs=self._REG_DEFAULT.copy()
-
+        self.saved={}
     def handlePacket(self,p:RK_Packet):
         return self.HandleUnknownReg(p)
     def HandleReg(self,reg,p:RK_Packet):

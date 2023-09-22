@@ -14,6 +14,7 @@ class RK_Mailbox(RK_Pio):
     def __init__(self, **kwargs):
         super(RK_Mailbox,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
+        self.saved={}
     def handlePacket(self,p:RK_Packet):
         self.triggerGdb()
         if not p.daddr in self._REG_NAMES.keys():

@@ -53,7 +53,6 @@ gdb-tee:
 	$(GDB) $(GDB_FLAGS) $(RK_DIR)/optee_os/out/arm/core/tee.elf 
 gdb-source: 
 	$(GDB) $(GDB_FLAGS) -ex 'source $(SOURCE)'
-gdb-victim:
-	$(GDB) $(GDB_FLAGS) -ex 'source debug_victim.py'
-gdb-attack:
-	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
+gdb-ta:
+	$(GDB) $(GDB_FLAGS) -ex 'source debug_ta.py'
+	

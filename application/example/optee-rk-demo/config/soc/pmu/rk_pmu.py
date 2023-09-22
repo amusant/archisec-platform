@@ -15,6 +15,7 @@ OFF=_m5.enum_PwrState.enum_PwrState.OFF
 FORCE_OFF=_m5.enum_PwrState.enum_PwrState.FORCE_OFF
 FORCE_ON=_m5.enum_PwrState.enum_PwrState.FORCE_ON
 from .pmu_dm import *
+from .cpu_dm import *
 class RK_PMU(RK_Amba):
     #PowerManagementUnit
     _REG_NAMES={
@@ -140,6 +141,10 @@ class RK_PMU(RK_Amba):
         "PMU_SYS_REG1": 0x00000000,
         "PMU_SYS_REG2": 0x00000000,
         "PMU_SYS_REG3": 0x00000000,
+        #SPECIAL VAR
+        "PMU_WAKE_REQ":0x0,
+        "PMU_IN_WFI":0x0,
+        "PMU_ASLEEP":0x0,
     }
     _DM_ID={
         0:"cpu_a0",
@@ -160,12 +165,12 @@ class RK_PMU(RK_Amba):
         self._cluster_a53=system.cpu_cluster[0]
         self._cluster_a72=system.cpu_cluster[1]
         self._domains=[
-            PMU_CPU_DM(self,"cpu_l0",0,None,True,0,"PMU_CPU0APM_CON"),
-            PMU_CPU_DM(self,"cpu_l1",1,None,False,1,"PMU_CPU1APM_CON"),
-            PMU_CPU_DM(self,"cpu_l2",2,None,False,2,"PMU_CPU2APM_CON"),
-            PMU_CPU_DM(self,"cpu_l3",3,None,False,3,"PMU_CPU3APM_CON"),
-            PMU_CPU_DM(self,"cpu_b0",4,None,False,4,"PMU_CPU0BPM_CON"),
-            PMU_CPU_DM(self,"cpu_b1",5,None,False,5,"PMU_CPU1BPM_CON"),
+            PMU_CPU_DM(self,"cpu_l0",0,None,None,0,"PMU_CPU0APM_CON"),
+            PMU_CPU_DM(self,"cpu_l1",1,None,None,1,"PMU_CPU1APM_CON"),
+            PMU_CPU_DM(self,"cpu_l2",2,None,None,2,"PMU_CPU2APM_CON"),
+            PMU_CPU_DM(self,"cpu_l3",3,None,None,3,"PMU_CPU3APM_CON"),
+            PMU_CPU_DM(self,"cpu_b0",4,None,None,4,"PMU_CPU0BPM_CON"),
+            PMU_CPU_DM(self,"cpu_b1",5,None,None,5,"PMU_CPU1BPM_CON"),
             PMU_DM(self,"scu_l",6,None,True,None),
             PMU_DM(self,"scu_b",7,None,True,None),
             PMU_DM(self,"tcpd0",8,None,True,None),

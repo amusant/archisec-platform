@@ -14,7 +14,7 @@ class RK_CCI(RK_Pio):
     def __init__(self, **kwargs):
         super(RK_CCI,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
-
+        self.saved={}
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             return self.HandleUnknownReg(p)
@@ -28,7 +28,7 @@ class RK_CCI(RK_Pio):
                 p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
-        self.printToGem5(f"{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}\n")
+        self.print(f"{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         return True
     def HandleUnknownReg(self,p:RK_Packet):
         #self.triggerGdb()
@@ -40,6 +40,6 @@ class RK_CCI(RK_Pio):
                 p.set_int(0x04)
         else:
             pass
-        self.print(f"UNKNOWN_REG[0x{p.daddr:x}]:{p.RorW()}{p.size()}:0x{p.to_int():x}\n")
+        self.print(f"UNKNOWN_REG[0x{p.daddr:x}]:{p.RorW()}{p.size()}:0x{p.to_int():x}",output=["file"])
         
     

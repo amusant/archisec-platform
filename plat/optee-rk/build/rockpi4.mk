@@ -159,7 +159,7 @@ linux-cleaner: linux-cleaner-common
 # OP-TEE
 ################################################################################
 OPTEE_OS_PLATFORM = rockchip-rk3399
-OPTEE_OS_COMMON_FLAGS += CFG_ENABLE_EMBEDDED_TESTS=y CFG_CRYPTO_WITH_CE=n
+OPTEE_OS_COMMON_FLAGS += CFG_ENABLE_EMBEDDED_TESTS=y CFG_CRYPTO_WITH_CE=n #CFG_EARLY_CONSOLE_BASE=0xff370000
 
 .PHONY: optee-os
 optee-os: optee-os-common

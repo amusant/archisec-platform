@@ -143,3 +143,30 @@ class TAExemple(TABreakpoint):
          super(TAExemple,self).__init__(spec,taelf,False)
     def stop(self):
         print("example")
+        return ta_bootstrap.BP_STOP
+class TAExemple(TABreakpoint):
+    def __init__(self,spec,taelf:TAElfInfo):
+         super(TAExemple,self).__init__(spec,taelf,False)
+    def stop(self):
+        print("example")
+        return ta_bootstrap.BP_STOP
+
+class register_ta_cmd(gdb.Command):
+    """register a new ta"""
+    def __init__ (self):
+        super (register_ta_cmd, self).__init__ (
+            "optee_ta",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        TAElfInfo(arg).add_symbole_file()
+register_ta_cmd()
+
+class breakpoint_ta_cmd(gdb.Command):
+    """Ta Breakpoint """
+    def __init__ (self):
+        super (register_ta_cmd, self).__init__ (
+            "ta_b",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        #Ta breakpoint is binary invariant and use elf BP
+        pass

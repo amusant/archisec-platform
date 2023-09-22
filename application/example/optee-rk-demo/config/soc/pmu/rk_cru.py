@@ -413,6 +413,11 @@ class RK_CRU(RK_Pio):
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
                 self.write_with_mask(reg,p)
+        elif reg=="CRU_GLB_SRST_FST_VALUE":
+            if p.isWrite():
+                if p.to_int()==0xfdb9:
+                    self.triggerGdb()
+                    
         else:
             if p.isRead():
                 p.set_int(self.regs[reg])

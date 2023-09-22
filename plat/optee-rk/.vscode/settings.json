@@ -3,6 +3,13 @@
         "gzip.h": "c",
         "context_mgmt.h": "c",
         "delay_timer.h": "c",
-        "err.h": "c"
+        "err.h": "c",
+        "core.h": "c",
+        "delay.h": "c",
+        "clk.h": "c",
+        "*.tcc": "c",
+        "cmath": "c",
+        "complex": "c",
+        "*.def": "c"
     }
 }

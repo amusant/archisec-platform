@@ -1,0 +1,119 @@
+from .pmu_dm import *
+class PMU_CPU_DM(PMU_DM):
+    def __init__(self,pmu,name,id,bus_id=None,default_on=False,cpu_n=0,CPU_PM_REGS="PMU_CPU0APM_CON"):
+        self._cpu_n=cpu_n
+        self.CPU_PM_REGS=CPU_PM_REGS
+        #init power_state
+        super().__init__(pmu,name,id,bus_id,default_on,None)
+    def simObject(self):
+        return self._pmu.active_cpus(self._cpu_n)
+    
+    def wake(self):
+        pstate=self.power_state(True)
+        if pstate:
+                pstate.cpuReset()
+                pstate.cpuResume()
+        
+    def sleepy(self):
+        #we can fall asleep
+        #If the good register is set
+        return (((self.pmu().regs[self.CPU_PM_REGS]&0x1)>0))
+    def sleep(self):
+        super(PMU_CPU_DM,self).sleep()
+        pstate=self.power_state(True)
+        pwrstate=pstate.get()
+        self.print(self,"fell asleep :",pwrstate,"wfi:",self.inWfi())
+        if pstate:
+                pstate.cpuSuspend()
+                pstate.set(FORCE_OFF)
+    def trySleep(self):
+        #Trying to fall asleep
+        if self.pendingWakeRequest():
+            #we can't fall asleep like that
+            self.force_wake()
+            return
+        #we can sleep
+        #Don't sleep multiple time if the CPU spame entering in WFI
+        if not self.asleep():
+            self.sleep()
+    def wake(self):
+        super(PMU_CPU_DM,self).wake()
+        pstate=self.power_state(True)
+        pwrstate=pstate.get()
+        self.print(self,"woke up :",pwrstate,"wfi:",self.inWfi())
+        if pstate:
+                pstate.cpuReset()
+                pstate.cpuResume()
+    def force_wake(self):
+        self.wake()
+        pwrstate=self.power_state(True)
+        if pwrstate!=None:
+                #reset
+                self.print(self,"is forced awake")
+                self.leave_wfi()
+                pwrstate.set(ON)
+                
+    def enter_wfi(self):
+        #self.print(self, "Enter WFI",
+        #    f"sleepy:{self.sleepy()}",
+        #    f"wake:{self.pendingWakeRequest()} asleep:{self.asleep()}",
+        #    output=["file"])
+        self.set_in_wfi()
+        if self.sleepy():
+            self.trySleep()
+        
+    
+    def leave_wfi(self):
+        #self.print(self, "Leave WFI",output=["file"])
+        self.clear_in_wfi()
+        
+        
+
+    def setWakeRequest(self):
+        self.print(self, "Wakeup by GIC"  
+            ,self.power_state().get(),
+            f"sleepy:{self.sleepy()}",
+            f"wake:{self.pendingWakeRequest()} asleep:{self.asleep()}",
+            f"wfi:{self.inWfi()}"
+            ,output=["file"])
+        if self.isPwrdn():
+            #We ignore Wake request if we are powered down
+            return False
+        self.set_wake_request()
+        if (self.sleepy()and self.inWfi()) or self.asleep() :
+            self.wake()
+            self.clear_in_wfi()
+            self.power_set(ON)
+            #self.pmu().triggerGdb()
+            self.print("Reseting with GIC",self,output=["file"])
+            return True#return True to reset
+        else:
+            #wake ignored
+            return False
+    def pendingWakeRequest(self):
+        return self.wake_request()
+    def clearWakeRequest(self):
+        self.print(self,"Wakeup cleared by GIC",output=["file"])
+        #self.pmu().triggerGdb()
+        self.clear_wake_request()
+        
+    def update_power_state(self):
+        pstate=self.power_state(True)
+        if pstate!=None:
+            pwrState=pstate.get()
+            if self.isPwrdn():
+                self.pmu().print(self, "is FORCE_OFF ",output=["file"])
+                pstate.set(FORCE_OFF)
+            elif self.asleep():
+                #Waking un on our own is not possible
+                pstate.set(FORCE_OFF)
+            elif pwrState==FORCE_OFF:
+                #We can be in FORCE_OFF only if PWRDNed (or asleep)
+                pstate.set(ON)
+            else:
+                pass
+            #self.pmu().power_state_verify()  
+            return
+        else:
+            #If simulation has not started we can use the default behavior
+            return super().update_power_state()

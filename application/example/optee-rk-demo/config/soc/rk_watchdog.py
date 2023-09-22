@@ -50,6 +50,7 @@ class RK_Watchdog(RK_PioInt):
         self.amba_id=0
         super(RK_Watchdog,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
+        self.saved={}
     def startup(self):
         self._event=RK_Watchdog.WDTEvent(self)
     def conter_enabled(self):

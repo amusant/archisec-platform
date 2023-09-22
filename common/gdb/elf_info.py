@@ -19,12 +19,15 @@ class ElfInfo:
         self._file=elf
         self._offset=load_offset
         self._loaded=loaded
+        self._add_symbol=False
         self._thread=None#None=All (-1 no thread)
         if self._loaded:
             gdb_mem.add_symbol_file(self._file,self._offset)
         #list of function to call when ElfInfo state is changed
         self._notify_list={}
         self._new_id=0
+    def is_symbole_active(self):
+        return self._add_symbol
     def file(self)-> str:
         return self._file
     def offset(self):
@@ -36,6 +39,8 @@ class ElfInfo:
         if offset!=None:
             self._offset=offset
         print(f"Loading: {self.file()} @ {hex(self._offset)}")
+        if self.is_symbole_active():
+            self.add_symbole_file()
         self.notify()
     def unload(self):
         self._loaded=False
@@ -84,6 +89,12 @@ class ElfInfo:
             gdb.execute("symbol-file -o "+str(self.offset())+" "+self.file())
         else:
             gdb.execute("symbol-file "+self.file())
+    def add_symbole_file(self):
+        self._add_symbol=True
+        if self.offset()!=0:
+            gdb.execute("add-symbol-file -o "+str(self.offset())+" "+self.file())
+        else:
+            gdb.execute("add-symbol-file "+self.file())
     def _elfFile(self)-> elftools.elf.elffile.ELFFile:
         if not hasattr(self,"_elfFile_"):
             self._elfFile_file=open(self._file, 'rb')

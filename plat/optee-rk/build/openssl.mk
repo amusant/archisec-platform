@@ -19,7 +19,7 @@ $(INSTALL_DIR):
 
 
 $(SRC_DIR):
-	mkdir -P $(SRC_DIR)
+	mkdir -p $(SRC_DIR)
 
 $(OPENSSL_SRC):$(SRC_DIR)
 	git clone $(OPENSSl_URL) -b$(OPENSSl_VERSION) $@

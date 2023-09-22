@@ -286,10 +286,10 @@ class RkPi4(RkPlatform):
         RK_Reserved(pio_addr=0xFFF00000,pio_size=0x0A0000)
     ]
     sys_counter = SystemCounter(
-        freqs=[0xffffffff]
+        freqs=[0x16e3600,0xffffffff]
     )
     generic_timer = GenericTimer(
-        cntfrq=0xffffffff,
+        cntfrq=0x16e3600,
         int_el3_phys=ArmPPI(num=29, int_type="IRQ_TYPE_LEVEL_LOW"),
         int_el1_phys=ArmPPI(num=30, int_type="IRQ_TYPE_LEVEL_LOW"),
         int_el1_virt=ArmPPI(num=27, int_type="IRQ_TYPE_LEVEL_LOW"),

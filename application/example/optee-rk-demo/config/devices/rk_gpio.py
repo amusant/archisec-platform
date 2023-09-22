@@ -75,13 +75,13 @@ class RK_GPIO(RK_PioInt):
             if self.isIntActive():
                 self.writeToFile(f"{m5.curTick()}:Interrupt cleared\n")
                 self.clearInt()
-        string=(f"polarity={polarity:x},edge_vec={edge_vec:x},level_vec={level_vec:x},"+
-              f"raw_int={raw_int:x},rising_edge_vec={rising_edge_vec:x},"+
-              f"falling_edge_vec={falling_edge_vec:x},eoi={eoi:x},in_vec={in_vec:x},"+
-              f"in_vec_old={in_vec_old:x},intmask={intmask:x},"+
-              f"int_status={int_status:x}, vec={vec}\n")
-        self.writeToFile(string)
-        print(string)
+        #string=(f"polarity={polarity:x},edge_vec={edge_vec:x},level_vec={level_vec:x},"+
+        #      f"raw_int={raw_int:x},rising_edge_vec={rising_edge_vec:x},"+
+        #      f"falling_edge_vec={falling_edge_vec:x},eoi={eoi:x},in_vec={in_vec:x},"+
+        #      f"in_vec_old={in_vec_old:x},intmask={intmask:x},"+
+        #      f"int_status={int_status:x}, vec={vec}\n")
+        #self.writeToFile(string)
+        #print(string)
         self.regs["GPIO_EXT_PORTA_OLD"]=in_vec
     def output(self,pin):
         return (self.regs["GPIO_SWPORTA_DDR"]&(1<<pin))
@@ -130,8 +130,7 @@ class RK_GPIO(RK_PioInt):
             else:
                 self.regs[reg]=p.to_int()
         msg=f"{str(self)}:{reg}:0x{self.regs[reg]:x}-[{p.RorW()}{p.size()}:0x{p.to_int():x}]"
-        print(msg)
-        self.writeToFile(msg +"\n")
+        self.print(msg,output=["file"])
         self.check_interrupt()
         return True
        
