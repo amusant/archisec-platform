@@ -8,12 +8,6 @@ class PMU_CPU_DM(PMU_DM):
     def simObject(self):
         return self._pmu.active_cpus(self._cpu_n)
     
-    def wake(self):
-        pstate=self.power_state(True)
-        if pstate:
-                pstate.cpuReset()
-                pstate.cpuResume()
-        
     def sleepy(self):
         #we can fall asleep
         #If the good register is set
@@ -30,27 +24,31 @@ class PMU_CPU_DM(PMU_DM):
         #Trying to fall asleep
         if self.pendingWakeRequest():
             #we can't fall asleep like that
-            self.force_wake()
-            return
+            self.print(self,"trying to sleep with wake pending")
+            #self.force_wake()
+            #return
         #we can sleep
-        #Don't sleep multiple time if the CPU spame entering in WFI
+        #Don't sleep multiple time if the CPU spams entering in WFI
         if not self.asleep():
             self.sleep()
-    def wake(self):
+    def wake(self,no_reset=False):
         super(PMU_CPU_DM,self).wake()
         pstate=self.power_state(True)
         pwrstate=pstate.get()
         self.print(self,"woke up :",pwrstate,"wfi:",self.inWfi())
         if pstate:
+            if not no_reset:
+                self.print(self,"manually reset")
+                self.pmu().triggerGdb()
                 pstate.cpuReset()
-                pstate.cpuResume()
+            pstate.cpuResume()
+            self.leave_wfi()
     def force_wake(self):
         self.wake()
         pwrstate=self.power_state(True)
         if pwrstate!=None:
                 #reset
                 self.print(self,"is forced awake")
-                self.leave_wfi()
                 pwrstate.set(ON)
                 
     def enter_wfi(self):
@@ -81,8 +79,8 @@ class PMU_CPU_DM(PMU_DM):
             return False
         self.set_wake_request()
         if (self.sleepy()and self.inWfi()) or self.asleep() :
-            self.wake()
             self.clear_in_wfi()
+            self.wake(True)#No reset
             self.power_set(ON)
             #self.pmu().triggerGdb()
             self.print("Reseting with GIC",self,output=["file"])

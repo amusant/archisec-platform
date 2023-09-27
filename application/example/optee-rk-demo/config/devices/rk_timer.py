@@ -162,7 +162,7 @@ class RK_Timer(RK_PioInt):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self.saved={}
-        self._period=1000
+        self._period=100
         
     def startup(self):
         self._event=RK_Timer.TimerEvent(self)

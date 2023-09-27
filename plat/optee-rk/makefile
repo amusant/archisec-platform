@@ -70,11 +70,11 @@ toolchains:
 	make -C build -f rockpi4.mk toolchains
 #make toolchains_openssl
 #make toolchains_python
-toolchains_python:
+toolchains_python:|toolchains
 	make -f build/python.mk
-toolchains_openssl:
+toolchains_openssl:|toolchains
 	make -f build/openssl.mk
-
+local_dep:toolchains_python toolchains_openssl
 
 all:|$(REPOS) toolchains 
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1

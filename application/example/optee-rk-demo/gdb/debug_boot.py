@@ -36,10 +36,12 @@ gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
 #gdb.execute("b platform_cpu_warmboot")#0x31d889c
 gdb.execute("b m0_start")#0x31d889c
 gdb.execute("b plat_panic_handler")
+gdb.execute("b wfe_loop")
 gdb.execute("b sdhci_setup_host")
 #gdb.execute("aw *(int*)0xffff000001938324")
 gdb.execute("b do_one_initcall\ncommand\n\nc\nend")
 gdb.execute("b do_sys_openat2\ncommand\n\nc\nend")
+gdb.execute("b random.c:717\ncommand\np $w4\nc\nend")
 #gdb.execute("b ksys_write\ncommand\n\nc\nend")
 #gdb.execute("b do_writev\ncommand\n\nc\nend")
 #gdb.execute("b do_pwritev\ncommand\n\nc\nend")

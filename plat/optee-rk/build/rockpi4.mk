@@ -100,10 +100,12 @@ PATH=$(realpath $(ROOT)/toolchains/local/bin):$(PATH)
 
 u-boot-defconfig: $(UBOOT_PATH)/.config
 
-$(UBOOT_PATH)/.config: $(UBOOT_DEFCONFIG_FILES)
-	cd $(UBOOT_PATH) && \
-                scripts/kconfig/merge_config.sh $(UBOOT_DEFCONFIG_FILES)
+#$(UBOOT_PATH)/.config: $(UBOOT_DEFCONFIG_FILES)
+#	cd $(UBOOT_PATH) && \
+#                scripts/kconfig/merge_config.sh $(UBOOT_DEFCONFIG_FILES)
 
+$(UBOOT_PATH)/.config: 
+	cp $(ROOT)/u-boot-rkpi4.config $@
 .PHONY: u-boot-defconfig
 
 .PHONY: u-boot
