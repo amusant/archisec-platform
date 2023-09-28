@@ -124,7 +124,7 @@ THIS README IS OUTDATED
 # Building 
 
 You can use the default make commands to build this example(it build the disk image):
-    make 
+    make disk
 # Makefile : 
 
 # Folders:
@@ -186,9 +186,9 @@ If you change the architecture and or you face problem with the checkpoint. You 
 
 
 # Connecting to physical board
-# C232HM-DDHSL-0 and C232HM-EDSL-0
-# 2		Orange	ADBUS0	RX
-# 3		Yellow  ADBUS1	TX
+C232HM-DDHSL-0 and C232HM-EDSL-0:
+* 2		Orange	ADBUS0	RX
+* 3		Yellow  ADBUS1	TX
 
 # Debugging 
 You can also debug everything that is not dynamically loaded: Trusted firmware, OP-TEE, U-boot and Linux

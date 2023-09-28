@@ -6,7 +6,7 @@ DL_DIR=toolchains/dl/
 INSTALL_DIR=toolchains/local
 JOBS=4
 VERSION=3.6.15
-#don't use GCC 10 for python
+#don't use GCC 10-11-12 for python => GCC-9 works
 default:install-python-$(VERSION)
 
 $(DL_DIR):
