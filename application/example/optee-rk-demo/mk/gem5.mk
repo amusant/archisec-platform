@@ -14,6 +14,12 @@ GEM5_PATH?=$(realpath $(PWD)/../../../../)
 GEM5_OPT = build/ARM/gem5.opt
 GEM5_FAST = build/ARM/gem5.fast
 GEM5_DBG = build/ARM/gem5.debug
+
+gem5-opt=$(GEM5_PATH)/$(GEM5_OPT)
+gem5-fast=$(GEM5_PATH)/$(GEM5_FAST)
+gem5-debug=$(GEM5_PATH)/$(GEM5_DBG)
+gem5-gdb=$(GEM5_PATH)/$(GEM5_DBG)
+
 GEM5_DBG_CL=$(GEM5_PATH)/$(GEM5_DBG)
 
 #GEM5_CL=$(GEM5_DBG_CL) 
@@ -46,13 +52,19 @@ default: opt
 
 opt: $(GEM5_PATH)/$(GEM5_OPT)
 	$(GEM5_PATH)/$(GEM5_OPT) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
+	mv gmon.out gmon.$@.out
 fast: $(GEM5_PATH)/$(GEM5_FAST)
 	$(GEM5_PATH)/$(GEM5_FAST)  $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
+	mv gmon.out gmon.$@.out
 debug:$(GEM5_DBG_CL)
 	$(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
+	mv gmon.out gmon.$@.out
 gdb:$(GEM5_DBG_CL)
 	$(HOST_GDB) -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
+	mv gmon.out gmon.$@.out
 
+gprof-%:
+	gprof $(gem5-$*) gmon.$*.out > gmon.$*.log
 #build gem5
 $(GEM5_CL):
 	scons -C $(GEM5_PATH) $(GEM5_CL) -j10

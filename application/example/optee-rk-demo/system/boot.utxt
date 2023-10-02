@@ -5,7 +5,7 @@ setenv kernel /boot/Image;
 setenv bootconsole earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000;
 setenv root root=PARTUUID=17d61bff-8fdc-4089-b675-9be21b9f6ac7 rootwait ro;
 setenv debugflag ignore_loglevel debug;
-setenv bootargs ${bootconsole} ${root} ${debugflag} ;
+setenv bootargs ${bootconsole} ${root} ${debugflag} random.trust_bootloader=on;
 echo .. ${bootargs};
 for d in 1 0;
 do 

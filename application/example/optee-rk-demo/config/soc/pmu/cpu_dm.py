@@ -39,7 +39,7 @@ class PMU_CPU_DM(PMU_DM):
         if pstate:
             if not no_reset:
                 self.print(self,"manually reset")
-                self.pmu().triggerGdb()
+                #self.pmu().triggerGdb()
                 pstate.cpuReset()
             pstate.cpuResume()
             self.leave_wfi()
