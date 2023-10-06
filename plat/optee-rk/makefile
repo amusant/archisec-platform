@@ -82,6 +82,8 @@ all:|$(REPOS) toolchains
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:toolchains
 	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make install-m5
+	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 boot-img:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
 
