@@ -60,8 +60,8 @@ class BaseRKDevice():
             return f" {'W'if self.write else 'R'}@:{hex(self.daddr)}, d:{[hex(d) for d in self.to_list()]}, s:{hex(self.size)}"
     def toDataVec(self,data,veclen):
         veclen=min(len(data),veclen)
-        if type(data)!=_m5.DataVec:
-            tmpdata=_m5.DataVec(veclen)
+        if type(data)!=_m5.PyData:
+            tmpdata=_m5.PyData(veclen)
             for i in range(veclen):
                 tmpdata[i]=data[i]
             return tmpdata

@@ -62,7 +62,7 @@ def main():
     
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
-        args.cpu="fast"
+        args.cpu="timing"
         if not os.path.exists("m5out/boot"):
             os.mkdir("m5out/boot")
         f=open("m5out/boot/readfile","w")
@@ -81,7 +81,7 @@ def main():
     root.apply_config(args.param)
 
     if args.build_bootpoint:
-        print("BOOT MODE")
+        print("BOOT MODE:",args.cpu)
         m5.instantiate()
     elif args.from_bootpoint:
         if os.path.exists("m5out/boot/bootpoint"):

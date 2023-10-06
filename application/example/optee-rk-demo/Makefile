@@ -10,6 +10,8 @@ disk:
 	make -f mk/disk.mk $(TARGET_DISK)
 host-se:
 	make -f mk/host_se.mk $(TARGET_HOST_SE)
+attack:
+	make -f mk/disk.mk $(TARGET_ATTACK)
 bootrom:
 	make -f mk/bootrom.mk 
 

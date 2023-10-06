@@ -121,11 +121,9 @@ class RkPlatform(RealView):
     def onChipIOClkDomain(self, clkdomain):
         self._attach_clk(self._on_chip_devices(), clkdomain)
 
-    def attachOnChipIO(self, bus, bridge=None, dma_ports=None, mem_ports=None):
+    def attachDevices(self, bus, dma_ports=None, mem_ports=None):
         self._attach_mem(self._on_chip_memory(), bus, mem_ports)
         self._attach_io(self._on_chip_devices(), bus, dma_ports)
-        if bridge:
-            bridge.ranges = self._off_chip_ranges
 
     def setupBootLoader(self, cur_sys, boot_loader, dtb_addr, load_offset):
         cur_sys.workload.boot_loader = boot_loader

@@ -42,6 +42,11 @@ gdb.execute("b sdhci_setup_host")
 gdb.execute("b do_one_initcall\ncommand\n\nc\nend")
 gdb.execute("b do_sys_openat2\ncommand\n\nc\nend")
 gdb.execute("b random.c:717\ncommand\np $w4\nc\nend")
+
+#gdb.execute("b lpddr4_mr_detect")
+#gdb.execute("b sdram_detect_row_3_4")
+gdb.execute("b sdram_detect_cs1_row")
+gdb.execute("b init_irq_stacks")#before cache bugs
 #gdb.execute("b ksys_write\ncommand\n\nc\nend")
 #gdb.execute("b do_writev\ncommand\n\nc\nend")
 #gdb.execute("b do_pwritev\ncommand\n\nc\nend")

@@ -54,6 +54,22 @@ class FastSocConf(RKSocClass):
     A53_l2cache_type=None
     #l3cache_type=None
     platform_class=RkPi4
+class TimingSocConf(RKSocClass):
+    fastCPU_type=TimingSimpleCPU
+    A72_slowCPU_type=TimingSimpleCPU
+    A53_slowCPU_type=TimingSimpleCPU
+    #l3cache_type=None
+    platform_class=RkPi4
+    
+class CachesSocConf(RKSocClass):
+    fastCPU_type=AtomicSimpleCPU
+    A72_slowCPU_type=AtomicSimpleCPU
+    A53_slowCPU_type=AtomicSimpleCPU
+    #l3cache_type=None
+    platform_class=RkPi4
+    @classmethod
+    def memory_mode(cls):
+        return "timing"
 
 class SlowSocConf(RKSocClass):
 
@@ -79,6 +95,8 @@ class DebugSocConf(RKSocClass):
 
 soc_conf = {
     "debug" : DebugSocConf,
+    "caches": CachesSocConf,
     "fast" : FastSocConf,
     "slow" : SlowSocConf,
+    "timing":TimingSocConf,
 }

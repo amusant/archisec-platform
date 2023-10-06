@@ -431,6 +431,7 @@ self.reserved[1]
     def __init__(self,system, **kwargs):
         super().__init__()
         self.pmu.setup(system)
+        system.membus.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
         #self.uart2._function=uartPacket
         #self.timer0_5_6ch._function=timerPacket
         #self.timer6_11_6ch._function=timerPacket

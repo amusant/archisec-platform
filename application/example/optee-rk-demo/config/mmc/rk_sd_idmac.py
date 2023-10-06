@@ -66,7 +66,7 @@ class IDMAC_desc:
         if len(data_1)>0:
             string=f"IDMAC {len(data_1)} to buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
             self.dev.print(string,output=["gem5","file"])
-            tmpdata=self.toDataVec(data_1,len(data_1))
+            tmpdata=self.toPyData(data_1,len(data_1))
             self.dev.dmaWrite(self.buffer1Addr,tmpdata,False)
             self.setIDSTS(False)
         if self.chain or len(data_1)>=len(data):
@@ -75,14 +75,14 @@ class IDMAC_desc:
         if len(data_2)>0:
             string=f"IDMAC {len(data_2)} to buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
             self.dev.print(string,output=["gem5","file"])
-            tmpdata=self.toDataVec(data_2,len(data_2))
+            tmpdata=self.toPyData(data_2,len(data_2))
             self.dev.dmaWrite(self.buffer2Addr,tmpdata,False)
             self.setIDSTS(False)
         return len(data_2)+len(data_1)
     def pullFromBuffers(self):
         #return data
         data=[]
-        data_1=self.newDataVec(self.buffer1Size)
+        data_1=self.newPyData(self.buffer1Size)
         
         string=f"IDMAC {len(data_1)} from buff1@{self.buffer1Addr:x},bsize={self.buffer1Size}"
         self.dev.print(string,output=["gem5","file"])
@@ -92,7 +92,7 @@ class IDMAC_desc:
             data+=self.toList(data_1)
         if self.chain:
             return data
-        data_2=self.newDataVec(self.buffer2Size)
+        data_2=self.newPyData(self.buffer2Size)
         string=f"IDMAC {len(data_2)} from buff2@{self.buffer2Addr:x},bsize={self.buffer2Size}"
         self.dev.print(string,output=["gem5","file"])
         if len(data_2)>0:
@@ -183,7 +183,7 @@ class IDMAC_desc:
                 DSL=DSL*4
                 return IDMAC_desc(self.addr+DSL,self.dev)
     def DES(self,i):
-        DES=_m5.DataVec(4)
+        DES=_m5.PyData(4)
         self.dev.dmaRead(self.addr+i*4,DES,False)
         return DES
     def setOwn(self):
@@ -203,12 +203,12 @@ class IDMAC_desc:
         return out
     def __str__(self):
         return f"IDMAC_desc@0x{self.addr:x}"
-    def newDataVec(self,veclen):
-        return _m5.DataVec(veclen)
-    def toDataVec(self,data,veclen):
+    def newPyData(self,veclen):
+        return _m5.PyData(veclen)
+    def toPyData(self,data,veclen):
         veclen=min(len(data),veclen)
-        if type(data)!=_m5.DataVec:
-            tmpdata=self.newDataVec(veclen)
+        if type(data)!=_m5.PyData:
+            tmpdata=self.newPyData(veclen)
             for i in range(veclen):
                 tmpdata[i]=data[i]
             return tmpdata

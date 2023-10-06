@@ -34,13 +34,13 @@ class A53_RK3399_L1D(ex5_LITTLE.L1D):
 
 class A53_RK3399_L2(ex5_LITTLE.L2):
     size = '512kB'
-    assoc = 16
+    assoc = 8 
     #clusivity='mostly_incl'
 
 
 class A72_RK3399_L1I(ex5_big.L1I):
     size = '48kB'
-    assoc = 4
+    assoc = 6
 
 
 class A72_RK3399_L1D(ex5_big.L1D):
@@ -53,5 +53,6 @@ class A72_RK3399_L2(ex5_big.L2):
 
 
 class MemBus(SystemXBar):
+    width=64
     badaddr_responder = BadAddr(warn_access="warn")
     default = Self.badaddr_responder.pio

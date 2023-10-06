@@ -1,9 +1,11 @@
 {
     "C_Cpp.default.includePath": [
+        "../../lib/arm-toolchain/local/aarch64-none-linux-gnu/include/",
         "../../lib/optee_tf-a/optee_os/out/arm/export-ta_arm64/include/",
         "../../lib/optee_tf-a/optee_os/out/arm/export-ta_arm64/host_include/",
         "../../lib/optee_tf-a/out-br/host/aarch64-buildroot-linux-gnu/sysroot/usr/include/",
-        "include/","../../../../include/"
+        "include/","../../../../include/",
+        
     ],
     "files.associations": {
         "random": "c",
@@ -62,7 +64,20 @@
         "cinttypes": "cpp",
         "typeinfo": "cpp",
         "tee_api_defines.h": "c",
-        "string.h": "c"
+        "string.h": "c",
+        "cstring": "cpp",
+        "ctime": "cpp",
+        "strstream": "cpp",
+        "complex": "cpp",
+        "list": "cpp",
+        "map": "cpp",
+        "ratio": "cpp",
+        "set": "cpp",
+        "iomanip": "cpp",
+        "thread": "cpp",
+        "cfenv": "cpp",
+        "typeindex": "cpp",
+        "*.tpp": "cpp"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

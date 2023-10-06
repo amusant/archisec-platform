@@ -8,6 +8,8 @@ if [ "$SCRIPT_CALLED" != "1" ]; then
 else
 echo "second script call";
 
+ls /sys/devices/system/cpu/cpu*
+m5 exit
 #*********************************************
 echo "mounting /dev/mmcblk0p6 on /mnt"
 mount /dev/mmcblk0p6 /mnt -o sync
@@ -28,9 +30,13 @@ attack_args=$(m5 env attack_args) #-null
 victim_args=$(m5 env victim_args) #1024 "test message"
 victim_fs_name=$(m5 env victim_fs_name) #/mnt/main
 
+for l in /sys/devices/system/cpu/cpu0/cache/index*;
+do echo $l;
+done;
+m5 exit
 #informations
-
-
+/mnt/attack --caches
+m5 exit
 #only victim uses tas
 if [ "$dont_install_ta" != true ] ; then
     echo 'installing TAs'
