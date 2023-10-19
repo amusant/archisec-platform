@@ -47,7 +47,9 @@ class DebugFlagOn (gdb.Command):
             "debugFlagOn",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        monitor("debug_flag:"+arg+":on")
+        for a in arg.replace(","," ").split(" "):
+            if(len(a)>0):
+                monitor("debug_flag:"+a+":on")
 DebugFlagOn()
 
 class DebugFlagOff (gdb.Command):
@@ -57,7 +59,9 @@ class DebugFlagOff (gdb.Command):
             "debugFlagOff",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        monitor("debug_flag:"+arg+":off")
+        for a in arg.replace(","," ").split(" "):
+            if(len(a)>0):
+                monitor("debug_flag:"+a+":off")
 DebugFlagOff()
 
 class DumpCacheToFile(gdb.Command):

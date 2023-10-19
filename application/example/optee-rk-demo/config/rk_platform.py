@@ -86,18 +86,18 @@ class RkPlatform(RealView):
             else:
                 mem_ports.append(mem.port)
 
-    def _attach_device(self, device, bus, dma_ports=None):
+    def _attach_device(self, device, bus, dmabus,dma_ports=None):
             
         if hasattr(device, "pio"):
             device.pio = bus.mem_side_ports
         if hasattr(device, "dma"):
             if dma_ports is None:
-                device.dma = bus.cpu_side_ports
+                device.dma = dmabus.cpu_side_ports
             else:
                 dma_ports.append(device.dma)
         if hasattr(device, "ma"):
             if dma_ports is None:
-                device.ma = bus.cpu_side_ports
+                device.ma = dmabus.cpu_side_ports
             else:
                 dma_ports.append(device.ma)
         if hasattr(device, "connect"):
@@ -121,9 +121,9 @@ class RkPlatform(RealView):
     def onChipIOClkDomain(self, clkdomain):
         self._attach_clk(self._on_chip_devices(), clkdomain)
 
-    def attachDevices(self, bus, dma_ports=None, mem_ports=None):
+    def attachDevices(self, bus,dmabus, dma_ports=None, mem_ports=None):
         self._attach_mem(self._on_chip_memory(), bus, mem_ports)
-        self._attach_io(self._on_chip_devices(), bus, dma_ports)
+        self._attach_io(self._on_chip_devices(), bus,dmabus, dma_ports)
 
     def setupBootLoader(self, cur_sys, boot_loader, dtb_addr, load_offset):
         cur_sys.workload.boot_loader = boot_loader

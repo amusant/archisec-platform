@@ -14,9 +14,13 @@ from gdb_config import INIT_GDB_GEM5
 import shutil
 
 
-
-
-        
+def add_symbol_file(file,offset=0):
+    path=os.path.realpath(file)
+    if offset!=0:
+        gdb.execute(f"add-symbol-file  {path} -o 0x{offset:x}")
+    else:
+        gdb.execute(f"add-symbol-file  {path}")
+    gdb.execute(f"monitor elf:{offset},{path}")
 
 
 
@@ -24,14 +28,14 @@ import shutil
 INIT_GDB_GEM5()
 #TelnetHandler.open("system.terminal")
 #TelnetHandler.open("system.realview.uart1.device")
-gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/spl/u-boot-spl")
-gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/tpl/u-boot-tpl")
-gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/optee_os/out/arm/core/tee.elf")
-gdb.execute(f"add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot -o 0x{(0xf3f8a000-0x200000):x}")#0xf3f6a000
+add_symbol_file("../../../../../plat/optee-rk/u-boot/spl/u-boot-spl")
+add_symbol_file("../../../../../plat/optee-rk/u-boot/tpl/u-boot-tpl")
+add_symbol_file("../../../../../plat/optee-rk/optee_os/out/arm/core/tee.elf")
+add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot",(0xf3f8a000-0x200000))#0xf3f6a000
 gdb.execute("b *(dw_hdmi_phy_wait_for_hpd+72)\ncommand\nset $x0=0x200\nc\nend")
-gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf")
-gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/u-boot/u-boot")
-gdb.execute("add-symbol-file  ../../../../../plat/optee-rk/linux/vmlinux")
+add_symbol_file("../../../../../plat/optee-rk/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf")
+add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot")
+add_symbol_file("../../../../../plat/optee-rk/linux/vmlinux")
 gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
 #gdb.execute("b platform_cpu_warmboot")#0x31d889c
 gdb.execute("b m0_start")#0x31d889c
@@ -46,7 +50,11 @@ gdb.execute("b random.c:717\ncommand\np $w4\nc\nend")
 #gdb.execute("b lpddr4_mr_detect")
 #gdb.execute("b sdram_detect_row_3_4")
 gdb.execute("b sdram_detect_cs1_row")
-gdb.execute("b init_irq_stacks")#before cache bugs
+gdb.execute("b *0xffff800008d35860")#where it crashes
+gdb.execute("b dummy_timer_register\ncommand\ndebugFlagOn Faults\nc\n")
+#gdb.execute("b init_irq_stacks")#before cache bugs
+# its_cpu_init_lpis
+#gdb.execute("b clk_debug_init\ncommand\ndebugFlagOn CacheVerbose,CacheAll,SnoopFilter,CoherentXBar\nend")
 #gdb.execute("b ksys_write\ncommand\n\nc\nend")
 #gdb.execute("b do_writev\ncommand\n\nc\nend")
 #gdb.execute("b do_pwritev\ncommand\n\nc\nend")
