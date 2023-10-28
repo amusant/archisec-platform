@@ -8,8 +8,6 @@ if [ "$SCRIPT_CALLED" != "1" ]; then
 else
 echo "second script call";
 
-ls /sys/devices/system/cpu/cpu*
-m5 exit
 #*********************************************
 echo "mounting /dev/mmcblk0p6 on /mnt"
 mount /dev/mmcblk0p6 /mnt -o sync
@@ -19,7 +17,16 @@ mount /dev/mmcblk0p6 /mnt -o sync
 
 cd /mnt/
 ls 
+insmod attack_mod.ko
+ls /sys/kernel/attack/
+echo "1" >/sys/kernel/attack/pmuserenr
+./attack --caches
+while true
+do
+	echo "Press [CTRL+C] to stop.."
+	sleep 1
 
+done
 #LOADING FROM gem5
 dont_install_ta=$(m5 env dont_install_ta) #true or false
 disable_victim=$(m5 env disable_victim) #true or false
@@ -33,9 +40,9 @@ victim_fs_name=$(m5 env victim_fs_name) #/mnt/main
 for l in /sys/devices/system/cpu/cpu0/cache/index*;
 do echo $l;
 done;
-m5 exit
 #informations
 /mnt/attack --caches
+
 m5 exit
 #only victim uses tas
 if [ "$dont_install_ta" != true ] ; then

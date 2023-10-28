@@ -41,6 +41,7 @@ class PMU_CPU_DM(PMU_DM):
                 self.print(self,"manually reset")
                 #self.pmu().triggerGdb()
                 pstate.cpuReset()
+                pstate.cpuResume()
             else:
                 #pstate.cpuResume()
                 self.leave_wfi()
@@ -108,6 +109,7 @@ class PMU_CPU_DM(PMU_DM):
                 pstate.set(FORCE_OFF)
             elif pwrState==FORCE_OFF:
                 self.print(self, "is forced back on")
+                pstate.cpuResume()
                 #We can be in FORCE_OFF only if PWRDNed (or asleep)
                 pstate.set(ON)
             else:

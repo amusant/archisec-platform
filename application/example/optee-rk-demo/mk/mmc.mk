@@ -50,7 +50,7 @@ $(ROOT_IMG):$(RK_DIR)/out-br/images/rootfs.ext2
 %.scr:%.utxt
 	$(MKIMAGE) -T script -n 'RK3399 test' -d $< $@
 %.gz:%
-	tar czf  $@ $<
+	gzip -f -k $<
 
 $(BOOT_IMG):system/mmc mk/mmc.mk $(INIT_D_M5) $(ROOT_IMG) system/fixed.dtb $(BOOT_SCR) $(USER_IMG)
 	echo $(LD_LIBRARY_PATH)
@@ -123,3 +123,6 @@ original_mmc:system/mmc/ mk/mmc.mk system/fixed.dtb
 	e2cp $(BOOT_SCR) $(ROOT_IMG):/boot
 	e2cp $(DTB) $(ROOT_IMG):/boot/rk3399-rock-pi-4b.dtb
 	dd if=$(ROOT_IMG) of=$(BOOT_IMG) bs=1kiB seek=12288 conv=notrunc
+
+clean:
+	rm -rf $(BOOT_IMG) $(BOOT_IMG_NO_USER) $(BOOT_SCR) system/fixed.dtb $(ROOT_IMG) $(BOOT_IMG).gz

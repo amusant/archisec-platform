@@ -62,11 +62,11 @@ def main():
     
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
-        args.cpu="timing"
+        args.cpu="atomic"
         if not os.path.exists("m5out/boot"):
             os.mkdir("m5out/boot")
         f=open("m5out/boot/readfile","w")
-        f.write("cat /proc/cpuinfo;cat /proc/meminfo;m5 checkpoint;m5 readfile|sh")
+        f.write("cat /proc/cpuinfo;cat /proc/meminfo;ls /sys/devices/system/cpu/cpu*;m5 checkpoint;m5 readfile|sh")
         f.close()
         args.readfile="m5out/boot/readfile"
         m5.options.outdir="m5out/boot"

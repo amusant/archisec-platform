@@ -376,7 +376,7 @@ class RK_UART(RK_Amba):
                 
         self.update_regs(reg,p.isWrite())
         if not reg in["UART_RBR_THR","UART_LSR"]:
-            self.print_dbg_reg(p,reg,output=["gem5","file"])
+            self.print_dbg_reg(p,reg,output=["file"])
         else:
             self.print_dbg_reg(p,reg,output=["file"])
             

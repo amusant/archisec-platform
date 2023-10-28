@@ -17,5 +17,7 @@ bootrom:
 
 mmc:
 	make -f mk/mmc.mk 
+mmc_clean:
+	make -f mk/mmc.mk clean
 clean:
 	make -f mk/clean.mk clean

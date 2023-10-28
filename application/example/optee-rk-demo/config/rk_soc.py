@@ -41,7 +41,7 @@ class RKSocClass:
     def memory_mode(cls):
         return cls.A72_slowCPU_type.memory_mode()
 
-class FastSocConf(RKSocClass):
+class AtomicSocConf(RKSocClass):
 
     fastCPU_type=AtomicSimpleCPU
     A72_slowCPU_type=AtomicSimpleCPU
@@ -96,7 +96,8 @@ class DebugSocConf(RKSocClass):
 soc_conf = {
     "debug" : DebugSocConf,
     "caches": CachesSocConf,
-    "fast" : FastSocConf,
+    "fast" : AtomicSocConf,
     "slow" : SlowSocConf,
     "timing":TimingSocConf,
+    "atomic" : AtomicSocConf,   
 }

@@ -52,16 +52,16 @@ default: opt
 
 opt: $(GEM5_PATH)/$(GEM5_OPT)
 	$(GEM5_PATH)/$(GEM5_OPT) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
-	mv gmon.out gmon.$@.out
+	mv gmon.out gmon.$@.out || true
 fast: $(GEM5_PATH)/$(GEM5_FAST)
 	$(GEM5_PATH)/$(GEM5_FAST)  $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
-	mv gmon.out gmon.$@.out
+	mv gmon.out gmon.$@.out || true
 debug:$(GEM5_DBG_CL)
 	$(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
-	mv gmon.out gmon.$@.out
+	mv gmon.out gmon.$@.out || true
 gdb:$(GEM5_DBG_CL)
 	$(HOST_GDB) -ex 'dir $(GEM5_PATH)' --args $(GEM5_DBG_CL) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
-	mv gmon.out gmon.$@.out
+	mv gmon.out gmon.$@.out || true
 
 gprof-%:
 	gprof $(gem5-$*) gmon.$*.out > gmon.$*.log

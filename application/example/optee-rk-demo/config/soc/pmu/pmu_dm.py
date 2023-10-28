@@ -346,8 +346,8 @@ class PMU_DM():
             self.pmu().regs["PMU_PWRDN_CON"]&=~mask
             #self.pmu().regs["PMU_PWRDN_STATUS"]&=~mask
             self.pmu().regs["PMU_PWRDN_ST"]&=~mask
-        self.update_power_state()
         self.wake()
+        self.update_power_state()
     def poweron(self):
         return self.pwrup()
     def poweroff(self):

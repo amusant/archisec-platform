@@ -1,10 +1,11 @@
 import m5
-import m5
 from m5.params import *
 from m5.proxy import *
+import m5.ticks as ticks
 from m5.util.fdthelper import *
 from rk_device import *
 import traceback
+import random
 class RK_Timer(RK_PioInt):
     #PowerManagementUnit
     _REG_NAMES={
@@ -68,14 +69,19 @@ class RK_Timer(RK_PioInt):
     def get_timer_endtime(self,):
         if not self.is_timer_running():
             self.timer_error()
-        et=self.get_timer_starttime()+(self.get_timer_loadcount10()-self.get_timer_loadcount32())*self.period()
+        #end cycle
+        ec=self.get_timer_loadcount10()-self.get_timer_loadcount32()
+        #trying to inject enthropy in timer.
+        ec+=random.randint(0,100)
+        et=self.get_timer_starttime()+ec*self.period()
+        
         return et
             
     def raise_timer_interrupt(self):
         if self.regs[f"TIMER_INTSTATUS"]==0x0 or not self.isIntActive():
             self.raiseInt()
             #self.triggerGdb()
-            print(self,"interupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()))
+            self.print("interupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()),output=["file","gem5"])
             self.regs[f"TIMER_INTSTATUS"]=0x1
         
     def clear_timer_interrupt(self):
@@ -111,8 +117,8 @@ class RK_Timer(RK_PioInt):
                     
     #modify timer state according to control register
     def update_timer_control(self):
-        self.writeToFile(
-            f"{m5.curTick()}: reg updated {self.regs['TIMER_CONTROLREG']:x}, {self.get_timer_loadcount10():x}\n")
+        self.print(
+            f"{m5.curTick()}: reg updated {self.regs['TIMER_CONTROLREG']:x}, {self.get_timer_loadcount10():x}\n",output=["file"])
         if not self.is_timer_enabled():
             self.disable_timer()
             self.update_event()
@@ -157,12 +163,12 @@ class RK_Timer(RK_PioInt):
                 self.timer_error()
                     
     def period(self):
-        return self._period
+        return ticks.fromAny(self._frequency)
     def __init__(self, **kwargs):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self.saved={}
-        self._period=100
+        self._frequency="24MHz"
         
     def startup(self):
         self._event=RK_Timer.TimerEvent(self)
@@ -235,7 +241,7 @@ class RK_Timer(RK_PioInt):
                 p.set_int(self.regs[reg])
             else:
                 self.regs[reg]=p.to_int()
-        print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
+        #print(f"{str(self)}:{reg}:{p.RorW()}:0x{self.regs[reg]:x}-0x{p.to_int():x}")
         
         return True
        

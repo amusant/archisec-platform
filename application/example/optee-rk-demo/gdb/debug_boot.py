@@ -13,6 +13,10 @@ from tools import *
 from gdb_config import INIT_GDB_GEM5
 import shutil
 
+def b_cmds(bp,commands=[]):
+    cmds='\n'.join(commands)
+    execute=f"b {bp}\ncommand\n{cmds}\nend\n"
+    gdb.execute(execute)
 
 def add_symbol_file(file,offset=0):
     path=os.path.realpath(file)
@@ -45,14 +49,26 @@ gdb.execute("b sdhci_setup_host")
 #gdb.execute("aw *(int*)0xffff000001938324")
 gdb.execute("b do_one_initcall\ncommand\n\nc\nend")
 gdb.execute("b do_sys_openat2\ncommand\n\nc\nend")
-gdb.execute("b random.c:717\ncommand\np $w4\nc\nend")
-
+b_cmds("random.c:717",["p $w4","c"])#set $w3=0x100-$w1
+#******************
+#Debuging RAM
+#******************
 #gdb.execute("b lpddr4_mr_detect")
 #gdb.execute("b sdram_detect_row_3_4")
 gdb.execute("b sdram_detect_cs1_row")
-gdb.execute("b *0xffff800008d35860")#where it crashes
-gdb.execute("b dummy_timer_register\ncommand\ndebugFlagOn Faults\nc\n")
+#*****************
+#Debuggin O3 and HPI
+#*******************
+#gdb.execute("b *0xffff800008d35860")#where it crashes
+#gdb.execute("b dummy_timer_register\ncommand\ndebugFlagOn Faults\nc\n")
 #gdb.execute("b init_irq_stacks")#before cache bugs
+
+#*******************
+#debugging cache detection
+#********************
+#gdb.execute("b cacheinfo_sysfs_init")
+#b_cmds("detect_cache_attributes",[])
+
 # its_cpu_init_lpis
 #gdb.execute("b clk_debug_init\ncommand\ndebugFlagOn CacheVerbose,CacheAll,SnoopFilter,CoherentXBar\nend")
 #gdb.execute("b ksys_write\ncommand\n\nc\nend")
