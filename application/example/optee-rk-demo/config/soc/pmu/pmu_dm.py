@@ -206,7 +206,7 @@ UNDEFINED=_m5.enum_PwrState.enum_PwrState.UNDEFINED
 ON=_m5.enum_PwrState.enum_PwrState.ON
 OFF=_m5.enum_PwrState.enum_PwrState.OFF
 FORCE_OFF=_m5.enum_PwrState.enum_PwrState.FORCE_OFF
-FORCE_ON=_m5.enum_PwrState.enum_PwrState.FORCE_ON
+#FORCE_ON=_m5.enum_PwrState.enum_PwrState.FORCE_ON
 CLK_GATED=_m5.enum_PwrState.enum_PwrState.CLK_GATED
         
             
@@ -217,7 +217,7 @@ class PMU_DM():
         #cpuReset(self):
     
         def __init__(self,pmu_dm,**kwargs):
-            self.possible_states=["ON", "CLK_GATED", "OFF","FORCE_OFF","FORCE_ON"]
+            self.possible_states=["ON", "CLK_GATED", "OFF","FORCE_OFF"]
             super().__init__(**kwargs)
             self._pmu_dm=pmu_dm
         def updateCallback(self):
