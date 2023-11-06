@@ -1,6 +1,7 @@
 -include mk/common.mk
 ARM_TOOLCHAIN=$(realpath ../../../plat/arm-toolchain/)
-
+#Don't use RK toolchain => python 2
+RK_TOOLCHAIN=$(realpath  $(RK_DIR)/toolchains/)
 export PATH:=$(ARM_TOOLCHAIN)/local/bin/:$(PATH)
 
 ifndef GDB
@@ -43,7 +44,7 @@ GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.ap
 #****************************************************************************************************
 #config
 #****************************************************************************************************
-	
+$(info $(LD_LIBRARY_PATH))	
 #****************************************************************************************************
 #Application GDB
 #****************************************************************************************************

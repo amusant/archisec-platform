@@ -13,7 +13,7 @@ UNDEFINED=_m5.enum_PwrState.enum_PwrState.UNDEFINED
 ON=_m5.enum_PwrState.enum_PwrState.ON
 OFF=_m5.enum_PwrState.enum_PwrState.OFF
 FORCE_OFF=_m5.enum_PwrState.enum_PwrState.FORCE_OFF
-FORCE_ON=_m5.enum_PwrState.enum_PwrState.FORCE_ON
+#FORCE_ON=_m5.enum_PwrState.enum_PwrState.FORCE_ON
 from .pmu_dm import *
 from .cpu_dm import *
 class RK_PMU(RK_Amba):

@@ -1,0 +1,9 @@
+echo "auto.rcS script"
+cd /mnt/
+ls 
+insmod attack_mod.ko
+ls /sys/kernel/attack/
+#taskset 0x1 echo "1">>/sys/kernel/attack/pmuserenr
+taskset 0x1 ./attack --caches $attack_conf_args
+
+finish

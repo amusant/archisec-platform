@@ -34,7 +34,8 @@ CONFIG_OPTIONS= --fast_mode --readfile=bash.rcS  \
 				$(CONFIG_ALL_SYSTEM_OPTIONS)
 				
 BOOTPOINT=m5out/boot/bootpoint/m5.cpt
-
+BOOROM_SRC=rk3399_src/bootrom.bin
+BOOROM=system/binaries/bootrom.bin
 #******************************************************
 #Export for gem5.mk
 #******************************************************
@@ -43,12 +44,15 @@ export CONFIG:=$(CONFIG_FILE)
 $(info m5out $(M5OUT_DIR))
 -include mk/gem5.mk
 export DEBUG_FLAGS:=$(DEBUG_FLAGS)
-
+#*******************************************************
+$(BOOROM):
+	mkdir -p system/binaries
+	ln -s ../../$(BOOROM_SRC) $(BOOROM)
 
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************
-bootpoint :$(BOOTPOINT) 
+bootpoint :$(BOOTPOINT) $(BOOROM)
 $(BOOTPOINT): |$(DEPS)
 	make -f mk/gem5.mk opt CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
 #*******************************************************

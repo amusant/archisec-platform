@@ -13,14 +13,14 @@ echo "mounting /dev/mmcblk0p6 on /mnt"
 mount /dev/mmcblk0p6 /mnt -o sync
 #*********************************************
 #preparating victim
-
+attack_conf_args=--m5
 
 cd /mnt/
 ls 
 insmod attack_mod.ko
 ls /sys/kernel/attack/
-echo "1" >/sys/kernel/attack/pmuserenr
-./attack --caches
+#taskset 0x1 echo "1">>/sys/kernel/attack/pmuserenr
+taskset 0x1 ./attack --caches --m5
 while true
 do
 	echo "Press [CTRL+C] to stop.."

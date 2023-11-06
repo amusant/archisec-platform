@@ -81,7 +81,7 @@ class RK_Timer(RK_PioInt):
         if self.regs[f"TIMER_INTSTATUS"]==0x0 or not self.isIntActive():
             self.raiseInt()
             #self.triggerGdb()
-            self.print("interupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()),output=["file","gem5"])
+            self.print("interrupt",self.get_timer_currvalue(),"load10=",hex(self.get_timer_loadcount10()),output=["file","gem5"])
             self.regs[f"TIMER_INTSTATUS"]=0x1
         
     def clear_timer_interrupt(self):
@@ -163,13 +163,18 @@ class RK_Timer(RK_PioInt):
                 self.timer_error()
                     
     def period(self):
+        if self._turbo:
+            return 1
         return ticks.fromAny(self._frequency)
     def __init__(self, **kwargs):
         super(RK_Timer,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self.saved={}
         self._frequency="24MHz"
-        
+        self._turbo=False
+    def turbo(self):
+        self._turbo=not self._turbo
+        print("turbo=",self._turbo)
     def startup(self):
         self._event=RK_Timer.TimerEvent(self)
         self.update_event()

@@ -74,16 +74,20 @@ toolchains_python:|toolchains
 	make -f build/python.mk
 toolchains_openssl:|toolchains
 	make -f build/openssl.mk
+
+toolchains_pip:
+	make -f build/python.mk pip-install install="telnetlib3 matplotlib pyelftools"
 local_dep:toolchains_python toolchains_openssl
+SIMPLE_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 all:|$(REPOS) toolchains 
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 	make install-m5
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:toolchains
-	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
-	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make install-m5
-	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(SIMPLE_PATH) make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(SIMPLE_PATH) make install-m5
+	PATH=$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 boot-img:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
 
@@ -122,7 +126,7 @@ clean_u-boot:
 #buildroot
 #*****************************
 build_buildroot:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot
+	PATH=$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot
 config_buildroot:
 	make -C out-br menuconfig
 clean_buildroot:

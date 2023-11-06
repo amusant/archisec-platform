@@ -26,7 +26,10 @@ install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	make -C $< -j$(JOBS)
 	make -C $< install -j$(JOBS)
 	rm -rf $<
-
+pip-install:#$(install)
+	LD_LIBRARY_PATH=$(realpath $(INSTALL_DIR))/lib $(INSTALL_DIR)/bin/pip3 install $(install)
+python3:
+	LD_LIBRARY_PATH=$(realpath $(INSTALL_DIR))/lib $(INSTALL_DIR)/bin/python3
 $(DL_DIR)/Python-%.tgz:$(DL_DIR)
 	cd $(DL_DIR) && wget $(PYTHON_WGET_URL)$*/Python-$*.tgz
 $(SRC_DIR)/Python-%: $(DL_DIR)/Python-%.tgz $(SRC_DIR)

@@ -19,6 +19,8 @@ $(TARGET_DISKS_DIR):
 	$(MKDIR) -p $@ 
 $(TARGET_DISKS_DIR)/ta/:
 	$(MKDIR) -p $@ 
+system/mmc:
+	$(MKDIR) -p $@ 
 $(TARGET_DISKS_DIR)/private.pem:
 	openssl genrsa -out $@ 1024
 	openssl rsa -in $(TARGET_DISKS_DIR)/private.pem -pubout -out $(TARGET_DISKS_DIR)/public.pem
@@ -45,7 +47,7 @@ test_sign:$(TARGET_DISKS_DIR)/private.pem
 #***************************************************************************************************
 #Disk
 #*************************************************************************************************** 
-$(TARGET_DISK): $(DISK_DEPS) 
+$(TARGET_DISK): $(DISK_DEPS) system/mmc
 	rm -f $(TARGET_DISK)
 	mke2fs -b 1024  -L "OPTEE-archisec" -d $(TARGET_DISKS_DIR) -r 1 -m 5 -t ext2 -N 0 -O ^64bit $(TARGET_DISK) $(TARGET_DISK_SIZE)
 	make -f mk/mmc.mk

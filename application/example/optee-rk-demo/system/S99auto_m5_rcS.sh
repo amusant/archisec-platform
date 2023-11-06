@@ -24,7 +24,7 @@ case "$1" in
       #mounting user folder
       echo "mounting /dev/mmcblk0p6 on /mnt"
       mount /dev/mmcblk0p6 /mnt -o sync
-      
+      sh /mnt/auto.rcS
     fi
     ;;
   stop)
