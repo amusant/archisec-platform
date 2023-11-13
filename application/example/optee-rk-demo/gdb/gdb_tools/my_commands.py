@@ -20,15 +20,6 @@ class SimpleCommand(gdb.Command):
         super (SimpleCommand, self).__init__ (command,gdb.COMMAND_USER)
     def invoke (self, arg, from_tty):
         self._func(arg)
-class DisableAttack (gdb.Command):
-    """ disable Attack """
-    def __init__ (self):
-        super (DisableAttack, self).__init__ ("disableAttack",gdb.COMMAND_USER)
-
-    def invoke (self, arg, from_tty):
-        monitor("disableAttack")
-
-DisableAttack()
 
 class TickCommand (gdb.Command):
     """ debug flag on"""
@@ -40,7 +31,26 @@ class TickCommand (gdb.Command):
         print(monitor("tick",to_string=True))
 TickCommand("curTick")
 TickCommand("tick")
-class DebugFlagOn (gdb.Command):
+class DebugFlagComplete():
+    def acquire_list(self):
+        if not hasattr(self,"_flag_list"):
+            str_a=monitor("debug_flag:list",True)
+            self._flag_list=str_a.split(",")
+        return self._flag_list
+    def complete(self,text,word):
+        #searching the last comma
+        curr_w=text.split(",")[-1]
+        if " " in curr_w:
+            curr_w=curr_w.split(" ")[-1]
+        l=self.acquire_list()
+        out=[]
+        for f in l:
+            if curr_w==f[:len(curr_w)]:
+                #match
+                out.append(f)
+        return out
+
+class DebugFlagOn (gdb.Command,DebugFlagComplete):
     """ debug flag on"""
     def __init__ (self):
         super (DebugFlagOn, self).__init__ (
@@ -52,7 +62,7 @@ class DebugFlagOn (gdb.Command):
                 monitor("debug_flag:"+a+":on")
 DebugFlagOn()
 
-class DebugFlagOff (gdb.Command):
+class DebugFlagOff (gdb.Command,DebugFlagComplete):
     """ debug flag Off"""
     def __init__ (self):
         super (DebugFlagOff, self).__init__ (
@@ -64,6 +74,17 @@ class DebugFlagOff (gdb.Command):
                 monitor("debug_flag:"+a+":off")
 DebugFlagOff()
 
+class DebugFlagList (gdb.Command):
+    """ debug flag List"""
+    def __init__ (self):
+        super (DebugFlagList, self).__init__ (
+            "debugFlagList",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        str_a=monitor("debug_flag:list",True)
+        fmt=[f"{s}, "for s in str_a.split(",")]
+        print("flag list:","".join(fmt))
+DebugFlagList()
 class DumpCacheToFile(gdb.Command):
     def __init__ (self):
         super (DumpCacheToFile, self).__init__ ("dumpL2ToFile",gdb.COMMAND_USER)
@@ -175,3 +196,15 @@ GhidraCmd()
 
 SimpleCommand("checkpoint",lambda x: monitor(f"checkpoint:{x}"))
 SimpleCommand("restore",lambda x: monitor(f"restore:{x}"))
+
+class MMU_Anotate(gdb.Command):
+    def __init__ (self):
+        super (MMU_Anotate, self).__init__ ('anotateMMU',gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        args=arg.split(":")
+        clu_n=args[0]
+        cpu_n=args[1]
+        on_off=args[2]=="on"
+        exec_line=f"system.cpu_cluster[{clu_n}].active_cpus()[{cpu_n}].mmu._ccParams.annotate_translation={on_off}"
+        monitor(f"exec:{exec_line}")
+MMU_Anotate()

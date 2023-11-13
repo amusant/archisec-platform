@@ -158,7 +158,6 @@ from devices.i2c.fan53555 import *
 class RkPi4(RkPlatform):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
-                    AddrRange(0x200000000, size='510GiB')
                     ]
     pcie=RK_FakePio(pio_addr=0xF8000000,pio_size=0x6000000)
     gmac=RK_FakePio(pio_addr=0xFE300000,pio_size=0x10000)

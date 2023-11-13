@@ -56,4 +56,6 @@ gdb-source:
 	$(GDB) $(GDB_FLAGS) -ex 'source $(SOURCE)'
 gdb-ta:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_ta.py'
+gdb-attack:
+	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
 	

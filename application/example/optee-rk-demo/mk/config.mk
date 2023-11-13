@@ -17,7 +17,7 @@ CONFIG_FILE=rk_main.py
 
 
 CONFIG_CPUS_OPTIONS= --cpu $(CPU_TYPE) --add-l1 --add-l2
-CONFIG_MEM_OPTIONS= --mem-type DDR3_1600_8x8 
+CONFIG_MEM_OPTIONS= 
 CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
 						--rowhammer-rand-seed 0 --rowhammer-enable-corruption
@@ -30,7 +30,7 @@ CONFIG_ALL_SYSTEM_OPTIONS=$(CONFIG_TRUSTED_MEM_OPTIONS) $(CONFIG_ROWHAMMER_OPTIO
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS) $(CONFIG_DISK_OPTIONS)\
 				$(CONFIG_SEMIHOSTING_OPTIONS)
 
-CONFIG_OPTIONS= --fast_mode --readfile=bash.rcS  \
+CONFIG_OPTIONS= --fast_mode --readfile=m5.rcS  \
 				$(CONFIG_ALL_SYSTEM_OPTIONS)
 				
 BOOTPOINT=m5out/boot/bootpoint/m5.cpt

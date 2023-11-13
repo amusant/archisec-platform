@@ -1,9 +1,19 @@
+#!/bin/sh
+#Sript start
+#******************************************
 echo "auto.rcS script"
+
+#Allow core dump
+ulimit -c unlimited
+#going to mount point automatically
 cd /mnt/
+
 ls 
+#Loading kernel module
 insmod attack_mod.ko
 ls /sys/kernel/attack/
-#taskset 0x1 echo "1">>/sys/kernel/attack/pmuserenr
-taskset 0x1 ./attack --caches $attack_conf_args
 
-finish
+#running attack
+attack_th=0x10
+taskset $attack_th ./attack --auto $running_on_m5_flag
+

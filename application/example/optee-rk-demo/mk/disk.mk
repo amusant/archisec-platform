@@ -7,8 +7,8 @@ export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 #***************************************************************************************************
 DISK_DEPS= $(HOST_TA) \
 	$(TARGET_HOST) $(TARGET_ATTACK) \
- 	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk
-
+ 	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk \
+	$(TARGET_DISKS_DIR)/auto.rcS
 .default:$(TARGET_DISK)
 .PHONY: $(HOST_TA) $(TARGET_HOST) $(TARGET_ATTACK) $(TARGET_HOST_SE)
 disk:$(TARGET_DISK)
@@ -21,6 +21,8 @@ $(TARGET_DISKS_DIR)/ta/:
 	$(MKDIR) -p $@ 
 system/mmc:
 	$(MKDIR) -p $@ 
+$(TARGET_DISKS_DIR)/auto.rcS: auto.rcS
+	$(CP) auto.rcS $(TARGET_DISKS_DIR)/auto.rcS
 $(TARGET_DISKS_DIR)/private.pem:
 	openssl genrsa -out $@ 1024
 	openssl rsa -in $(TARGET_DISKS_DIR)/private.pem -pubout -out $(TARGET_DISKS_DIR)/public.pem

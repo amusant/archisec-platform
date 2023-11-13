@@ -16,7 +16,7 @@ class PMU_CPU_DM(PMU_DM):
         super(PMU_CPU_DM,self).sleep()
         pstate=self.power_state(True)
         pwrstate=pstate.get()
-        self.print(self,"fell asleep :",pwrstate,"wfi:",self.inWfi())
+        self.print(self,"fell asleep :",pwrstate,"wfi:",self.inWfi(),output=["gem5","file"])
         if pstate:
                 pstate.cpuSuspend()
                 pstate.set(FORCE_OFF)
@@ -24,7 +24,7 @@ class PMU_CPU_DM(PMU_DM):
         #Trying to fall asleep
         if self.pendingWakeRequest():
             #we can't fall asleep like that
-            self.print(self,"trying to sleep with wake pending")
+            self.print(self,"trying to sleep with wake pending",output=["gem5","file"])
             #self.force_wake()
             #return
         #we can sleep
@@ -35,10 +35,10 @@ class PMU_CPU_DM(PMU_DM):
         super(PMU_CPU_DM,self).wake()
         pstate=self.power_state(True)
         pwrstate=pstate.get()
-        self.print(self,"woke up :",pwrstate,"wfi:",self.inWfi())
+        self.print(self,"woke up :",pwrstate,"wfi:",self.inWfi(),output=["gem5","file"])
         if pstate:
             if not no_reset:
-                self.print(self,"manually reset")
+                self.print(self,"manually reset",output=["gem5","file"])
                 #self.pmu().triggerGdb()
                 pstate.cpuReset()
                 pstate.cpuResume()
@@ -50,7 +50,7 @@ class PMU_CPU_DM(PMU_DM):
         pwrstate=self.power_state(True)
         if pwrstate!=None:
                 #reset
-                self.print(self,"is forced awake")
+                self.print(self,"is forced awake",output=["gem5","file"])
                 pwrstate.set(ON)
                 
     def enter_wfi(self):
@@ -108,7 +108,7 @@ class PMU_CPU_DM(PMU_DM):
                 #Waking un on our own is not possible
                 pstate.set(FORCE_OFF)
             elif pwrState==FORCE_OFF:
-                self.print(self, "is forced back on")
+                self.print(self, "is forced back on",output=["gem5","file"])
                 pstate.cpuResume()
                 #We can be in FORCE_OFF only if PWRDNed (or asleep)
                 pstate.set(ON)

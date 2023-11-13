@@ -12,21 +12,27 @@ echo "second script call";
 echo "mounting /dev/mmcblk0p6 on /mnt"
 mount /dev/mmcblk0p6 /mnt -o sync
 #*********************************************
-#preparating victim
-attack_conf_args=--m5
+#Attack is running on m5 so we can have special flag
+export running_on_m5_flag=--m5
+export running_on_m5=true
+#Runnning embedded script (identitcal with real board)
+sh /mnt/auto.rcS
 
-cd /mnt/
-ls 
-insmod attack_mod.ko
-ls /sys/kernel/attack/
-#taskset 0x1 echo "1">>/sys/kernel/attack/pmuserenr
-taskset 0x1 ./attack --caches --m5
+
 while true
 do
 	echo "Press [CTRL+C] to stop.."
 	sleep 1
 
 done
+m5 exit
+cd /mnt/
+ls 
+insmod attack_mod.ko
+ls /sys/kernel/attack/
+#taskset 0x1 echo "1">>/sys/kernel/attack/pmuserenr
+taskset 0x1 ./attack --auto --m5
+
 #LOADING FROM gem5
 dont_install_ta=$(m5 env dont_install_ta) #true or false
 disable_victim=$(m5 env disable_victim) #true or false

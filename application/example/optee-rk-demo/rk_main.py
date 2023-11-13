@@ -8,16 +8,8 @@ import argparse
 import sys
 m5.util.addToPath('../..')
 m5.util.addToPath('config')
-
-from common import SysPaths
-from common import MemConfig
-from common import ObjectList
-from common.cores.arm import HPI
-from m5.util.fdthelper import *
 import m5.debug
 import m5.core
-from common.Caches import *
-from common import ObjectList
 from optee_args import *
 from rk_system import *
 from optee_tools import *

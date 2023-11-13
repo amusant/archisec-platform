@@ -50,6 +50,7 @@ $(ROOT_IMG):$(RK_DIR)/out-br/images/rootfs.ext2
 %.scr:%.utxt
 	$(MKIMAGE) -T script -n 'RK3399 test' -d $< $@
 %.gz:%
+	@echo "Compressing Image"
 	gzip -f -k $<
 
 $(BOOT_IMG):system/mmc mk/mmc.mk $(INIT_D_M5) $(ROOT_IMG) system/fixed.dtb $(BOOT_SCR) $(USER_IMG)

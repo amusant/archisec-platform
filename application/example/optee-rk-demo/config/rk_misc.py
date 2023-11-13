@@ -45,34 +45,82 @@ class RK3399_A53(ex5_LITTLE.ex5_LITTLE):
 class RK3399_A72(ex5_big.ex5_big):
     pass
 
-
-class A53_RK3399_L1I(ex5_LITTLE.L1I,CacheHelper):
+class A53_RK3399_L1(Cache,CacheHelper):
+    tag_latency = 15#2
+    data_latency = 15#2
+    response_latency = 15#2
+    tgts_per_mshr = 8
+    # Consider the L2 a victim cache also for clean lines
+    writeback_clean = True
+class A53_RK3399_L1I(A53_RK3399_L1):
     size = '32kB'
     assoc = 4
+    mshrs = 2
+    is_read_only = True
+    tgts_per_mshr = 20
 
 
-class A53_RK3399_L1D(ex5_LITTLE.L1D,CacheHelper):
+class A53_RK3399_L1D(A53_RK3399_L1):
     size = '32kB'
     assoc = 4
+    mshrs = 4
+    write_buffers = 4
 
-class A53_RK3399_L2(ex5_LITTLE.L2,CacheHelper):
+class A53_RK3399_L2(Cache,CacheHelper):
     size = '512kB'
     assoc = 16 
-    #clusivity='mostly_incl'
+    #default 
+    tag_latency = 80#9
+    data_latency = 80#9
+    response_latency = 80#9
+    mshrs = 8
+    tgts_per_mshr = 12
+    write_buffers = 16
+    prefetch_on_access = True
+    clusivity = "mostly_excl"
+    # Simple stride prefetcher
+    prefetcher = NULL#StridePrefetcher(degree=1, latency=1)
+    tags = BaseSetAssoc()
+    replacement_policy = LRURP()#RandomRP()
 
 
-class A72_RK3399_L1I(ex5_big.L1I,CacheHelper):
+class A72_RK3399_L1(Cache,CacheHelper):
+    tag_latency = 10#2
+    data_latency = 10#2
+    response_latency = 15#2
+    tgts_per_mshr = 8
+    # Consider the L2 a victim cache also for clean lines
+    writeback_clean = True
+    tags = BaseSetAssoc()
+    replacement_policy = RandomRP()
+class A72_RK3399_L1I(A72_RK3399_L1):
     size = '32kB'
     assoc = 2
+    mshrs = 2
+    is_read_only = True
 
 
-class A72_RK3399_L1D(ex5_big.L1D,CacheHelper):
+class A72_RK3399_L1D(A72_RK3399_L1):
     size = '32kB'
     assoc = 2
+    mshrs = 6
+    write_buffers = 16
 
-class A72_RK3399_L2(ex5_big.L2,CacheHelper):
+class A72_RK3399_L2(Cache,CacheHelper):
     size = '1MB'
     assoc = 16
+    tag_latency = 100#15
+    data_latency = 100#15
+    response_latency =100#15
+    mshrs = 16
+    tgts_per_mshr = 8
+    write_buffers = 8
+    prefetch_on_access = True
+    clusivity = "mostly_excl"
+    # Simple stride prefetcher
+    prefetcher = NULL#StridePrefetcher(degree=8, latency=1)
+    tags = BaseSetAssoc()
+    replacement_policy =LRURP() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
 
 
 class MemBus(SystemXBar):
