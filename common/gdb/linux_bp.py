@@ -128,7 +128,8 @@ class LinuxHandler:
             new_bin.addThread(thread)
             self._thread_map[thread]=new_bin
             
-    def execveat(self,pid,name):
+    def execveat(self,pid,fs_name):
+        name=fs_name
         self.update_bin_status(name)
         #we are sure that self._bin_status[name] exists
         self._bin_status[name].pids.append(pid)
@@ -183,6 +184,8 @@ class LinuxElfInfo(ElfInfo):
         return self._bin_status
     def pids(self):
         return self.bin_status().pids
+    def __str__(self):
+        return f"{self.file()}@{self._fs_name}"
 class LinuxBreakpoint(ElfBp):
     def __init__(self,spec,linux_elf:LinuxElfInfo,enabled=True):
         if type(linux_elf)!=LinuxElfInfo:
@@ -205,6 +208,31 @@ class linuxBpHandlerCmd (gdb.Command):
             for n,b in LinuxElfInfo.HANDLER._bin_status.items():
                 print(n,":",b.pids,b._threads,"|",b.elfinfo)
 linuxBpHandlerCmd()
+
+class linuxBinariesRegister (gdb.Command):
+    """ register binaries"""
+    def __init__ (self):
+        super (linuxBinariesRegister, self).__init__ (
+            "linux",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        file,fs_name=arg.split(" ")
+        LinuxElfInfo(file,fs_name).add_symbole_file()
+linuxBinariesRegister()
+class linuxBasicBreak(gdb.Command):
+    """ Create a basic linux bp in"""
+    def __init__ (self):
+        super (linuxBinariesRegister, self).__init__ (
+            "linux",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        file,fs_name=arg.split(" ")
+        LinuxElfInfo(file,fs_name).add_symbole_file()
+class LinuxBasicBP(LinuxBreakpoint):
+    def __init__(self,spec,fs_name):
+         super(LinuxExample,self).__init__(spec,fs_name)
+    def stop(self):
+        return BP_STOP
 
 #example for this type of breakpoints
 class LinuxExample(LinuxBreakpoint):

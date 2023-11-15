@@ -77,7 +77,12 @@
         "thread": "cpp",
         "cfenv": "cpp",
         "typeindex": "cpp",
-        "*.tpp": "cpp"
+        "*.tpp": "cpp",
+        "mutex": "cpp",
+        "condition_variable": "cpp",
+        "optional": "cpp",
+        "semaphore": "cpp",
+        "stop_token": "cpp"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

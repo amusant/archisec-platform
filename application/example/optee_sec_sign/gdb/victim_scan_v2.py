@@ -175,7 +175,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         PRINT("FINISHED")
         self.m5end=LeaveGem5WhenExit()
         header=scan.print_top_score()
-        with  open("system.realview.uart3.device","r") as uart3:
+        with open("system.realview.uart3.device","r") as uart3:
             print(uart3.read())
         self.setupBp.generateReport()
         print("m5out:",M5OUT_DIR())

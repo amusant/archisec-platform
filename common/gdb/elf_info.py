@@ -90,7 +90,13 @@ class ElfInfo:
         else:
             gdb.execute("symbol-file "+self.file())
     def add_symbole_file(self):
+        """
+        register the Symbole file for GDB module (postponed if not loaded)
+        """
         self._add_symbol=True
+        if self.isLoaded()==False:
+            print(f"{self} is not loaded")
+            return
         if self.offset()!=0:
             gdb.execute("add-symbol-file -o "+str(self.offset())+" "+self.file())
         else:

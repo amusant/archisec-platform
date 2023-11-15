@@ -4,5 +4,6 @@ local/
 stamps/
 Python-*/
 gcc-*/
+arm-gnu-toolchain-*/
 *.xz
 parted/

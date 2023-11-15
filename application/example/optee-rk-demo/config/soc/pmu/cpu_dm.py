@@ -7,7 +7,12 @@ class PMU_CPU_DM(PMU_DM):
         super().__init__(pmu,name,id,bus_id,default_on,None)
     def simObject(self):
         return self._pmu.active_cpus(self._cpu_n)
-    
+    def reset_cpu(self):
+        self.simObject().isa[0].reset()
+    def resume_cpu(self):
+        self.simObject().resume(self._cpu_n)
+    def suspend_cpu(self):
+        self.simObject().suspend(self._cpu_n)
     def sleepy(self):
         #we can fall asleep
         #If the good register is set

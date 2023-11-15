@@ -1,0 +1,152 @@
+"""
+This file contains the logic for parsing the label CSV
+This the file that centralizes the key point in the algorithm
+KEP: Key Execution Point
+"""
+import re
+class KEP:
+    """
+    type:
+        0-> main KEP
+        1-> information KEP (label is the var you want to display)
+        2-> global KEP: will be treeted specially acording to its label
+        3-> Special 'KEP' (will be saved on traces)
+        4-> Zone KEP entry (add its name to other KEPs' label)
+        5-> Zone KEP exit ()
+        6-> Scope KEP (differential between start and end of a scope)
+        7-> Restricted (differential inside a delay after the KEP)
+        8-> Ponctual (normal KEP)
+        9-> Delayed KEP (Cumulative with a delay)
+    """
+    type:int
+    info :list
+    pos:str
+    length:int
+    
+    _activeZone=set()
+    @staticmethod
+    def zoneReset():
+        KEP._activeZone.clear()
+    @staticmethod
+    def zoneList():
+        return KEP._activeZone
+    @staticmethod
+    def taintName(name):
+        out=str(name)
+        for z in KEP._activeZone:
+            out+=f"<{z}>"
+        return out
+    @staticmethod
+    def match(l):
+        g=l.split(";")
+        try:
+                return KEP(g)
+        except:
+                print("error on ",l)
+        return None
+    def __init__(self,m:list):
+        self.type=int(m[0])
+        self.name=str(m[1])
+        self.pos=str(m[2])
+        self.length=int(m[3])
+        self.info=m[4].split(',')
+        self.parameters=m[5]
+    def isClassic(self):
+        """Classic KEP label are label which we are expected to study correlation with
+            
+        Returns:
+            self.isDefault() or self.isPonctual() or self.isDelayed() or self.isRestricted()
+            or self.isScoped()
+        """
+        return (self.isDefault() or self.isPonctual() or self.isDelayed()
+             or self.isRestricted()  or self.isScoped())
+    def isDefault(self):#assess all correlation before the label
+        return self.type==0
+    def isInfo(self):
+        return self.type==1
+    def isGlobalStart(self):
+        return self.type==2 and self.name=="start"
+    def isGlobalEnd(self):
+        return self.type==2 and self.name=="end"
+    def isSpecial(self):
+        return self.type==3
+    def isZone(self):
+        return self.isZoneEntry() or self.isZoneExit()
+    def isZoneEntry(self):
+        return self.type==4
+    def isZoneExit(self):
+        return self.type==5
+    def isScoped(self):
+        """assess state in scope (contains finish)"""
+        return self.type==6
+    def isRestricted(self):
+        """Only assess correlation around the label (using delay)"""
+        return self.type==7
+    def isPonctual(self):
+        """
+            does not contains any delay
+        """
+        return self.type==8
+    def isDelayed(self):#this label is delayed (param=delay)
+        return self.type==9
+    def isRandom(self):
+        return self.type==10#instantiate a random label
+    def getDelay(self):
+        """
+        return delay if defined for current BreakPoint
+        """
+        if self.isRestricted() or self.isDelayed() or self.isScoped():
+            return int(self.parameters)
+        else:
+            return 0
+    def getLength(self):
+        if self.isDefault() or self.isPonctual():
+            return int(self.length)
+        elif self.isRestricted() or self.isDelayed():
+            return max(int(self.parameters),int(self.length))
+        return 0
+    def triggerZone(self):
+        if self.isZoneEntry():
+            KEP._activeZone.add(self.name)
+        if self.isZoneExit():
+            KEP._activeZone.remove(self.name)
+    def getName(self):
+        if self.isZoneEntry():
+            return f"entry[{self.name}]"
+        elif self.isZoneExit():
+            return f"exit[{self.name}]"
+        else:
+            return self.name
+    def __str__(self):
+        return self.name
+    def __repr__(self):
+        return f"{self.type};{self.name};{self.pos};{self.length};{self.info};{self.parameters}"
+    
+def gen_label_list(csv_file):
+    out=[]
+    with open(csv_file,"r") as f:
+        for l in f.readlines():
+            lab=KEP.match(l)
+            if lab!=None:
+                out.append(lab)
+    return out
+      
+def get_GlobalStart(csv_file):
+    with open(csv_file,"r") as f:
+        for l in f.readlines():
+            lab=KEP.match(l)
+            if lab!=None:
+                if lab.isGlobalStart():
+                    return lab 
+def get_GlobalEnd(csv_file):
+    with open(csv_file,"r") as f:
+        for l in f.readlines():
+            lab=KEP.match(l)
+            if lab!=None:
+                if lab.isGlobalEnd():
+                    return lab 
+
+#test
+if __name__ == "__main__":
+    li=gen_label_list("gdb/label.csv")
+    print(li)

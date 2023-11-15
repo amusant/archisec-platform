@@ -85,12 +85,12 @@ class A53_RK3399_L2(Cache,CacheHelper):
 
 
 class A72_RK3399_L1(Cache,CacheHelper):
-    tag_latency = 10#2
-    data_latency = 10#2
-    response_latency = 15#2
+    tag_latency = 12#2
+    data_latency = 12#2
+    response_latency = 12#2
     tgts_per_mshr = 8
     # Consider the L2 a victim cache also for clean lines
-    writeback_clean = True
+    writeback_clean = False
     tags = BaseSetAssoc()
     replacement_policy = RandomRP()
 class A72_RK3399_L1I(A72_RK3399_L1):
@@ -109,14 +109,14 @@ class A72_RK3399_L1D(A72_RK3399_L1):
 class A72_RK3399_L2(Cache,CacheHelper):
     size = '1MB'
     assoc = 16
-    tag_latency = 100#15
-    data_latency = 100#15
+    tag_latency = 50#15
+    data_latency = 50#15
     response_latency =100#15
     mshrs = 16
     tgts_per_mshr = 8
     write_buffers = 8
     prefetch_on_access = True
-    clusivity = "mostly_excl"
+    clusivity = "mostly_incl"#,mostly_incl,"mostly_excl"
     # Simple stride prefetcher
     prefetcher = NULL#StridePrefetcher(degree=8, latency=1)
     tags = BaseSetAssoc()

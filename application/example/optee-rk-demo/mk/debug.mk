@@ -2,9 +2,11 @@
 ARM_TOOLCHAIN=$(realpath ../../../plat/arm-toolchain/)
 #Don't use RK toolchain => python 2
 RK_TOOLCHAIN=$(realpath  $(RK_DIR)/toolchains/)
-export PATH:=$(ARM_TOOLCHAIN)/local/bin/:$(PATH)
+export PATH:=$(ARM_TOOLCHAIN)/arm-gnu-toolchain-13.2.Rel1-x86_64-aarch64-none-linux-gnu/bin/:$(PATH)
 
 ifndef GDB
+#export PYTHONHOME:=$(ARM_TOOLCHAIN)/local/
+#export PYTHONPATH:=$(ARM_TOOLCHAIN)/local/local/lib/python3.8/site-packages/
 ifdef LD_LIBRARY_PATH
 export LD_LIBRARY_PATH:=$(ARM_TOOLCHAIN)/local/lib:$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
 else
@@ -58,4 +60,6 @@ gdb-ta:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_ta.py'
 gdb-attack:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
+gdb-vscan:
+	$(GDB) $(GDB_FLAGS) -ex 'source gdb/victim_scan/vscan.py'
 	

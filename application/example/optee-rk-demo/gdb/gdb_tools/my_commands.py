@@ -89,9 +89,17 @@ class DumpCacheToFile(gdb.Command):
     def __init__ (self):
         super (DumpCacheToFile, self).__init__ ("dumpL2ToFile",gdb.COMMAND_USER)
     def invoke (self, arg, from_tty):
-        with open(arg,"w") as f:
-            out=gdb.execute("monitor dumpCacheRaw:0,l2",to_string=True)
+        args=arg.split(",")
+        with open(args[1],"w") as f:
+            out=gdb.execute(f"monitor dumpCacheRaw:{args[0]},l2",to_string=True)
             f.write(out)
+    def complete(self, text: str, word: str) -> object:
+        if not ',' in text:
+            return [',']
+        else:
+            return super().complete(text, word)
+
+
 
 DumpCacheToFile()
 
@@ -99,9 +107,12 @@ class DumpL1CacheToFile(gdb.Command):
     def __init__ (self):
         super (DumpL1CacheToFile, self).__init__ ("dumpL1ToFile",gdb.COMMAND_USER)
     def invoke (self, arg, from_tty):
-        with open(arg,"w") as f:
-            thread=gdb.selected_thread().num-1
-            out=gdb.execute(f"monitor dumpCacheRaw:0,{thread},dcache",to_string=True)
+        args=arg.split(",")
+        cluster=args[0]
+        cpu=args[1]
+        with open(args[2],"w") as f:
+            #thread=gdb.selected_thread().num-1
+            out=gdb.execute(f"monitor dumpCacheRaw:{cluster},{cpu},dcache",to_string=True)
             f.write(out)
 
 DumpL1CacheToFile()
@@ -208,3 +219,13 @@ class MMU_Anotate(gdb.Command):
         exec_line=f"system.cpu_cluster[{clu_n}].active_cpus()[{cpu_n}].mmu._ccParams.annotate_translation={on_off}"
         monitor(f"exec:{exec_line}")
 MMU_Anotate()
+
+class WatchLine(gdb.Command):
+    def __init__ (self):
+        super (WatchLine, self).__init__ ('watchLine',gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        line_type="char[64]*"
+        line_addr=int(arg,16)&(~0x3f)
+        gdb.execute(f"aw *({line_type})0x{line_addr:x}")
+
+WatchLine()

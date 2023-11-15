@@ -7,14 +7,20 @@ if [ "$SCRIPT_CALLED" != "1" ]; then
     m5 readfile | sh;
 else
 echo "second script call";
-
+fi
 #*********************************************
 echo "mounting /dev/mmcblk0p6 on /mnt"
 mount /dev/mmcblk0p6 /mnt -o sync
 #*********************************************
 #Attack is running on m5 so we can have special flag
-export running_on_m5_flag=--m5
+export attack_on_m5_flag="--m5"
+export victim_on_m5_flag=""
+export disable_attack=$(m5 env disable_attack) #true or false
+export attack_args=$(m5 env attack_args) #-null
+#--no-victim
 export running_on_m5=true
+
+
 #Runnning embedded script (identitcal with real board)
 sh /mnt/auto.rcS
 
@@ -26,51 +32,3 @@ do
 
 done
 m5 exit
-cd /mnt/
-ls 
-insmod attack_mod.ko
-ls /sys/kernel/attack/
-#taskset 0x1 echo "1">>/sys/kernel/attack/pmuserenr
-taskset 0x1 ./attack --auto --m5
-
-#LOADING FROM gem5
-dont_install_ta=$(m5 env dont_install_ta) #true or false
-disable_victim=$(m5 env disable_victim) #true or false
-disable_attack=$(m5 env disable_attack) #true or false
-victim_th=$(m5 env victim_th) #0x4
-attack_th=$(m5 env attack_th) #0x2 #0x2/0x4/0x8
-attack_args=$(m5 env attack_args) #-null
-victim_args=$(m5 env victim_args) #1024 "test message"
-victim_fs_name=$(m5 env victim_fs_name) #/mnt/main
-
-for l in /sys/devices/system/cpu/cpu0/cache/index*;
-do echo $l;
-done;
-#informations
-/mnt/attack --caches
-
-m5 exit
-#only victim uses tas
-if [ "$dont_install_ta" != true ] ; then
-    echo 'installing TAs'
-    ls /mnt/ta
-    xtest --install-ta /mnt/ta
-fi
-
-if [ "$disable_victim" != true ] ; then
-    #launching victim
-    echo taskset $((1<<$victim_th)) $victim_fs_name $victim_args
-    taskset $((1<<$victim_th)) $victim_fs_name $victim_args 
-    #roi
-fi
-
-m5 exit
-
-while true
-do
-	echo "Press [CTRL+C] to stop.."
-	sleep 1
-
-done
-m5 exit
-fi;
