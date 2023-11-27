@@ -81,6 +81,7 @@ class StepBp:
     step=0
     thread=0
     enabled=False
+    @classmethod
     def _init_master_handler(self):
         if not hasattr(StepBp,"MASTER_HANDLER"):
             StepBp.MASTER_HANDLER=StepBpHandler()
@@ -95,11 +96,11 @@ class StepBp:
             self._enable()
     def _enable(self):
         self.__enabled=True
-        self._init_master_handler()
+        StepBp._init_master_handler()
         StepBp.MASTER_HANDLER.schedule(self)
     def _disable(self):
         self.__enabled=False
-        self._init_master_handler()
+        StepBp._init_master_handler()
         StepBp.MASTER_HANDLER.deschedule(self)
         
     def isEnabled(self):

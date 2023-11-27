@@ -29,6 +29,11 @@ ATTACK_OUTPUT="system.platform.uart2.terminal"
 DUMP_TARGET="1,l2"
 FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memWriteback()",
 "monitor exec:system.cpu_cluster[1].l2.memInvalidate()"]
+AUTOLOCK_MODE=True
+if AUTOLOCK_MODE:
+    FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].memWriteback()",
+        "monitor exec:system.cpu_cluster[1].memInvalidate()"]
+
 def PRINT(message):
     stars=['*']*os.get_terminal_size().columns
     s=(len(stars)-len(message))//2
@@ -78,12 +83,15 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.changeBin()
         if self.kep.isRestricted():
             self.dump_diff()
-            self.l2_flush()
+            #Autolock fix (no flush)
+            if(not AUTOLOCK_MODE):
+                self.l2_flush()
         elif self.kep.isDelayed():
             self.dump()
-            self.l2_flush()
+            if(not AUTOLOCK_MODE):
+                self.l2_flush()
         elif self.kep.isScoped():
-            self.dump()
+            #self.dump()
             #self.l2_flush()
             print("scope created")
             self.scope_create()
@@ -93,7 +101,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.changeBin()
         if self.kep.isScoped():
             self.dump()
-            self.l2_flush()
+            if(not AUTOLOCK_MODE):
+                self.l2_flush()
             return BP_CONTINUE
         else:
             return BP_STOP
@@ -111,8 +120,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
                 self.dump()
                 #self.l2_flush() no cache flush
             else:
-                self.dump()
-                self.l2_flush()
+                if(not AUTOLOCK_MODE):
+                    self.l2_flush()
         elif self.kep.isRestricted():
             self.pre_dump()
             self.delay_create()
@@ -151,11 +160,11 @@ class KEP_VictimScanBp(KEP_BaseBp):
         with open("about","w+") as f:
             f.write(f"date:{datetime.datetime.now()}\n")
             f.write(f"cur_thread:{gdb.selected_thread().num}\n")
-            threads=gdb.selected_inferior().threads()
-            for t in threads:
-                t.switch()
-                fr=gdb.selected_frame()
-                f.write(f"{t.num};{fr.function()},{fr.pc():x}\n")
+        #    threads=gdb.selected_inferior().threads()
+        #    for t in threads:
+        #        t.switch()
+        #        fr=gdb.selected_frame()
+        #        f.write(f"{t.num};{fr.function()},{fr.pc():x}\n")
         #register prime set: 
         tab=[]
         with open(ATTACK_OUTPUT) as f:
@@ -168,6 +177,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         scan.register_attack_addr(tab)
             
         self.l2_flush()
+        #threads[self.victim_th].switch()
         return BP_CONTINUE
     #************************************
     #end
@@ -228,8 +238,8 @@ class SetupBreakpoint (gdb.Breakpoint):
         for k in self._m5env.keys():
           m5setenv(k,str(self._m5env[k]))
     def l2_flush(self):
-        gdb.execute(FLUSH_CMDS[0])
-        gdb.execute(FLUSH_CMDS[1])
+        for c in FLUSH_CMDS:
+            gdb.execute(c)
     def stop(self):
         self.apply_env()
         self.label_csv=self.ini["general"]["label"]
@@ -352,3 +362,4 @@ INI.save("gdb.ini",True)
 #monitor("fast")
 
 setupBp=SetupBreakpoint("cpu_do_idle",INI)
+StepBp._init_master_handler()

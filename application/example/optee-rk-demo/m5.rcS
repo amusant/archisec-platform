@@ -20,10 +20,19 @@ export attack_args=$(m5 env attack_args) #-null
 #--no-victim
 export running_on_m5=true
 
+#Loading kernel module
+#insmod /mnt/attack_mod.ko
+#/mnt/attack --auto-x 30 --thread 4 --assoc 16 --victim-thread 5 --reverse --m5 
+#while true
+#do
+#	echo "Press [CTRL+C] to stop.."
+#	sleep 1
+#
+#done
 
 #Runnning embedded script (identitcal with real board)
 sh /mnt/auto.rcS
-
+m5 exit
 
 while true
 do

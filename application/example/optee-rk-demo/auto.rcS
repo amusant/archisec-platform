@@ -4,7 +4,7 @@
 echo "auto.rcS script"
 
 victim_fs_name=/mnt/main
-victim_args="-demo -key-size 1024 message-test -key /mnt/private.pem"
+victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 victim_th=0x20
 #Allow core dump
 ulimit -c unlimited
@@ -26,12 +26,12 @@ fi
 
 #running attack
 if [ "$disable_attack" != true ] ; then
-attack_th=0x10
-taskset $attack_th ./attack $attack_args $attack_on_m5_flag
+    attack_th=0x10
+    taskset $attack_th ./attack $attack_args $attack_on_m5_flag &
 fi
 
 #running victim
-taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag &
+taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
 
 
 

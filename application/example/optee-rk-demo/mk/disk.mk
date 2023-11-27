@@ -8,7 +8,8 @@ export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 DISK_DEPS= $(HOST_TA) \
 	$(TARGET_HOST) $(TARGET_ATTACK) \
  	$(TARGET_DISKS_DIR)/private.pem mk/disk.mk \
-	$(TARGET_DISKS_DIR)/auto.rcS
+	$(TARGET_DISKS_DIR)/auto.rcS \
+	$(ATTACK_MOD) 
 .default:$(TARGET_DISK)
 .PHONY: $(HOST_TA) $(TARGET_HOST) $(TARGET_ATTACK) $(TARGET_HOST_SE)
 disk:$(TARGET_DISK)
@@ -31,16 +32,19 @@ $(TARGET_DISKS_DIR)/private.pem:
 #*************************************************************************************************** 
 $(TARGET_HOST): $(TARGET_DISKS_DIR)
 	make -f mk/host.mk
-	$(CP) $@ $(TARGET_DISKS_DIR)/
+	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 $(TARGET_ATTACK):$(TARGET_DISKS_DIR)
 	make -f mk/attack.mk
-	$(CP) $@ $(TARGET_DISKS_DIR)/
+	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 $(HOST_TA): $(TARGET_DISKS_DIR)/ta/
 	make -f mk/host_ta.mk
-	$(CP) $@ $(TARGET_DISKS_DIR)/ta/
+	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
 $(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/
 	make -f mk/attack_ta.mk
-	$(CP) $@ $(TARGET_DISKS_DIR)/ta/
+	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
+$(ATTACK_MOD):$(TARGET_DISKS_DIR)/
+	make -f mk/attack_mod.mk
+	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 #**********************************************
 #TESTS
 #**********************************************

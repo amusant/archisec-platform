@@ -4,6 +4,7 @@ import m5
 from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
+import signal
 import argparse
 import sys
 m5.util.addToPath('../..')
@@ -94,6 +95,9 @@ def main():
         root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
     else:
         run(args)
+    
+    #signal.signal(signal.SIGINT, lambda *args: None)
+    #sleep()
 
 
 if __name__ == "__m5_main__":

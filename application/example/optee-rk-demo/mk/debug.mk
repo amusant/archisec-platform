@@ -2,7 +2,7 @@
 ARM_TOOLCHAIN=$(realpath ../../../plat/arm-toolchain/)
 #Don't use RK toolchain => python 2
 RK_TOOLCHAIN=$(realpath  $(RK_DIR)/toolchains/)
-export PATH:=$(ARM_TOOLCHAIN)/arm-gnu-toolchain-13.2.Rel1-x86_64-aarch64-none-linux-gnu/bin/:$(PATH)
+export PATH:=$(ARM_TOOLCHAIN)/local/bin/:$(PATH)
 
 ifndef GDB
 #export PYTHONHOME:=$(ARM_TOOLCHAIN)/local/
@@ -37,7 +37,6 @@ export ATTACK_ELF:=$(realpath $(TARGET_ATTACK))
 export HOST_TA_ELF:=$(realpath bin/$(HOST_TA_UUID).elf)
 export ATTACK_TA_ELF:=$(realpath bin/$(ATTACK_TA_UUID).elf)
 export U_BOOT_ELF:=$(RK_DIR)/u-boot/u-boot
-export U_BOOT_STRAP_ADDR:=0xfef65000
 export GDB_SYMBOL_ELFS:= $(GDB_SYMBOL_ELFS)
 export GDB_SYMBOL_DIRS:=$(GDB_SYMBOL_DIRS)
 GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\

@@ -10,6 +10,7 @@ bin
 *.scr
 *.dtb
 *.gz
+*.zip
 mnt
 lib/libteec.so
 obj/
@@ -18,3 +19,7 @@ core
 m5out
 gmon.out
 __pycache__
+m5out_ll/*.img
+m5out/*.img
+*.platform.*
+!*.platform.*.terminal

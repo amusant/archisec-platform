@@ -73,6 +73,13 @@ class DynamicVScan:
         self.label_count={"None":0}
         self.hit_count={"None":{}}
         self.hit_count_muted_conflict={"None":{}}
+        self._full_dump_file=""
+    def full_dump_file(self,file):
+        self._full_dump_file=file
+    #def write_dump_file(self,addr,):
+    #    if(self._full_dump_file!=""):
+    #        with open(self._full_dump_file,"+a") as f:
+    #            f.write(block)
     def register_attack_addr(self, addr_list:list):
         for a in addr_list:
             if not a in self.attack_addr:
@@ -280,10 +287,13 @@ class DynamicVScan:
                 
     def export_top_victims(self):
         out=[]
-        for k in self.label_list():
-            top=list(self.generate_score_ranking(k).items())[0]
-            self.sort_addr_for_set(k,top[0])
-            out.append(list(self.best_addr[k][top[0]].keys())[0])
+        try:
+            for k in self.label_list():
+                top=list(self.generate_score_ranking(k).items())[0]
+                self.sort_addr_for_set(k,top[0])
+                out.append(list(self.best_addr[k][top[0]].keys())[0])
+        except:
+            pass
         return out
     
     def save_report(self,filename,addons_text,label_csv):

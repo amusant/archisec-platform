@@ -12,6 +12,8 @@ host-se:
 	make -f mk/host_se.mk $(TARGET_HOST_SE)
 attack:
 	make -f mk/disk.mk $(TARGET_ATTACK)
+host-ta:
+	make -f mk/disk.mk $(HOST_TA)
 attack_mod:
 	make -f mk/attack_mod.mk
 bootrom:
