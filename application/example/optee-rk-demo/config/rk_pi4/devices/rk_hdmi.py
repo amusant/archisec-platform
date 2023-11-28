@@ -21,7 +21,7 @@ class RK_HDMI(RK_Pio):
             if p.isRead():
                 p.set_int(0x0)#not plugin
         #self.triggerGdb()
-        print(f"{str(self)}:UNKNOWN_REG[0x{p.daddr//4:x}]:{p.RorW()}:0x{p.to_int():x}")
+        self.print(f"{str(self)}:UNKNOWN_REG[0x{p.daddr//4:x}]:{p.RorW()}:0x{p.to_int():x}",output=["gem5"])
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
             #If we want to configure it, its real address is 0xff980000+0x0100*4 (p. 165)

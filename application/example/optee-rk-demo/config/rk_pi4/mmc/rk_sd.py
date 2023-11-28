@@ -42,20 +42,18 @@ class RK_SD(RK_Amba):
         #SDSC Card (CCS=0) uses byte unit address and SDHC 
         #SDXC Cards (CCS=1) use block unit address (512 Bytes unit)
         if ccs:
-                return 512
+            return 512
         else:
-                return 1
+            return 1
     def SD_readBlock(self,k,blklen=None,unitblk=None):
-        
         if blklen==None:
             blklen=self.getSD_BlockLen()
         if unitblk==None:
             unitblk=self.getSD_BlockUnit()
         d=None
-        offset=None
-        with open(self.img(), 'rb') as f:
-            offset=f.seek(k*unitblk,0)
-            d=f.read(blklen)
+        offset=k*unitblk
+        #d=self.SD_readBlock_IMG(offset,blklen)
+        d=self.img().read(offset,blklen)
         self.print(f"IMG read@0x{k:x}={offset} blklen:{blklen},unitblk:{unitblk}",output=["gem5","file"])
         return list(d)
     def SD_writeBlock(self,k,data,blklen=None,unitblk=None):
@@ -63,12 +61,23 @@ class RK_SD(RK_Amba):
             blklen=self.getSD_BlockLen()
         if unitblk==None:
             unitblk=self.getSD_BlockUnit()
-        offset=None
-        with open(self.img(), 'rb+') as f:
-            offset=f.seek(k*unitblk)
-            f.write(bytes(data))
-            f.flush()
+        offset=k*unitblk
+        self.img().write(offset,data)
         self.print(f"IMG write@0x{k:x}={offset} blklen:{len(data)},unitblk:{unitblk}",output=["gem5","file"])
+    
+    def SD_writeBlock_IMG(self,offset,data):
+        #with open(self.img(), 'rb+') as f:
+        #    offset=f.seek(offset)
+        #    f.write(bytes(data))
+        #    f.flush()
+        #return offset
+        return self.img().write(offset,data)
+    def SD_readBlock_IMG(self,offset,lenbytes):
+        d=None
+        with open(self.img(), 'rb') as f:
+            offset=f.seek(offset,0)
+            d=f.read(lenbytes)
+        return d
     def crc7(self,val):
         poly=0x89
         bit_lenght=1
@@ -81,8 +90,7 @@ class RK_SD(RK_Amba):
     def getSD_BlockLen(self):
         return self.regs["SDCARD_BLOCKLEN"]
     def getSD_Size(self):
-        with open(self.img(), 'rb+') as f:
-            return f.seek(0,2)
+        return self.img().size()
     def getSD_StatusRegister(self):#/sys/block/mmcblk0/device/ssr
         ssr=0x0000000000000028000090000b050900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
         #ssr=ssr&~(0x3<<510)|(0x0<<510)#modding bus width => 1bit

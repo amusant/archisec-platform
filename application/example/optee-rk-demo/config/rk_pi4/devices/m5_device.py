@@ -26,4 +26,4 @@ class M5_Device(RK_Pio):
                 p.set_int(0xdeadbeef)
         else:
             self.triggerGdb()
-        print(f"{str(self)}:{p.daddr:x}:{p.RorW()}:0x{p.to_int():x}")
+        self.print(f"{str(self)}:{p.daddr:x}:{p.RorW()}:0x{p.to_int():x}")

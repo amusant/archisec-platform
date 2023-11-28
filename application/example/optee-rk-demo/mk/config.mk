@@ -22,7 +22,7 @@ CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
 						--rowhammer-rand-seed 0 --rowhammer-enable-corruption
 CONFIG_SEMIHOSTING_OPTIONS=--semi-enable --semi-path system/semihosting/
-CONFIG_DISK_OPTIONS=--secondary-disk=$(TARGET_DISK) --root-img=$(ROOT_IMAGE)
+CONFIG_DISK_OPTIONS=--disk-img=$(TARGET_IMG) --disk-mode=virtual
 
 #--dram-layout :DRAM row placement file for adjacency computatio (not needed)
 

@@ -2,7 +2,7 @@
 LINUX_PATH		= $(RK_DIR)/linux/
 UBOOT_PATH		= $(RK_DIR)/u-boot/
 ROOT_EXT2 		= system/mmc/rootfs.ext2
-BOOT_IMG		= system/mmc/rockpi4.img
+BOOT_IMG		= $(TARGET_IMG)
 BOOT_IMG_NO_USER		= system/mmc/rockpi4_no_user.img
 USER_EXT2		= $(TARGET_DISK)
 USER_SIZE		= $(TARGET_DISK_SIZE)

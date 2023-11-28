@@ -59,7 +59,7 @@ class RK_Timer(RK_PioInt):
     def set_timer_starttime(self,val):
         self._start_time=val
         self.saved[f"TIMER_START_TIME"]=str(val)
-        self.writeToFile(f"{m5.curTick()}: start time={val}\n")
+        self.print(f"start time={val}",output=["file"])
     def get_timer_starttime(self,):
         if hasattr(self,"_start_time"):
             return self._start_time
@@ -99,14 +99,14 @@ class RK_Timer(RK_PioInt):
             val=self.update_timer_currvalue()
             if val >= self.get_timer_loadcount10():
                 if self.is_timer_interrupt():
-                    self.writeToFile(f"{m5.curTick()}: interrupt\n")
+                    self.print(f"interrupt",output=["file"])
                     self.raise_timer_interrupt()
                 #we reach the end
                 if self.is_timer_freerunning():
                      #starting again
                      self.set_timer_starttime(m5.curTick())
                      self.update_timer_currvalue()
-                     self.writeToFile(f"{m5.curTick()}: free-running auto schedule\n")
+                     self.print(f"free-running auto schedule",output=["file"])
                      self.update_event()
                 else:
                     #disabling timer
@@ -118,7 +118,7 @@ class RK_Timer(RK_PioInt):
     #modify timer state according to control register
     def update_timer_control(self):
         self.print(
-            f"{m5.curTick()}: reg updated {self.regs['TIMER_CONTROLREG']:x}, {self.get_timer_loadcount10():x}\n",output=["file"])
+            f"reg updated {self.regs['TIMER_CONTROLREG']:x}, {self.get_timer_loadcount10():x}\n",output=["file"])
         if not self.is_timer_enabled():
             self.disable_timer()
             self.update_event()
@@ -181,7 +181,7 @@ class RK_Timer(RK_PioInt):
     
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
-            print(self,"error unknow register:",hex(p.daddr))
+            self.print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
 

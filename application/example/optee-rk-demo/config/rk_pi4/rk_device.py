@@ -26,6 +26,7 @@ def data_to_int(p):
     return out
 
 class BaseRKDevice():
+    platform=Param.Platform(Parent.any)
     class Packet:
         def __init__(self,addr,data,write,secure):
             self.daddr=addr
@@ -86,8 +87,17 @@ class BaseRKDevice():
                     if root!=None:
                         self.sendToGdb(f"Triggered from {self} with {msg}")
                         root.system.workload.triggerGDB(7,0,"",0)
+                        
     def print(self,*args,sep=" ",end="\n",output=["gdb","gem5","file"],file_ext=""):
-        
+        """
+        3 output possible:
+        * gem5: automatically add device name
+        * gdb: automatically add device name
+        * file: automatillcally add current tick
+        """
+        slienced_output=[]
+        if hasattr(self.platform,"_slienced_output"):
+            slienced_output=self.platform._slienced_output
         str_arg=[]
         for a in args:
             if type(a)==str:
@@ -102,13 +112,13 @@ class BaseRKDevice():
         for o in output:
             if o not in["gdb","gem5","file"]:
                 print("unknow output:",o)
-        if "gdb" in output:
+        if "gdb" in output and not "gdb" in slienced_output:
             gdb_msg=f"{self}: {real_msg}"
             self.sendToGdb(gdb_msg)
-        if "gem5" in output:
+        if "gem5" in output and not "gem5" in slienced_output:
             gem_msg=f"{self}: {real_msg}"
             print(gem_msg,end="")
-        if "file" in output:
+        if "file" in output and not "file" in slienced_output:
             file_msg=f"{m5.curTick()}: {real_msg}"
             self.writeToFile(file_msg,file_ext)
     def writeToFile(self, string,file_ext=""):

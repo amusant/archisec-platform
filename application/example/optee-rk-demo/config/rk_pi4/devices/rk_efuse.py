@@ -30,7 +30,7 @@ class RK_efuse(RK_Pio):
 
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
-            print(self,"error unknow register:",hex(p.daddr))
+            self.print(self,"error unknow register:",hex(p.daddr))
             return False
         reg=self._REG_NAMES[p.daddr]
         

@@ -143,6 +143,8 @@ class RkPlatform(RealView):
             node.append(subnode)
 
         yield node
+    def silence_devices(self,output=["file","gem5","gdb"]):
+        self._slienced_output=output
 
     def annotateCpuDeviceNode(self, cpu, state):
         system = self.system.unproxy(self)

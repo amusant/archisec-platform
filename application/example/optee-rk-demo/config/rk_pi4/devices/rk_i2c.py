@@ -71,7 +71,7 @@ class RK_I2C(RK_Amba):
         if new_ipd&ien>0:
             if not self.isIntActive():
                 self.raiseInt()
-                print(self,"interrupt")
+                self.print(self,"interrupt")
         if old_ipd!=ipd:
             if ipd&ien==0:
                 self.clearInt()
@@ -81,17 +81,17 @@ class RK_I2C(RK_Amba):
         self._i2c_slaves= i2c_slaves
         self._fake_i2c=[]
         if self.connected():
-           print(self," i2c slave present:",self._i2c_slaves) 
+           self.print(self," i2c slave present:",self._i2c_slaves) 
     def fake_transmit(self,tx_data):
         addr=tx_data[0]>>1
         write=(tx_data[0]&0x1)==0
         if write:
             self._fake_i2c[addr]=sum([(tx_data[i+1]<<(8*i)) for i in range(len(tx_data)-1)])
-            print(f"fake i2c_w[{addr:x}]={self._fake_i2c[addr]:x}")
+            self.print(f"fake i2c_w[{addr:x}]={self._fake_i2c[addr]:x}")
     def fake_receive(self,mxaddr,mxraddr,cnt):
         addr=mxaddr[0]>>1
         raddr=mxraddr[0]>>1
-        print(f"fake i2c_r[{addr:x}]={self._fake_i2c[addr]:x}")
+        self.print(f"fake i2c_r[{addr:x}]={self._fake_i2c[addr]:x}")
         return list(self._fake_i2c[addr].to_bytes(cnt,"little"))
     def connected(self):
         return len(self._i2c_slaves)>0
@@ -163,7 +163,7 @@ class RK_I2C(RK_Amba):
             for s in self._i2c_slaves:
                  if s.match(txdata):
                      
-                     print(self,"match with",s)
+                     self.print(self,"match with",s)
                      if not s.transmit(txdata):
                         self.i2c_nak()
                      return
@@ -174,7 +174,7 @@ class RK_I2C(RK_Amba):
         r_addr=self.i2c_mrxraddr()
         cnt=self.regs["RKI2C_MRXCNT"]
         self.regs["RKI2C_MRXCNT"]=0
-        print(self,"sending:",addr,r_addr,cnt)
+        self.print(self,"sending:",addr,r_addr,cnt)
         self.i2c_receive_finished()
         self.i2c_received_byte()
         if not self.connected():
@@ -195,7 +195,7 @@ class RK_I2C(RK_Amba):
     
     def handlePacket(self,p:RK_Packet):
         if not p.daddr in self._REG_NAMES.keys():
-            print(self,"error unknow register:",hex(p.daddr))
+            self.print(self,"error unknow register:",hex(p.daddr))
             return False
         #REG name
         self._old_ipd=self.regs["RKI2C_IPD"]
@@ -238,7 +238,6 @@ class RK_I2C(RK_Amba):
             else:
                 self.regs[reg]=p.to_int()
         self.check_interrupt()
-        string=f"{reg}:0x{self.regs[reg]:x}-[{p.RorW()}:0x{p.to_int():x}]\n"
-        print(f"{str(self)}:{string}",end='')
-        self.writeToFile(string)
+        string=f"{reg}:0x{self.regs[reg]:x}-[{p.RorW()}:0x{p.to_int():x}]"
+        self.print(f"{string}",output=["gem5","file"])
             

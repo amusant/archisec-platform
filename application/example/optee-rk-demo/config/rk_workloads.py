@@ -6,6 +6,7 @@ import shlex
 import os
 from common.ObjectList import ObjectList
 from common.SysPaths import binary, disk
+from rk_pi4.mmc import RK_img
 
 class RKPiFirmware(ArmFsWorkload):
 
@@ -18,9 +19,12 @@ class RKPiFirmware(ArmFsWorkload):
     #fdt_1 rk3399-rock-pi-4b.dtb
     #"uboot","atf_2","atf_3","atf_4"
     #u-boot.dtb
-    def __init__(self, obj, system, **kwargs):
+    def __init__(self, args, system, **kwargs):
         self._start_addr=0xFFFF0000
         system.reset_addr=self._start_addr
+        self._disk_mode=args.disk_mode
+        self._disk_path=args.disk_img
+        self._disk_image=None
         super(RKPiFirmware, self).__init__(**kwargs)
         #binary("rk3399_ddr_800MHz_v"),binary("rk3399_ddr_800MHz_v"),
         self.extras = [ binary("bootrom.bin"),
@@ -53,3 +57,9 @@ class RKPiFirmware(ArmFsWorkload):
         return 0x4100d035 #0x4100d030(A53),0x4100d080(A72)
     def start_addr(self):
         return self._start_addr
+    
+    def disk_image(self):
+        if not self._disk_image:
+            print("Building disk images:",self._disk_path)
+            self._disk_image=RK_img(self._disk_path,self._disk_mode)
+        return self._disk_image

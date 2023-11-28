@@ -248,7 +248,7 @@ class RK_sdMMC(RK_SD_cmdHandler):
         self._file=None
         self.resetFifo()
     def img(self):
-        return self.system.disk_img()
+        return self.system.workload.disk_image()
     
     def IDMACenabled(self):
         return (self.regs["SDMMC_BMOD"]&0x80)>0

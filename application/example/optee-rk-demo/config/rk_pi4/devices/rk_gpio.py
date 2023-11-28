@@ -68,12 +68,12 @@ class RK_GPIO(RK_PioInt):
         self.regs["GPIO_INT_STATUS"]=int_status
         if int_status>0:
             if not self.isIntActive():
-                self.writeToFile(f"{m5.curTick()}:Interrupt\n")
+                self.print(f"Interrupt\n",output=["file"])
                 self.raiseInt()
                 
         else:
             if self.isIntActive():
-                self.writeToFile(f"{m5.curTick()}:Interrupt cleared\n")
+                self.print(f"Interrupt cleared\n",output=["file"])
                 self.clearInt()
         #string=(f"polarity={polarity:x},edge_vec={edge_vec:x},level_vec={level_vec:x},"+
         #      f"raw_int={raw_int:x},rising_edge_vec={rising_edge_vec:x},"+

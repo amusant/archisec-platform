@@ -10,7 +10,6 @@ import random
 import datetime
 from auto_elf import *
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from ini_param import IniFile
 import os
 import shutil
 import re
@@ -47,13 +46,29 @@ def PRINT(message):
 class KEP_VictimScanBp(KEP_BaseBp):
     def __init__ (self,kep:KEP,elfi,*args,**kwargs):
         super(KEP_VictimScanBp,self).__init__(kep,elfi)
-    def dump(self):
-        print("dumping cache :",self.name())
-        blocks=gdb_mem.dump_cache(DUMP_TARGET)
-        scan.add_cache_block_dump(self.name(),blocks)
+
+    def scan_add_dump(self,dump):
+        scan.add_dump_info(dump)
+        if AUTOLOCK_MODE:
+            state_list=n_hit_per_set(dump)
+        else:
+            state_list=one_hit_per_set(dump)
+
+        scan.add_kep_state_list(self.name(),state_list)
         for z in KEP.zoneList():
             #zone don't conflict with other label
-            scan.add_cache_block_dump(z,blocks,ignore_conflict=True)
+            scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
+    def dump(self):
+        print("dumping cache :",self.name())
+        dump=gdb_mem.dump_cache(DUMP_TARGET)
+        self.scan_add_dump(dump)
+        #state_list=one_hit_per_set(dump)
+        ##scan.add_cache_block_dump(self.name(),blocks)
+        #scan.add_dump_info(dump)
+        #scan.add_kep_state_list(self.name(),state_list)
+        #for z in KEP.zoneList():
+        #    #zone don't conflict with other label
+        #    scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
     def dump_diff(self):
         diff_block=[]
         if hasattr(self,"_dump_blocks"):
@@ -61,7 +76,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
             for b in blocks:
                 if not b in self._dump_blocks:
                     diff_block.append(b)
-            scan.add_cache_block_dump(self.name(),diff_block)
+            #Not processing differential dump
+            self.scan_add_dump(diff_block)
     def dump_accumulate(self):
         #avoid delay label influence
         if hasattr(self,"_dump_blocks"):
@@ -69,7 +85,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
             for b in self._dump_blocks:
                 if not b in blocks:
                     blocks.append(b)
-            scan.add_cache_block_dump(self.name(),blocks)
+            self.scan_add_dump(blocks)
     def pre_dump(self):
         print("pre_dumping cache :",self.name())
         self._dump_blocks=gdb_mem.dump_cache(DUMP_TARGET)
@@ -77,8 +93,11 @@ class KEP_VictimScanBp(KEP_BaseBp):
         blocks=gdb_mem.dump_cache(DUMP_TARGET)
         scan.add_cache_block_dump("None",blocks)
     def l2_flush(self):
-        gdb.execute(FLUSH_CMDS[0])
-        gdb.execute(FLUSH_CMDS[1])
+        #Dont flush in autolock 
+        #we use a mertric that is altered by flush
+        if not AUTOLOCK_MODE:
+            gdb.execute(FLUSH_CMDS[0])
+            gdb.execute(FLUSH_CMDS[1])
     def delay_stop(self):
         self.changeBin()
         if self.kep.isRestricted():

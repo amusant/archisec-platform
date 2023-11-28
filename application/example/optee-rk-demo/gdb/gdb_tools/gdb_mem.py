@@ -50,6 +50,7 @@ def resolve_address(addr):
 def dump_cache(target="0,l2"):
     """dump cache
 
+        return a list [paddr,set,way]
     Args:
         cache entry example:
             Addr: 0x80f80080, Block: state: 6 (E) writable: 1 readable: 1 dirty: 0 prefetched: 0 | tag: 0x80f8 secure: 0 valid: 1 | set: 0x2 way: 0x1

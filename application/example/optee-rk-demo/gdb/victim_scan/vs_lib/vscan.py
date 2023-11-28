@@ -50,17 +50,8 @@ class DynamicVScan:
     def save_to_file(self,filename):
         with open(filename, 'w') as f:
             f.write(self.toJSON())
-    def save_data(self,filename):
-        with open(filename, 'w') as f:
-            for e in self.point_list:
-                f.write(">>>")
-                f.write(e[0])
-                f.write("\n")
-                for d in e[1]:
-                    for c in d:
-                        f.write(c)
-                        f.write(";")
-                    f.write("\n")  
+    def save_dump(self,blocks):
+        self.point_list.append(blocks)
     def __init__(self):
         self.index_size=0
         self.way_count=0
@@ -122,7 +113,7 @@ class DynamicVScan:
                         val-=(h[n][s]/l[n])/(len(labels)-1)
                         pass
         return val
-    def update_hit_count(self,name,s,ignore_conflict):
+    def increase_hit_count(self,name,s,ignore_conflict):
         if s not in self.hit_count[name].keys():
             self.hit_count[name][s]=1
             self.hit_count_muted_conflict[name][s]=int(ignore_conflict)
@@ -151,14 +142,21 @@ class DynamicVScan:
                 self.best_addr[k][s]={}#adding the lacking set
             if not addr in self.best_addr[k][s].keys():
                 self.best_addr[k][s][addr]=0
+    def add_dump_info(self,dump):
+        """
+        dump is a list of [paddr,set,way]
+        """
+        for b in dump:
+            self.index_size=int(b[1],16)if int(b[1],16)>self.index_size else self.index_size 
+            self.way_count=int(b[2],16)if int(b[2],16)>self.way_count else self.way_count 
     def add_cache_block_dump(self,name:str,block:list,ignore_conflict=False):
         """add a block dump to the dictionary
-
+            Don't use this function please
         Args:
             name (str): "name of the point" (None is a special point)
             block (list): list of tupple (Addr, set,way)
         """
-        self.point_list.append((name,block.copy()))
+        self.save_dump(name,block.copy())
         hit_set=[]
         primed_set={}
         self.register_name(name)
@@ -166,30 +164,45 @@ class DynamicVScan:
         for b in block:
             self.index_size=int(b[1],16)if int(b[1],16)>self.index_size else self.index_size 
             self.way_count=int(b[2],16)if int(b[2],16)>self.way_count else self.way_count 
-            
+            self.update_best_address(name,b[1],b[0])
+            #counting each   
             if b[0] in self.attack_addr:
                 if b[0] not in primed_set.keys():
                     primed_set[b[0]]=0
                 primed_set[b[0]]+=1
-                continue #ignoring attack addresses (address that are from the prime set)
-            self.update_best_address(name,b[1],b[0])
-            #counting each set only once even if in multiple way
+                continue #ignoring attack addresses (address that are from the prime set)set only once even if in multiple way
             if b[1] not in hit_set:
-                self.update_hit_count(name,b[1],ignore_conflict)
+                self.increase_hit_count(name,b[1],ignore_conflict)
                 hit_set.append(b[1])
         
         #counting the fact that the prime set is complete as 
         #a hit for all name that are not None
-        if name != "None":
-            for s in primed_set.keys():
-                if primed_set[s]==self.way_count:
-                    if s not in hit_set:
-                       self.update_hit_count(name,s,ignore_conflict)
-                       hit_set.append(b[1])
-                       if s not in self.attack_full_hit.keys():
-                           self.attack_full_hit[s]=0
-                       self.attack_full_hit[s]+=1
-        
+        #if name != "None":
+        #    for s in primed_set.keys():
+        #        if primed_set[s]==self.way_count:
+        #            if s not in hit_set:
+        #               self.increase_hit_count(name,s,ignore_conflict)
+        #               hit_set.append(b[1])
+        #               if s not in self.attack_full_hit.keys():
+        #                   self.attack_full_hit[s]=0
+        #               self.attack_full_hit[s]+=1
+    def add_kep_state_list(self,name,state_addr_list:list,ignore_conflict=False):
+        """
+        Register a new KEP event from class *name*
+        state_addr_list is a list of [state,[addr0,addr1,...]]
+        where state is a individual detectable state
+        and addr0,addr1 is a list of addr that caused that state
+        """
+        self.register_name(name)
+        self.label_count[name]+=1
+        for e in state_addr_list:
+            self.add_kep_individual_state(name,e[0],e[1],ignore_conflict)
+    
+    def add_kep_individual_state(self,name:str,state,addrs:list,ignore_conflict=False):
+        self.register_name(name)
+        for a in addrs:
+            self.update_best_address(name,state,a)
+        self.increase_hit_count(name,state,ignore_conflict)
     def generate_score_ranking(self,name):
         score_table={k: self.score(name,k) for k in self.hit_count[name].keys()}
         return {k: v for k, v in sorted(score_table.items(), key=lambda item: item[1],reverse=True)}
