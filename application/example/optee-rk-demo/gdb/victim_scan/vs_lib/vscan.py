@@ -50,7 +50,7 @@ class DynamicVScan:
     def save_to_file(self,filename):
         with open(filename, 'w') as f:
             f.write(self.toJSON())
-    def save_dump(self,blocks):
+    def save_dump(self,name,blocks):
         self.point_list.append(blocks)
     def __init__(self):
         self.index_size=0

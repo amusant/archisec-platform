@@ -81,6 +81,7 @@ class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
             except BaseException as e:
                 print(e)
                 traceback.print_exc(file=sys.stdout)
+                return BP_STOP
         def out_of_scope (self):
             self.abnormal=True
             return self.KEPfun()

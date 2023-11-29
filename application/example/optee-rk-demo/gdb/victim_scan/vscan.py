@@ -30,8 +30,9 @@ FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memWriteback()",
 "monitor exec:system.cpu_cluster[1].l2.memInvalidate()"]
 AUTOLOCK_MODE=True
 if AUTOLOCK_MODE:
-    FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].memWriteback()",
-        "monitor exec:system.cpu_cluster[1].memInvalidate()"]
+    FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memEvict()",        
+    ]
+VICTIM_THREAD=None
 
 def PRINT(message):
     stars=['*']*os.get_terminal_size().columns
@@ -49,15 +50,16 @@ class KEP_VictimScanBp(KEP_BaseBp):
 
     def scan_add_dump(self,dump):
         scan.add_dump_info(dump)
+        state_list=None
         if AUTOLOCK_MODE:
             state_list=n_hit_per_set(dump)
         else:
             state_list=one_hit_per_set(dump)
 
         scan.add_kep_state_list(self.name(),state_list)
-        for z in KEP.zoneList():
-            #zone don't conflict with other label
-            scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
+        #for z in KEP.zoneList():
+        #    #zone don't conflict with other label
+        #    scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
     def dump(self):
         print("dumping cache :",self.name())
         dump=gdb_mem.dump_cache(DUMP_TARGET)
@@ -93,11 +95,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
         blocks=gdb_mem.dump_cache(DUMP_TARGET)
         scan.add_cache_block_dump("None",blocks)
     def l2_flush(self):
-        #Dont flush in autolock 
-        #we use a mertric that is altered by flush
-        if not AUTOLOCK_MODE:
-            gdb.execute(FLUSH_CMDS[0])
-            gdb.execute(FLUSH_CMDS[1])
+        for c in FLUSH_CMDS:
+            gdb.execute(c)
     def delay_stop(self):
         self.changeBin()
         if self.kep.isRestricted():
@@ -107,6 +106,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
                 self.l2_flush()
         elif self.kep.isDelayed():
             self.dump()
+            #Autolock fix (no flush)
             if(not AUTOLOCK_MODE):
                 self.l2_flush()
         elif self.kep.isScoped():
@@ -162,6 +162,12 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.setupBp.clock_start()
         self.changeBin()
         self.victim_th=gdb.selected_thread().num-1
+        VICTIM_THREAD=self.victim_th
+        if AUTOLOCK_MODE:
+            Cd=f"monitor exec:system.cpu_cluster[1].active_cpus()[{self.victim_th}].dcache.memEvict()"
+            Ci=f"monitor exec:system.cpu_cluster[1].active_cpus()[{self.victim_th}].icache.memEvict()"
+            FLUSH_CMDS.append(Cd)
+            FLUSH_CMDS.append(Ci)
         PRINT("STARTING")
         #goSlow()
         #v=gdb.execute("continue",to_string=True)
@@ -179,6 +185,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
         with open("about","w+") as f:
             f.write(f"date:{datetime.datetime.now()}\n")
             f.write(f"cur_thread:{gdb.selected_thread().num}\n")
+            for p in self.kep_bp_list:
+                f.write(f"KEP:{p.__repr__()}")
         #    threads=gdb.selected_inferior().threads()
         #    for t in threads:
         #        t.switch()
