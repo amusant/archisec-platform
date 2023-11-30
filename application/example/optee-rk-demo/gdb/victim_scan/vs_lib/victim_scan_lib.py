@@ -22,9 +22,11 @@ class KEPElfBp(ElfBp):
         try:
             return self.KEPfun()
         except BaseException as e:
-            print(e)
+            print(type(self),e)
             traceback.print_exc(file=sys.stdout)
-            return BP_STOP
+        except:
+            traceback.print_exc(file=sys.stdout)
+        return BP_STOP
 class KEPTABp(TABreakpoint):
     def __init__ (self,pos,elf:TAElfInfo,KEPbp,fun):
         self.KEPbp=KEPbp
@@ -34,9 +36,11 @@ class KEPTABp(TABreakpoint):
         try:
             return self.KEPfun()
         except BaseException as e:
-            print(e)
+            print(type(self),e)
             traceback.print_exc(file=sys.stdout)
-            return BP_STOP
+        except:
+            traceback.print_exc(file=sys.stdout)
+        return BP_STOP
 class KEPLinuxBp(LinuxBreakpoint):
     def __init__ (self,pos,elf:LinuxElfInfo,KEPbp,fun):
         self.KEPbp=KEPbp
@@ -46,9 +50,11 @@ class KEPLinuxBp(LinuxBreakpoint):
         try:
             return self.KEPfun()
         except BaseException as e:
-            print(e)
+            print(type(self),e)
             traceback.print_exc(file=sys.stdout)
-            return BP_STOP
+        except:
+            traceback.print_exc(file=sys.stdout)
+        return BP_STOP
 class KEPStepBp(StepBp):
     def __init__(self, step, thread,KEPbp,fun):
         #default: thread=-1, step=-1
@@ -60,9 +66,11 @@ class KEPStepBp(StepBp):
         try:
             return self.KEPfun()
         except BaseException as e:
-                print(e)
-                traceback.print_exc(file=sys.stdout)
-                return BP_STOP
+            print(type(self),e)
+            traceback.print_exc(file=sys.stdout)
+        except:
+            traceback.print_exc(file=sys.stdout)
+        return BP_STOP
 class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
         def __init__(self,frame,elfi:ElfInfo,kep_bp,fun):
             self.elfi=elfi
@@ -79,12 +87,14 @@ class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
             try:
                 return self.KEPfun()
             except BaseException as e:
-                print(e)
+                print(type(self),e)
                 traceback.print_exc(file=sys.stdout)
-                return BP_STOP
+            except:
+                traceback.print_exc(file=sys.stdout)
+            return BP_STOP
         def out_of_scope (self):
             self.abnormal=True
-            return self.KEPfun()
+            return BP_STOP
         def __del__(self):
             pass
             #self.enabled=False
@@ -98,6 +108,8 @@ class KEP_BaseBp:
     BP_CLASS=KEPElfBp#pos,bin,KEP,fun
     STEP_BP_CLASS=KEPStepBp#step,thread,KEP,fun
     SCOPE_BP_CLASS=KEPScopeExitBreakpoint#frame,elfi,KEP,fun
+    def __repr__(self):
+        return f"{self.name()}:{self.kep.__repr__()}"
     def __init__ (self,kep:KEP,elfi:ElfInfo):
         self.kep=kep
         self.elfi=elfi
@@ -252,10 +264,12 @@ class AttackHandler:
             try:
                 return self.handler.start_stop()
             except BaseException as e:
-                print(e)
+                print(type(self),e)
                 traceback.print_exc(file=sys.stdout)
-                return BP_STOP
-            
+            except:
+                traceback.print_exc(file=sys.stdout)
+            return BP_STOP
+
     class AttackEndBreakpoint():
         def __init__(self,handler):
             self.handler=handler
@@ -268,9 +282,11 @@ class AttackHandler:
             try:
                 return self.handler.end_stop()
             except BaseException as e:
-                print(e)
+                print(type(self),e)
                 traceback.print_exc(file=sys.stdout)
-                return BP_STOP
+            except:
+                traceback.print_exc(file=sys.stdout)
+            return BP_STOP
             
     #LINUX
     class AttackLinuxStartBP(AttackStartBreakpoint,LinuxBreakpoint):

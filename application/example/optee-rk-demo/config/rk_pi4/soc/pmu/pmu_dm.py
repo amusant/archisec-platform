@@ -202,6 +202,7 @@ from m5.objects.PyPower import PyPowerState
 from m5.objects.PyAmbaPower import PyAmbaPowerState
 from m5.objects.PowerState import PowerState
 from rk_pi4.rk_device import *
+import traceback
 UNDEFINED=_m5.enum_PwrState.enum_PwrState.UNDEFINED
 ON=_m5.enum_PwrState.enum_PwrState.ON
 OFF=_m5.enum_PwrState.enum_PwrState.OFF
@@ -247,8 +248,11 @@ class PMU_DM():
             super().__init__(**kwargs)
             self._main_dmps=main_dmps
             self._main_dmps.register_proxy(self)
+            print(self,"initied tracking", main_dmps)
         def set(self,v):
-            self._main_dmps._pmu_dm.print(f"Not doing anything for {self}.set")
+            self._main_dmps.set(v)
+            #self._main_dmps._pmu_dm.print(f"Not doing anything for {self}.set")
+            #self._main_dmps._pmu_dm.print(traceback.format_stack(None,3))
             return None
         def updateCallback(self):
             #CC object exist if this is called
