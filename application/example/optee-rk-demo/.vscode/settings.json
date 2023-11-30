@@ -82,7 +82,8 @@
         "condition_variable": "cpp",
         "optional": "cpp",
         "semaphore": "cpp",
-        "stop_token": "cpp"
+        "stop_token": "cpp",
+        "variant": "cpp"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

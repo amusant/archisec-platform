@@ -1,0 +1,44 @@
+[
+  {
+    "location": "/gdb/debug_attack.py",
+    "line": [
+      {
+        "line": 29,
+        "character": 0
+      },
+      {
+        "line": 29,
+        "character": 0
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "location": "/config/rk_pi4/soc/pmu/rk_pmu.py",
+    "line": [
+      {
+        "line": 208,
+        "character": 0
+      },
+      {
+        "line": 208,
+        "character": 0
+      }
+    ],
+    "enabled": true
+  },
+  {
+    "location": "/lib/libmbedtls/mbedtls/library/bignum.c",
+    "line": [
+      {
+        "line": 2910,
+        "character": 0
+      },
+      {
+        "line": 2910,
+        "character": 0
+      }
+    ],
+    "enabled": true
+  }
+]

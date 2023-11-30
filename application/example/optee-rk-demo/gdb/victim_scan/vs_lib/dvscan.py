@@ -50,13 +50,13 @@ class DynamicVScan:
     def save_to_file(self,filename):
         with open(filename, 'w') as f:
             f.write(self.toJSON())
-    def save_dump(self,blocks):
+    def save_dump(self,name,blocks):
         self.point_list.append(blocks)
     def __init__(self):
         self.index_size=0
         self.way_count=0
         self.score_dict={}
-        self.score_value={"none":-50,"label":100,"conflict":-30}
+        self.score_value={"none":1,"kep":2,"conflict":1}
         self.best_addr={"None":{}}
         self.point_list=[]
         self.attack_addr=[]
@@ -100,17 +100,18 @@ class DynamicVScan:
         val=0
         h=self.hit_count
         l=self.label_count
+        w=self.score_value
         labels=self.hit_count.keys()
         for n in self.hit_count.keys():
             sets=self.hit_count[n].keys()
             if s in self.hit_count[n].keys():
                 if h[n][s]!=0:
                     if n =="None":
-                        val-=h[n][s]/l[n]
+                        val-=w["none"]*h[n][s]/l[n]
                     elif n==name:
-                        val+=h[n][s]/l[n]
+                        val+=w["kep"]*h[n][s]/l[n]
                     else:
-                        val-=(h[n][s]/l[n])/(len(labels)-1)
+                        val-=w["conflict"]*(h[n][s]/l[n])/(len(labels)-1)
                         pass
         return val
     def increase_hit_count(self,name,s,ignore_conflict):
@@ -252,11 +253,15 @@ class DynamicVScan:
         header+="victim scan info\n"
         header+=f"score value:{self.score_value}\n"
         header+=f"Score ranking:\n"
+        def l_bound_or_max(n,l:list):
+            return min(n if n>0 else len(l),len(l))
+
         for k in self.label_list():
             self.sort_hit_count(k)
             header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
             l=list(self.generate_score_ranking(k).items())
-            for i in range(0,min(n,len(l))):
+            
+            for i in range(0,l_bound_or_max(n,l)):
                 s=l[i]
                 self.sort_addr_for_set(k,s[0])
                 header+=f"({i+1}):{s[0]}\n"
@@ -264,20 +269,20 @@ class DynamicVScan:
                 header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
                 header+=f"\t top_addr:\n"
                 addr_list=list(self.best_addr[k][s[0]].items())
-                for j in range(min(addr_n,len(addr_list))):
+                for j in range(l_bound_or_max(addr_n,addr_list)):
                     addr=addr_list[j][0]
                     hit=addr_list[j][1]
                     header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
             l=list(self.hit_count[k].items())
             header+=f"Set ranking:\n"
-            for i in range(0,min(n,len(l))):
+            for i in range(0,l_bound_or_max(top_setn,l)):
                 s=l[i]
                 self.sort_addr_for_set(k,s[0])
                 header+=f"({i+1}):{s[0]}\n"
                 header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
                 header+=f"\t top_addr:\n"
                 addr_list=list(self.best_addr[k][s[0]].items())
-                for j in range(min(addr_n,len(addr_list))):
+                for j in range(l_bound_or_max(addr_n,addr_list)):
                     addr=addr_list[j][0]
                     hit=addr_list[j][1]
                     header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
@@ -311,7 +316,7 @@ class DynamicVScan:
     
     def save_report(self,filename,addons_text,label_csv):
         with open(filename, "w") as f:
-            info=self.export_info(5,5)
+            info=self.export_info(0,0,0)
             f.write(info)
             f.write("\n\n*******ADDONS INFO*****\n")
             f.write(addons_text)

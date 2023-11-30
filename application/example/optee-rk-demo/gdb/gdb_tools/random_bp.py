@@ -72,7 +72,7 @@ class StepBpHandler:
                             print("SIGHUP:stopped")
             except BaseException as e:
                 print(type(event),event,event.stop_signal)
-                print(e)
+                print(type(self),e)
                 traceback.print_exc(file=sys.stdout)
         print("registering StepBpHandler")
         gdb.events.stop.connect(stop_handler)

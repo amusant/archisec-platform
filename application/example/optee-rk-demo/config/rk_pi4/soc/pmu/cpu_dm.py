@@ -9,6 +9,7 @@ class PMU_CPU_DM(PMU_DM):
         cpu_2=self.proxySimObject()
         if cpu_2:
             cpu_2.power_state=PMU_DM.DM_ProxyPowerState(self.power_state())
+            print("created proxy for",cpu_2)
     def simObject(self):
         return self._pmu.active_cpus(self._cpu_n)
     def proxySimObject(self):

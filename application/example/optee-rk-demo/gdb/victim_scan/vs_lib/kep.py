@@ -7,7 +7,7 @@ import re
 class KEP:
     """
     type:
-        0-> main KEP
+        0-> Ponctual KEP
         1-> information KEP (label is the var you want to display)
         2-> global KEP: will be treeted specially acording to its label
         3-> Special 'KEP' (will be saved on traces)
@@ -15,8 +15,11 @@ class KEP:
         5-> Zone KEP exit ()
         6-> Scope KEP (differential between start and end of a scope)
         7-> Restricted (differential inside a delay after the KEP)
-        8-> Ponctual (normal KEP)
+        8-> PonctualFlush (normal KEP but necessarly flush cache on it)
         9-> Delayed KEP (Cumulative with a delay)
+        10-> Random
+        11-> Segment entry
+        12-> Segment Exit
     """
     type:int
     info :list
@@ -24,6 +27,7 @@ class KEP:
     length:int
     
     _activeZone=set()
+    _activeSegment=set()
     @staticmethod
     def zoneReset():
         KEP._activeZone.clear()
@@ -46,34 +50,41 @@ class KEP:
         return None
     def __init__(self,m:list):
         self.type=int(m[0])
-        self.name=str(m[1])
+        self._name=str(m[1])
         self.pos=str(m[2])
         self.length=int(m[3])
         self.info=m[4].split(',')
         self.parameters=m[5]
+    def name(self):
+        return self._name
     def isClassic(self):
         """Classic KEP label are label which we are expected to study correlation with
             
         Returns:
-            self.isDefault() or self.isPonctual() or self.isDelayed() or self.isRestricted()
+            self.isPonctualFlush() or self.isPonctual() or self.isDelayed() or self.isRestricted()
             or self.isScoped()
         """
-        return (self.isDefault() or self.isPonctual() or self.isDelayed()
-             or self.isRestricted()  or self.isScoped())
-    def isDefault(self):#assess all correlation before the label
+        return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
+             or self.isRestricted()  or self.isScoped()or self.isSegmentEntry()
+             or self.isSegmentExit())
+    def isPonctual(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
         return self.type==1
     def isGlobalStart(self):
-        return self.type==2 and self.name=="start"
+        return self.type==2 and self.name()=="start"
     def isGlobalEnd(self):
-        return self.type==2 and self.name=="end"
+        return self.type==2 and self.name()=="end"
     def isSpecial(self):
         return self.type==3
     def isZone(self):
         return self.isZoneEntry() or self.isZoneExit()
     def isZoneEntry(self):
         return self.type==4
+    def isSegmentExit(self):
+        return self.type==12
+    def isSegmentEntry(self):
+        return self.type==11
     def isZoneExit(self):
         return self.type==5
     def isScoped(self):
@@ -82,7 +93,7 @@ class KEP:
     def isRestricted(self):
         """Only assess correlation around the label (using delay)"""
         return self.type==7
-    def isPonctual(self):
+    def isPonctualFlush(self):
         """
             does not contains any delay
         """
@@ -100,27 +111,32 @@ class KEP:
         else:
             return 0
     def getLength(self):
-        if self.isDefault() or self.isPonctual():
+        if self.isPonctualFlush() or self.isPonctual():
             return int(self.length)
         elif self.isRestricted() or self.isDelayed():
             return max(int(self.parameters),int(self.length))
         return 0
     def triggerZone(self):
         if self.isZoneEntry():
-            KEP._activeZone.add(self.name)
+            KEP._activeZone.add(self.name())
         if self.isZoneExit():
-            KEP._activeZone.remove(self.name)
+            KEP._activeZone.remove(self.name())
+    def triggerSegment(self):
+        if self.isSegmentEntry():
+            KEP._activeSegment.add(self.name())
+        if self.isSegmentExit():
+            KEP._activeSegment.remove(self.name())
     def getName(self):
         if self.isZoneEntry():
-            return f"entry[{self.name}]"
+            return f"entry[{self.name()}]"
         elif self.isZoneExit():
-            return f"exit[{self.name}]"
+            return f"exit[{self.name()}]"
         else:
-            return self.name
+            return self.name()
     def __str__(self):
-        return self.name
+        return self.name()
     def __repr__(self):
-        return f"{self.type};{self.name};{self.pos};{self.length};{self.info};{self.parameters}"
+        return f"{self.type};{self.name()};{self.pos};{self.length};{self.info};{self.parameters}"
     
 def gen_label_list(csv_file):
     out=[]

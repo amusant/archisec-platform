@@ -15,6 +15,7 @@ import shutil
 import re
 from victim_scan.vs_lib import *
 import time
+import asyncio
 
 
 first=None
@@ -30,8 +31,9 @@ FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memWriteback()",
 "monitor exec:system.cpu_cluster[1].l2.memInvalidate()"]
 AUTOLOCK_MODE=True
 if AUTOLOCK_MODE:
-    FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].memWriteback()",
-        "monitor exec:system.cpu_cluster[1].memInvalidate()"]
+    FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memEvict()",        
+    ]
+VICTIM_THREAD=None
 
 def PRINT(message):
     stars=['*']*os.get_terminal_size().columns
@@ -41,27 +43,29 @@ def PRINT(message):
     print(''.join(stars[0:s])+message.upper()+''.join(stars[e:]))
     print(''.join(stars))
 
-
-    
-class KEP_VictimScanBp(KEP_BaseBp):
-    def __init__ (self,kep:KEP,elfi,*args,**kwargs):
-        super(KEP_VictimScanBp,self).__init__(kep,elfi)
-
-    def scan_add_dump(self,dump):
+def scan_add_dump(name,dump):
         scan.add_dump_info(dump)
+        state_list=None
         if AUTOLOCK_MODE:
             state_list=n_hit_per_set(dump)
         else:
             state_list=one_hit_per_set(dump)
 
-        scan.add_kep_state_list(self.name(),state_list)
-        for z in KEP.zoneList():
-            #zone don't conflict with other label
-            scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
+        scan.add_kep_state_list(name,state_list)
+    
+class KEP_VictimScanBp(KEP_BaseBp):
+    _SegmentControl={}
+    def __init__ (self,kep:KEP,elfi,*args,**kwargs):
+        super(KEP_VictimScanBp,self).__init__(kep,elfi)
+
+
+        #for z in KEP.zoneList():
+        #    #zone don't conflict with other label
+        #    scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
     def dump(self):
         print("dumping cache :",self.name())
         dump=gdb_mem.dump_cache(DUMP_TARGET)
-        self.scan_add_dump(dump)
+        scan_add_dump(self.name(),dump)
         #state_list=one_hit_per_set(dump)
         ##scan.add_cache_block_dump(self.name(),blocks)
         #scan.add_dump_info(dump)
@@ -77,7 +81,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
                 if not b in self._dump_blocks:
                     diff_block.append(b)
             #Not processing differential dump
-            self.scan_add_dump(diff_block)
+            scan_add_dump(self.name(),diff_block)
     def dump_accumulate(self):
         #avoid delay label influence
         if hasattr(self,"_dump_blocks"):
@@ -85,30 +89,33 @@ class KEP_VictimScanBp(KEP_BaseBp):
             for b in self._dump_blocks:
                 if not b in blocks:
                     blocks.append(b)
-            self.scan_add_dump(blocks)
+            scan_add_dump(self.name(),blocks)
     def pre_dump(self):
         print("pre_dumping cache :",self.name())
         self._dump_blocks=gdb_mem.dump_cache(DUMP_TARGET)
     def dump_none(self):
+        print("dumping cache :","None")
         blocks=gdb_mem.dump_cache(DUMP_TARGET)
-        scan.add_cache_block_dump("None",blocks)
+        scan_add_dump("None",blocks)
     def l2_flush(self):
-        #Dont flush in autolock 
-        #we use a mertric that is altered by flush
-        if not AUTOLOCK_MODE:
-            gdb.execute(FLUSH_CMDS[0])
-            gdb.execute(FLUSH_CMDS[1])
+        """
+        When  to  flush:
+            -When the next BP is ponctual
+            -When dumping (for None it generally not needed)
+        AUTOLOCK flush is special 
+            (it only simulate an attacker eviction power)
+        """
+        print("L2 FLUSH")
+        for c in FLUSH_CMDS:
+            gdb.execute(c)
     def delay_stop(self):
         self.changeBin()
         if self.kep.isRestricted():
             self.dump_diff()
-            #Autolock fix (no flush)
-            if(not AUTOLOCK_MODE):
-                self.l2_flush()
+            self.l2_flush()
         elif self.kep.isDelayed():
             self.dump()
-            if(not AUTOLOCK_MODE):
-                self.l2_flush()
+            self.l2_flush()
         elif self.kep.isScoped():
             #self.dump()
             #self.l2_flush()
@@ -120,8 +127,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.changeBin()
         if self.kep.isScoped():
             self.dump()
-            if(not AUTOLOCK_MODE):
-                self.l2_flush()
+            self.l2_flush()
             return BP_CONTINUE
         else:
             return BP_STOP
@@ -133,28 +139,36 @@ class KEP_VictimScanBp(KEP_BaseBp):
                 if (tic-self.last_tick) <self.getLength():
                     return BP_CONTINUE
         print(">>>point",self.name(), "@",tic)
-        if self.kep.isDefault() or self.kep.isPonctual():
+        if self.kep.isPonctualFlush() or self.kep.isPonctual():
             if self.name()=="None":
                 #if None classical dump
                 self.dump()
-                #self.l2_flush() no cache flush
-            else:
-                if(not AUTOLOCK_MODE):
+                if self.kep.isPonctualFlush():
                     self.l2_flush()
+            else:
+                self.l2_flush()
         elif self.kep.isRestricted():
             self.pre_dump()
             self.delay_create()
         elif self.kep.isDelayed():
             self.delay_create()
         elif self.kep.isScoped():
-            self.dump_none()
-            self.l2_flush()
+            #self.dump_none()
+            #self.l2_flush()
             self.delay_create()
-        scan.print_top_score(3)
+        self.report_state()
         if self.getLength()>0:
             self.last_tick=tic
         return BP_CONTINUE
+    def report_state(self):
+        scan.print_top_score(5)
+        #self.async_state_report()
     
+    def async_state_report(self):
+        with open("report.curr.ignore","w") as f:
+            f.write(scan.export_info(0,0,0))
+
+
     #************************************
     #Start
     #*************************************
@@ -162,8 +176,18 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.setupBp.clock_start()
         self.changeBin()
         self.victim_th=gdb.selected_thread().num-1
+        VICTIM_THREAD=self.victim_th
+        ATTACK_THREAD=5 if self.victim_th==4 else 4
+        THREAD_NUM=len(gdb.selected_inferior().threads())
+
+        if AUTOLOCK_MODE:
+            Cd=f"monitor exec:system.cpu_cluster[1].active_cpus()[{ATTACK_THREAD-4}].dcache.memEvict()"
+            Ci=f"monitor exec:system.cpu_cluster[1].active_cpus()[{ATTACK_THREAD-4}].icache.memEvict()"
+            FLUSH_CMDS.append(Cd)
+            FLUSH_CMDS.append(Ci)
+            FLUSH_CMDS.reverse()
         PRINT("STARTING")
-        #goSlow()
+        goSlow()
         #v=gdb.execute("continue",to_string=True)
         #print(type(v),v)
         for p in self.kep_bp_list:
@@ -179,6 +203,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
         with open("about","w+") as f:
             f.write(f"date:{datetime.datetime.now()}\n")
             f.write(f"cur_thread:{gdb.selected_thread().num}\n")
+            for p in self.kep_bp_list:
+                f.write(f"KEP:{p.__repr__()}\n")
         #    threads=gdb.selected_inferior().threads()
         #    for t in threads:
         #        t.switch()
@@ -231,7 +257,7 @@ class NoneBPStep(StepBp):
     def stop(self):
         self.enabled=False#disabling
         blocks=gdb_mem.dump_cache(DUMP_TARGET)
-        scan.add_cache_block_dump(self._label,blocks)
+        scan_add_dump(self._label,blocks)
         scan.print_top_score()
         self.schedule_next()
         return False #Continue
@@ -297,8 +323,8 @@ class SetupBreakpoint (gdb.Breakpoint):
             print(e)
             traceback.print_exc(file=sys.stdout)
         self.l2_flush()
-        #if is_fullsystem():
-        #goFast()
+        if is_fullsystem():
+            goFast()
         return False #continue
     def generateReport(self):
         report_file="report.txt"

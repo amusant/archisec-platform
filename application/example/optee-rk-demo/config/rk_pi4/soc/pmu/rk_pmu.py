@@ -210,12 +210,24 @@ class RK_PMU(RK_Amba):
     def active_cpus(self,n):
         l=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
         return l[n]
+    def resume_cpu(self,n):
+        self._domains[n].resume_cpu()
+    def suspend_cpu(self,n):
+        self._domains[n].resume_cpu()
     def switchedOut_cpus(self,n):
         l=self._cluster_a53.switchedOut_cpus()+self._cluster_a72.switchedOut_cpus()
         if n<len(l):
             return l[n]
         else:
             return None
+    def cpus_context_update(self):
+        cpus=self._cluster_a53.active_cpus()+self._cluster_a72.active_cpus()
+            
+        for i in range(len(cpus)):
+            cpu=cpus[i]
+            cpu.power_state.updateCallback()
+            if cpu.power_state.get!=FORCE_OFF:
+                self.resume_cpu(i)
     def pwrdn_domain(self,id): #return a list of power domain that correspond to an id
         for dm in self._domains:
             if id==dm.pwrdn_id():
