@@ -21,5 +21,6 @@ gmon.out
 __pycache__
 m5out_ll/*.img
 m5out/*.img
+m5out_ll/*.pdf
 *.platform.*
 !*.platform.*.terminal

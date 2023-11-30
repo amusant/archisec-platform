@@ -54,7 +54,7 @@ $(BOOROM):
 #***********************************************
 bootpoint :$(BOOTPOINT) $(BOOROM)
 $(BOOTPOINT): |$(DEPS)
-	make -f mk/gem5.mk opt CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
+	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
 #*******************************************************

@@ -49,7 +49,8 @@ gdb.execute("b sdhci_setup_host")
 #gdb.execute("aw *(int*)0xffff000001938324")
 gdb.execute("b do_one_initcall\ncommand\n\nc\nend")
 gdb.execute("b do_sys_openat2\ncommand\n\nc\nend")
-b_cmds("random.c:717",["p $w4","c"])#set $w3=0x100-$w1
+#b_cmds("random.c:717",["p $w4","c"])#set $w3=0x100-$w1
+b_cmds("_credit_init_bits",["p input_pool.init_bits","set input_pool.init_bits=0x100-bits","p input_pool.init_bits","c"])
 #******************
 #Debuging RAM
 #******************
