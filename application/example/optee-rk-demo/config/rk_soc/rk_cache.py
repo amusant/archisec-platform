@@ -34,8 +34,12 @@ class CacheHelper():
         ccsidr|=(int(math.log2(64))-4)<<(0)
         return ccsidr
     def autolock_tags(self):
-        if type(self.tags)!=AutoLockTags:
-            self.tags=AutoLockTags(tags=self.tags)
+            if type(self.tags)!=AutoLockTags:
+                self.tags=AutoLockTags(tags=self.tags)
+    def tag_tracker(self):
+        if type(self.tags)!=TagTracker:
+                self.tags=TagTracker(tags=self.tags)
+    
 
 
 class RK3399_A53(ex5_LITTLE.ex5_LITTLE):

@@ -52,6 +52,10 @@ class DynamicVScan:
             f.write(self.toJSON())
     def save_dump(self,name,blocks):
         self.point_list.append(blocks)
+    def setAssoc(self,v):
+        self.way_count=v
+    def setSetCount(self,v):
+        self.index_size=v
     def __init__(self):
         self.index_size=0
         self.way_count=0
@@ -316,7 +320,7 @@ class DynamicVScan:
     
     def save_report(self,filename,addons_text,label_csv):
         with open(filename, "w") as f:
-            info=self.export_info(0,0,0)
+            info=self.export_info(30,30,30)
             f.write(info)
             f.write("\n\n*******ADDONS INFO*****\n")
             f.write(addons_text)

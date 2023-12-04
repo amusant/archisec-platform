@@ -72,7 +72,8 @@ class RK_Timer(RK_PioInt):
         #end cycle
         ec=self.get_timer_loadcount10()-self.get_timer_loadcount32()
         #trying to inject enthropy in timer.
-        ec+=random.randint(0,100)
+        #ec+=random.randint(0,100) #trying to have more consitent result ?
+        ec+=20
         et=self.get_timer_starttime()+ec*self.period()
         
         return et

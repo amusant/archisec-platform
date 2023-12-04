@@ -197,7 +197,8 @@ class KEP_BaseBp:
             self.bp.__del__()
             del self.bp
     def delay_create(self):
-        if self.kep.isDelayed() or self.kep.isRestricted() or self.kep.isScoped():
+        if (self.kep.isDelayed() or self.kep.isRestricted() or self.kep.isScoped()
+        or self.kep.isScopedTracker()):
             delay=self.getDelay()
             if hasattr(self,"delay_bp"):
                 if self.delay_bp.isEnabled():
@@ -209,7 +210,7 @@ class KEP_BaseBp:
             else:
                 self.delay_bp=self.new_step_bp(delay,self.delay_stop)
     def scope_create(self):
-        if self.kep.isScoped():
+        if self.kep.isScoped() or self.kep.isScopedTracker():
             if hasattr(self,"scope_bp"):
                 if self.scope_bp.is_valid():
                     self.scope_bp.delete()

@@ -20,11 +20,13 @@ class KEP:
         10-> Random
         11-> Segment entry
         12-> Segment Exit
+        13-> ScopedTracker
     """
     type:int
     info :list
     pos:str
     length:int
+    parameters:list
     
     _activeZone=set()
     _activeSegment=set()
@@ -102,11 +104,13 @@ class KEP:
         return self.type==9
     def isRandom(self):
         return self.type==10#instantiate a random label
+    def isScopedTracker(self):
+        return self.type==13
     def getDelay(self):
         """
         return delay if defined for current BreakPoint
         """
-        if self.isRestricted() or self.isDelayed() or self.isScoped():
+        if self.isRestricted() or self.isDelayed() or self.isScoped() or self.isScopedTracker():
             return int(self.parameters)
         else:
             return 0

@@ -29,6 +29,9 @@ ATTACK_OUTPUT="system.platform.uart2.terminal"
 DUMP_TARGET="1,l2"
 FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memWriteback()",
 "monitor exec:system.cpu_cluster[1].l2.memInvalidate()"]
+
+TRACK_CMD="monitor exec:system.cpu_cluster[1].l2.tags.startTracking()"
+FIN_TRACK_CMD="monitor exec:print(system.cpu_cluster[1].l2.tags.finishTracking())"
 AUTOLOCK_MODE=True
 if AUTOLOCK_MODE:
     FLUSH_CMDS=["monitor exec:system.cpu_cluster[1].l2.memEvict()",        
@@ -44,14 +47,20 @@ def PRINT(message):
     print(''.join(stars))
 
 def scan_add_dump(name,dump):
-        scan.add_dump_info(dump)
-        state_list=None
-        if AUTOLOCK_MODE:
-            state_list=n_hit_per_set(dump)
-        else:
-            state_list=one_hit_per_set(dump)
-
-        scan.add_kep_state_list(name,state_list)
+    #scan.add_dump_info(dump)
+    state_list=None
+    if AUTOLOCK_MODE:
+        state_list=n_hit_per_set(dump)
+    else:
+        state_list=one_hit_per_set(dump)
+    scan.add_kep_state_list(name,state_list)
+def scan_add_track(name,dump):
+    state_list=None
+    if AUTOLOCK_MODE:
+        state_list=tag_tracker_dump(dump,"n_hit")
+    else:
+        state_list=tag_tracker_dump(dump,"1_hit")
+    scan.add_kep_state_list(name,state_list)
     
 class KEP_VictimScanBp(KEP_BaseBp):
     _SegmentControl={}
@@ -66,13 +75,11 @@ class KEP_VictimScanBp(KEP_BaseBp):
         print("dumping cache :",self.name())
         dump=gdb_mem.dump_cache(DUMP_TARGET)
         scan_add_dump(self.name(),dump)
-        #state_list=one_hit_per_set(dump)
-        ##scan.add_cache_block_dump(self.name(),blocks)
-        #scan.add_dump_info(dump)
-        #scan.add_kep_state_list(self.name(),state_list)
-        #for z in KEP.zoneList():
-        #    #zone don't conflict with other label
-        #    scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
+    def startTracking(self):
+        gdb.execute(TRACK_CMD)
+    def finishTracking(self):
+        dump=gdb.execute(FIN_TRACK_CMD, to_string=True)
+        scan_add_track(self.name(),dump)
     def dump_diff(self):
         diff_block=[]
         if hasattr(self,"_dump_blocks"):
@@ -116,7 +123,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         elif self.kep.isDelayed():
             self.dump()
             self.l2_flush()
-        elif self.kep.isScoped():
+        elif self.kep.isScoped() or self.kep.isScopedTracker():
             #self.dump()
             #self.l2_flush()
             print("scope created")
@@ -127,6 +134,10 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.changeBin()
         if self.kep.isScoped():
             self.dump()
+            self.l2_flush()
+            return BP_CONTINUE
+        elif self.kep.isScopedTracker():
+            self.finishTracking()
             self.l2_flush()
             return BP_CONTINUE
         else:
@@ -155,6 +166,9 @@ class KEP_VictimScanBp(KEP_BaseBp):
         elif self.kep.isScoped():
             #self.dump_none()
             #self.l2_flush()
+            self.delay_create()
+        elif self.kep.isScopedTracker():
+            self.startTracking()
             self.delay_create()
         self.report_state()
         if self.getLength()>0:
@@ -319,6 +333,7 @@ class SetupBreakpoint (gdb.Breakpoint):
             self.endBP.kep_bp_list=self.kep_bp_list
             self.ini.save("gdb.ini")
             self.enabled=False
+            my_commands.SimpleCommand("generateReport",self.generateReport)
         except BaseException as e:
             print(e)
             traceback.print_exc(file=sys.stdout)
