@@ -68,7 +68,7 @@ class KEP:
         """
         return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
              or self.isRestricted()  or self.isScoped()or self.isSegmentEntry()
-             or self.isSegmentExit())
+             or self.isSegmentExit()) or self.isScopedTracker()
     def isPonctual(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
