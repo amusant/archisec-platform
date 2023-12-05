@@ -1,7 +1,7 @@
 
 
 OPENSSl_URL=https://github.com/openssl/openssl.git
-OPENSSl_VERSION=openssl-3.0
+OPENSSl_VERSION=openssl-3.2
 SRC_DIR=toolchains/src
 INSTALL_DIR=toolchains/local
 OPENSSL_SRC=$(SRC_DIR)/openssl
@@ -16,7 +16,7 @@ $(SRC_DIR):
 	mkdir -p $@
 $(INSTALL_DIR):
 	mkdir -p $@
-
+	ln -s lib $(INSTALL_DIR)/lib64
 
 $(SRC_DIR):
 	mkdir -p $(SRC_DIR)

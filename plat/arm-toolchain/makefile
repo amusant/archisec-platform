@@ -8,7 +8,7 @@ PYTHON=python-3.6.15
 PIP=pip3.6
 LOCAL_INSTAL=$(GCC-11) 
 LOCAL=$(realpath local)
-PYTHON_CONFIGURE_CMD=--prefix=$(LOCAL)  --enable-shared --with-ssl  --enable-optimizations CC=gcc
+PYTHON_CONFIGURE_CMD=--prefix=$(LOCAL)  --enable-shared --with-ssl --enable-optimizations CC=gcc
 JOBS= 4
 
 AUTO_PIP_MODULE=telnetlib3 IPython readline numpy pyelftools pycryptodome matplotlib scons
@@ -50,7 +50,7 @@ auto_pip-%:
 stamps/python-%:| Python-% local stamps
 	cd Python-$* && ./configure $(PYTHON_CONFIGURE_CMD)
 	make -C Python-$* clean
-	make -C Python-$* -j$(JOBS) build_all
+	make -C Python-$* -j$(JOBS) all
 	make -C Python-$* install
 	make auto_pip-$(word 1,$(subst ., ,$*)).$(word 2,$(subst ., ,$*))
 	rm -rf Python-$*

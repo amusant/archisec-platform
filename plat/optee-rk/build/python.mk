@@ -1,11 +1,16 @@
+PREFIX=$(realpath $(INSTALL_DIR))
 PYTHON_WGET_URL=https://www.python.org/ftp/python/
-PYTHON_CONFIGURE_CMD=--prefix=$(realpath $(INSTALL_DIR)) --disable-optimizations  
+PYTHON_CONFIGURE_CMD=--prefix=$(PREFIX) --exec-prefix=$(PREFIX)\
+	--with-ensurepip=install  --enable-optimizations \
+	 C_INCLUDE_PATH=$(PREFIX)/include
+
 SRC_DIR=toolchains/src
 
 DL_DIR=toolchains/dl/
 INSTALL_DIR=toolchains/local
 JOBS=4
 VERSION=3.6.15
+export LD_LIBRARY_PATH:=$(PREFIX)/lib
 #don't use GCC 10-11-12 for python => GCC-9 works
 default:install-python-$(VERSION)
 
@@ -27,9 +32,9 @@ install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	make -C $< install -j$(JOBS)
 	rm -rf $<
 pip-install:#$(install)
-	LD_LIBRARY_PATH=$(realpath $(INSTALL_DIR))/lib $(INSTALL_DIR)/bin/pip3 install $(install)
+	$(PREFIX)/bin/pip3 install $(install)
 python3:
-	LD_LIBRARY_PATH=$(realpath $(INSTALL_DIR))/lib $(INSTALL_DIR)/bin/python3
+	LD_LIBRARY_PATH=$(PREFIX)/lib $(PREFIX)/bin/python3
 $(DL_DIR)/Python-%.tgz:$(DL_DIR)
 	cd $(DL_DIR) && wget $(PYTHON_WGET_URL)$*/Python-$*.tgz
 $(SRC_DIR)/Python-%: $(DL_DIR)/Python-%.tgz $(SRC_DIR)
