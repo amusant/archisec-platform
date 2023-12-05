@@ -53,18 +53,18 @@ $(BOOROM):
 #BOOTPOINT (quiet boot)
 #***********************************************
 bootpoint :$(BOOTPOINT) $(BOOROM)
-$(BOOTPOINT): |$(DEPS)
+$(BOOTPOINT): |$(DEPS) $(BOOROM)
 	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
 #*******************************************************
 gem5: $(BOOTPOINT) 
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint"
-gem5_boot: $(DEPS)
+gem5_boot: $(DEPS) $(BOOROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
-gem5_boot_test: $(DEPS)
+gem5_boot_test: $(DEPS) $(BOOROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb"
 gem5_w8gdb: $(BOOTPOINT)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint --wait_for_gdb"
-gem5_boot_w8gdb: 
+gem5_boot_w8gdb: $(BOOROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb --build-bootpoint"
