@@ -82,8 +82,10 @@ class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
                 self.label_frame=self.label_frame.older()
             self.abnormal=False
             super(KEPScopeExitBreakpoint,self).__init__(self.label_frame)
-            print("finish scope")
         def stop (self):
+            print("finish scope:",gdb.selected_frame().name(),
+                   gdb.selected_frame().function().print_name,
+                  gdb.find_pc_line(gdb.selected_frame().pc()).line)
             try:
                 return self.KEPfun()
             except BaseException as e:
@@ -166,6 +168,10 @@ class KEP_BaseBp:
         return self.kep.isGlobalStart()
     def isEnd(self):
         return self.kep.isGlobalEnd()
+    def currExecPos(self):
+        sal=gdb.selected_frame().find_sal()
+        curr_pos=f"{sal.symtab.filename}:{sal.line}"
+        return curr_pos
     #Create function
     def create(self,OnlyGlobal=False):
         """Create Breakpoint associted with the KEP
@@ -188,6 +194,8 @@ class KEP_BaseBp:
             self.bp=self.new_bp(self.kep.pos,self.bp_stop)
         elif self.kep.isInfo():
             self.bp=self.new_bp(self.kep.pos,self.info_stop)
+        elif self.kep.isSpecial():
+            self.bp=self.new_bp(self.kep.pos,self.special_stop)
         elif self.kep.isRandom():
             print("not implemented")
         else:
@@ -226,6 +234,10 @@ class KEP_BaseBp:
         self.changeBin()
         value=str(gdb.parse_and_eval(self.name()))
         print(f"?:{self.name()}:{value}")
+        return BP_CONTINUE
+    def special_stop(self):
+        print(f"#:{self.name()}")
+        return BP_CONTINUE
     def bp_stop(self):
         self.changeBin()
         print("BP STOP", self.kep)
@@ -252,7 +264,23 @@ class KEP_BaseBp:
 
 class AttackHandler:
     BP_CLASS=LinuxBreakpoint
-
+    class AttackDynamicExtractBP():
+        def __init__(self,handler):
+            self.handler=handler
+            super(AttackHandler.AttackDynamicExtractBP,self).__init__(
+                self.handler.extracter,
+                self.handler.elfi,
+                True,
+            )
+        def stop(self):
+            try:
+                return self.handler.extracter_stop()
+            except BaseException as e:
+                print(type(self),e)
+                traceback.print_exc(file=sys.stdout)
+            except:
+                traceback.print_exc(file=sys.stdout)
+            return BP_STOP
     class AttackStartBreakpoint():
         def __init__(self,handler):
             self.handler=handler
@@ -296,6 +324,9 @@ class AttackHandler:
     class AttackLinuxEndBP(AttackEndBreakpoint,LinuxBreakpoint):
         def __init__(self,handler):
             super(AttackHandler.AttackLinuxEndBP,self).__init__(handler)
+    class AttackLinuxExtractBp(AttackDynamicExtractBP,LinuxBreakpoint):
+        def __init__(self,handler):
+            super(AttackHandler.AttackLinuxExtractBp,self).__init__(handler)
     
     #Trusted Application
     class AttackTAStartBP(AttackStartBreakpoint,TABreakpoint):
@@ -304,7 +335,9 @@ class AttackHandler:
     class AttackTAEndBP(AttackEndBreakpoint,TABreakpoint):
         def __init__(self,handler):
             super(AttackHandler.AttackTAEndBP,self).__init__(handler)
-            
+    class AttackTAExtractBp(AttackDynamicExtractBP,TABreakpoint):
+        def __init__(self,handler):
+            super(AttackHandler.AttackTAExtractBp,self).__init__(handler)   
     #ELFI
     class AttackElfStartBP(AttackStartBreakpoint,ElfBp):
         def __init__(self,handler):
@@ -312,13 +345,16 @@ class AttackHandler:
     class AttackElfEndBP(AttackEndBreakpoint,ElfBp):
         def __init__(self,handler):
             super(AttackHandler.AttackElfEndBP,self).__init__(handler)
-        
+    class AttackElfExtractBp(AttackDynamicExtractBP,ElfBp):
+        def __init__(self,handler):
+            super(AttackHandler.AttackElfExtractBp,self).__init__(handler)
+       
     def __init__(self,elfi:ElfInfo,start_pos,end_pos):
         self.elfi=elfi
         self.start=start_pos
         self.end=end_pos
         self.attack_thread=None
-        
+        self.extracter=None
     def getCNT(self):
         if self.attack_thread!=None:
             pmc=monitor("PMCCNTR:0,"+str(self.attack_thread),to_string=True)
@@ -328,17 +364,26 @@ class AttackHandler:
         if type(self.elfi)==TAElfInfo:
             self.start_bp=AttackHandler.AttackTAStartBP(self)
             self.end_bp=AttackHandler.AttackTAEndBP(self)
+            if self.extracter:
+                self.extracter_bp=AttackHandler.AttackTAExtractBp(self)
         elif type(self.elfi)==LinuxElfInfo:
             self.start_bp=AttackHandler.AttackLinuxStartBP(self)
             self.end_bp=AttackHandler.AttackLinuxEndBP(self)
+            if self.extracter:
+                self.extracter_bp=AttackHandler.AttackLinuxExtractBp(self)
         else:
             self.start_bp=AttackHandler.AttackElfStartBP(self)
             self.end_bp=AttackHandler.AttackElfEndBP(self)
+            if self.extracter:
+                self.extracter_bp=AttackHandler.AttackElfExtractBp(self)
     def start_stop(self):
         print("default start stop")
         return BP_CONTINUE
     def end_stop(self):
         print("default end stop")
+        return BP_CONTINUE
+    def extracter_stop(self):
+        print("default extracter stop")
         return BP_CONTINUE
     
     

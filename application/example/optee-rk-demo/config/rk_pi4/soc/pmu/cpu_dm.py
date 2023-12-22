@@ -58,12 +58,12 @@ class PMU_CPU_DM(PMU_DM):
                 #self.resume_cpu()
                 self.leave_wfi()
     def force_wake(self):
-        self.wake()
         pwrstate=self.power_state(True)
         if pwrstate!=None:
                 #reset
                 self.print(self,"is forced awake",output=["gem5","file"])
                 pwrstate.set(ON)
+        self.wake()
                 
     def enter_wfi(self):
         #self.print(self, "Enter WFI",
@@ -124,9 +124,10 @@ class PMU_CPU_DM(PMU_DM):
                 self.suspend_cpu()
             elif pwrState==FORCE_OFF:
                 self.print(self, "is forced back on",output=["gem5","file"])
-                self.resume_cpu()
                 #We can be in FORCE_OFF only if PWRDNed (or asleep)
                 pstate.set(ON)
+                self.resume_cpu()
+                
             else:
                 pass
             #self.pmu().power_state_verify()  

@@ -13,14 +13,14 @@ class ElfInfo:
         It also can also notify other object 
         that the elf has been updated (loaded, activeThread changed,...)
     """
-    def __init__(self,elf,load_offset=0,loaded=True):
+    def __init__(self,elf,load_offset=0,loaded=True,thread=None):
         if not os.path.exists(elf):
             print("Invalid elf file:",elf)
         self._file=elf
         self._offset=load_offset
         self._loaded=loaded
         self._add_symbol=False
-        self._thread=None#None=All (-1 no thread)
+        self._thread=thread#None=All (-1 no thread)
         if self._loaded:
             gdb_mem.add_symbol_file(self._file,self._offset)
         #list of function to call when ElfInfo state is changed
@@ -107,14 +107,39 @@ class ElfInfo:
             self._elfFile_=elftools.elf.elffile.ELFFile(self._elfFile_file)
         return self._elfFile_
     def addrOf(self,symbol):
+        i_off=0
+        which_s=0
+        #AddrOf use an extended symbol definition
+        if "@" in symbol:
+            #symbol@w+offset
+            e=symbol.split("@")
+            symbol=e[0]
+            if "+" in e[1]:
+                s=e[1].split("+")
+                i_off=int(s[1])
+                e[1]=s[0]
+            which_s=int(e[1])
+                
+        elif "+" in symbol and ":" in symbol:
+            #file:line+offset
+            e=symbol.split("+")
+            symbol=e[0]
+            i_off=int(e[1])
+        
+            
         self.activate()
+       
         decoded=gdb.decode_line(symbol)
-        if decoded!=None:
-            return decoded[1][0].pc
+        if decoded!=None and decoded[1]!=None:
+            pc=decoded[1][which_s].pc
+            i_size=4
+            return pc+i_off*i_size
         else:
             return None
     def __str__(self):
         return self.file()
+    def descr(self):
+        return f"{self.file()}+{hex(self.offset())}"
 if __name__ == "__main__":
     e=ElfInfo("bin/main")
     print(e.addrOf("main"))

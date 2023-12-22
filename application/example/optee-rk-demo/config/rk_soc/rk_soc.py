@@ -10,7 +10,6 @@ m5.util.addToPath('../..')
 from common import SysPaths
 from common import MemConfig
 from common import ObjectList
-from common.cores.arm import HPI,CortexA53,ex5_LITTLE,ex5_big
 from m5.util.fdthelper import *
 from rk_misc import *
 from .rk_cache import *
@@ -29,6 +28,8 @@ class RKSocClass:
     A53_cpu_clock="1.0GHz"
     A53_cpu_count=4
     A72_cpu_count=2
+    A53_MMU=RK3399_A53_MMU
+    A72_MMU=RK3399_A72_MMU
     A72_slowCPU_type=RK3399_A72
     A53_slowCPU_type=RK3399_A53
     A72_icache_type=A72_RK3399_L1I
@@ -45,8 +46,8 @@ class RKSocClass:
 class AtomicSocConf(RKSocClass):
 
     fastCPU_type=AtomicSimpleCPU
-    A72_slowCPU_type=AtomicSimpleCPU
-    A53_slowCPU_type=AtomicSimpleCPU
+    A72_slowCPU_type=RK3399_A72_Atomic
+    A53_slowCPU_type=RK3399_A53_Atomic
     A72_icache_type=None
     A72_dcache_type=None
     A53_icache_type=None
@@ -54,18 +55,16 @@ class AtomicSocConf(RKSocClass):
     A72_l2cache_type=None
     A53_l2cache_type=None
     #l3cache_type=None
-    platform_class=RkPi4
 class TimingSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
-    A72_slowCPU_type=TimingSimpleCPU
-    A53_slowCPU_type=TimingSimpleCPU
+    A72_slowCPU_type=RK3399_A72_Timing
+    A53_slowCPU_type=RK3399_A53_Timing
     #l3cache_type=None
-    platform_class=RkPi4
     
 class CachesSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
-    A72_slowCPU_type=AtomicSimpleCPU
-    A53_slowCPU_type=AtomicSimpleCPU
+    A72_slowCPU_type=RK3399_A72_Atomic
+    A53_slowCPU_type=RK3399_A53_Atomic
     #l3cache_type=None
     platform_class=RkPi4
     @classmethod

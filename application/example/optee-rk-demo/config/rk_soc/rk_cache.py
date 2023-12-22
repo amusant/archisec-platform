@@ -42,10 +42,6 @@ class CacheHelper():
     
 
 
-class RK3399_A53(ex5_LITTLE.ex5_LITTLE):
-    pass
-class RK3399_A72(ex5_big.ex5_big):
-    pass
 
 class A53_RK3399_L1(Cache,CacheHelper):
     tag_latency = 15#2

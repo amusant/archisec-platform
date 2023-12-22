@@ -37,13 +37,13 @@ class ElfBp:
             self.enabled=False 
             print(f"Removing {self._spec}@{hex(self._addr)}")
             #super(ElfBp.UnderlyingBp,self).__del__()
-    def __init__(self,spec,elf_i:ElfInfo,enabled=True) -> None:
+    def __init__(self,spec,elf_i:ElfInfo,enabled=True,threads=None) -> None:
         self._elfi=elf_i
         self._spec=spec
         self._enabled=enabled
         self._bp=None
         self._pc_offset=0
-        self._thread=None
+        self._thread=threads
         l=lambda : self.notified()
         self._notif_id=self._elfi.register_notify(l)
         self._update_enable()
@@ -56,6 +56,9 @@ class ElfBp:
             if self._bp._offset!=self._elfi.offset():
                 self._remove_bp()
                 self._init_bp()
+            else:
+                #nothing to
+                pass
     def _remove_bp(self):
         if self._bp!=None:
             print("deleting a BP")
@@ -72,7 +75,10 @@ class ElfBp:
                     self._bp.enabled=self._enabled
                 elif th>0:
                     self._bp.thread=th
-                    self._bp.enabled= (th==self._thread and self._enabled)
+                    if self._thread==None:
+                        self._bp.enabled= (self._enabled)
+                    else:
+                        self._bp.enabled= (th==self._thread and self._enabled)
         else:
             self._remove_bp()
     def changeBin(self):

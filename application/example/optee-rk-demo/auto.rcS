@@ -16,19 +16,20 @@ ls
 insmod attack_mod.ko
 ls /sys/kernel/attack/
 
-#installing TA
-echo 'installing TAs'
-ls /mnt/ta
-xtest --install-ta /mnt/ta
 if [ "$running_on_m5" != true ] ; then
-    attack_args=0x30000000
+    attack_args="--assoc 16 --reverse --full 0x300d0dc0 0x300cd180"
 fi
 
 #running attack
 if [ "$disable_attack" != true ] ; then
     attack_th=0x10
-    taskset $attack_th ./attack $attack_args $attack_on_m5_flag &
+    taskset $attack_th /mnt/attack $attack_on_m5_flag $attack_args &
 fi
+
+#installing TA
+echo 'installing TAs'
+ls /mnt/ta
+xtest --install-ta /mnt/ta
 
 #running victim
 taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 

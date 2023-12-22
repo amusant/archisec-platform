@@ -5,6 +5,24 @@ KEP: Key Execution Point
 """
 import re
 class KEP:
+    _TYPE_NAME={
+        0:"Ponctual",
+        1:"Info",
+        2:"Global",
+        3:"Special",
+        4:"ZoneEntry",
+        5:"ZoneExit",
+        6:"Scoped",
+        7:"Restricted",
+        8:"PonctualFlush",
+        9:"DelayedKEP",
+        10:"Random",
+        11:"SegmentEntry",
+        12:"SegmentExit",
+        13:"ScopedTracker",
+        14:"TrackerEntry",
+        15:"TrackerExit",
+    }
     """
     type:
         0-> Ponctual KEP
@@ -21,6 +39,8 @@ class KEP:
         11-> Segment entry
         12-> Segment Exit
         13-> ScopedTracker
+        14-> TrackerEntry
+        15-> TrackerExit
     """
     type:int
     info :list
@@ -48,6 +68,7 @@ class KEP:
         try:
                 return KEP(g)
         except:
+            if not l in ["\n",""]:
                 print("error on ",l)
         return None
     def __init__(self,m:list):
@@ -68,7 +89,8 @@ class KEP:
         """
         return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
              or self.isRestricted()  or self.isScoped()or self.isSegmentEntry()
-             or self.isSegmentExit()) or self.isScopedTracker()
+             or self.isSegmentExit() or self.isScopedTracker() or self.isTrackerEntry()
+             or self.isTrackerExit())
     def isPonctual(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
@@ -106,6 +128,10 @@ class KEP:
         return self.type==10#instantiate a random label
     def isScopedTracker(self):
         return self.type==13
+    def isTrackerEntry(self):
+        return self.type==14
+    def isTrackerExit(self):
+        return self.type==15
     def getDelay(self):
         """
         return delay if defined for current BreakPoint
@@ -115,7 +141,8 @@ class KEP:
         else:
             return 0
     def getLength(self):
-        if self.isPonctualFlush() or self.isPonctual():
+        if (self.isPonctualFlush() or self.isPonctual() 
+            or self.isTrackerEntry() or self.isTrackerEntry()):
             return int(self.length)
         elif self.isRestricted() or self.isDelayed():
             return max(int(self.parameters),int(self.length))
@@ -137,8 +164,10 @@ class KEP:
             return f"exit[{self.name()}]"
         else:
             return self.name()
+    def getTypeName(self):
+        return self._TYPE_NAME[self.type]
     def __str__(self):
-        return self.name()
+        return self.getTypeName()+":"+self.name()
     def __repr__(self):
         return f"{self.type};{self.name()};{self.pos};{self.length};{self.info};{self.parameters}"
     

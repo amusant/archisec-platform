@@ -10,27 +10,32 @@ import random
 import datetime
 from auto_elf import *
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from ini_param import IniFile
+from victim_scan.vs_lib import *
+from elf_handler import RawElfInfo
 import os
 import shutil
 import re
-from vscan import DynamicVScan
-from kep import KEP,gen_label_list
-from victim_scan_lib import *
+
 import time
-
-
 
 
 REPORT_TXT="report.txt"
 
 gdb.execute("set pagination off")
-
 class MyAttackHandler(AttackHandler):
-    def __init__(self,elfi:ElfInfo,start_pos,end_pos,victimSetupBp):
+    def __init__(self,elfi:ElfInfo,start_pos,end_pos,extracter_pos,victimSetupBp):
         self.victimSetupBp=victimSetupBp
+        self.top_victims=victimSetupBp.top_victims
+        self.detectable_st=victimSetupBp.detectable_st
+        self.extract_file="extract.log"
+        self.finished=False
+        f=open(self.extract_file,"w")
+        f.close()
         super(MyAttackHandler,self).__init__(elfi,start_pos,end_pos)
+        if extracter_pos:
+            self.extracter=extracter_pos
         self.create_bps()
+        self.res_it=None
     def start_stop(self):
         self.elfi.activate()
         self.attack_thread=gdb.selected_thread().num-1
@@ -47,13 +52,75 @@ class MyAttackHandler(AttackHandler):
         PRINT("ATTACK FINISHED")
         self.disable_all_victim_bp()
         self.end_bp.enabled=False
+        self.finished=True
         goFast()
         return BP_CONTINUE
+    def getCNT(self):
+        if self.attack_thread!=None:
+            pmc=monitor("PMCCNTR:1,"+str(self.attack_thread-4),to_string=True)
+            return pmc
     def goToFinish(self):
         self.elfi.activate()
         gdb.execute(f"t {self.attack_thread+1}")
         decoded=gdb.decode_line("attack_core_end")
         gdb.execute(f"set $pc={decoded[1][0].pc}")
+    def generate_out_str(self,res_it,i,id):
+        out=""
+        if i>=0:
+            v=res_it.dereference()
+            v.fetch_lazy()
+            if v["start"]==0:
+                print("error")
+            start=int(v["start"])
+            time_length=int(v["time_length"])
+            end=start+time_length
+            count=int(v["count"])
+            t=[]
+            out=f'[{i}]{id}:[{start},{end}]:{count}>'
+            for i in range(count):
+               r=int(v["res"][i])
+               out+=f"{r}, " 
+            
+        return out
+    def res_id(self,i):
+        return self.detectable_st[i%len(self.detectable_st)]
+    def process(self):
+        if self.res_it!=None:
+            res_id=self.res_id(self.i)
+            out=self.generate_out_str(self.res_it, self.i,res_id)
+            #print(out,end='\n')
+            print("extract:",self.i,end='\r')
+            with open(self.extract_file,"a") as f:
+                f.write(out+"\n")
+        #gdb.selected_frame().older().select()
+        self.res_it=gdb.parse_and_eval("fres_it")
+        self.i=gdb.parse_and_eval("i")
+        return BP_CONTINUE
+        #gdb.selected_frame().newer().select()
+    def extract_all(self):
+        clear_line="\033[K"
+        res_table=gdb.parse_and_eval("res_array")
+        last_i=gdb.parse_and_eval("last_i")
+        print(f"extract:{0}/{last_i}",end='\n')
+        for i in range(last_i):
+            res_it=res_table+i
+            res_id=self.res_id(i)
+            out=self.generate_out_str(res_it, i,res_id)
+            print(f"{clear_line}extract:{i}/{last_i}",end=f'\r')
+            if(i%1000==0):
+                print("",end="\n")
+            with open(self.extract_file,"a") as f:
+                f.write(out+"\n")
+        return BP_STOP
+    def extracter_stop(self):
+        self.elfi.activate()
+        if self.finished:
+            return self.extract_all()
+        else:
+            return self.process()
+        
+        return BP_CONTINUE
+    
     
 class KEP_VictimScanBp(KEP_BaseBp):
     def __init__ (self,kep:KEP,elfi,handler:MyAttackHandler,output_file:str):
@@ -75,7 +142,12 @@ class KEP_VictimScanBp(KEP_BaseBp):
         return id_str
     def trigger_kep(self):
         id_str=self.id_str()
-        print(id_str)
+        clear_line="\033[K"
+        print(clear_line+id_str,end="\n")
+        
+        #Writing to file:
+        if(self.kep.isTrackerExit()):
+            return 
         if self.name()!="None":
             with open(self._output_file,'a') as f:
                 f.write(id_str+"\n")
@@ -128,52 +200,13 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.changeBin()
         for p in self.kep_bp_list:
             p.remove()
-        self.setupBp.attack_handler.goToFinish()
+        #self.setupBp.attack_handler.goToFinish()
         return BP_CONTINUE
    
 
 
-class DynamicExtractBP(LinuxBreakpoint):
-    def __init__(self,file,elfi):
-        self.file=file
-        self.res_it=None
-        self._pos="PpResult_probe_and_extract"
-        super(DynamicExtractBP,self).__init__(self._pos,elfi,True)
-        
-    def generate_out_str(self,res_it,i):
-        out=""
-        if i>=0:
-            v=res_it.dereference()
-            v.fetch_lazy()
-            if v["victim_addr"]==0:
-                print("error")
-            addr=int(v["victim_addr"])
-            s=int(v["sum"])
-            start=int(v["start"])
-            end=int(v["end"])
-            max=int(v["max"])
-            count=int(v["count"])
-            av=str(s//count)
-            #[4]6066c40:[2222445,2224775]>m=93,av=87;
-            out=f'[{i}]{addr:x}:[{start},{end}]>m={max},av={av};'
-        return out;
-    def process(self):
-        if self.res_it!=None:
-            out=self.generate_out_str(self.res_it, self.i)
-            #print(out,end='\n')
-            with open(self.file,"a") as f:
-                f.write(out+"\n")
-        gdb.selected_frame().older().select()
-        self.res_it=gdb.parse_and_eval("res_it")
-        self.i=gdb.parse_and_eval("i")
-        gdb.selected_frame().newer().select()
-    def stop(self):
-        self.changeBin()
-        
-        self.process()
-        
-        return BP_CONTINUE
-    
+
+
 
 
 
@@ -182,17 +215,42 @@ class SetupBreakpoint (BinIndpBP):
         self.ini=IniFile("gdb.ini")
         self.label_csv=self.ini["general"]["label"]
         self._m5env=self.ini["m5env"]
+        label_found=False
+        self.AUTO_LABELS=(self.ini["attack"]["AUTO_LABELS"]=="true")
+        self.AUTO_VICTIMS=(self.ini["attack"]["AUTO_VICTIMS"]=="true")
+        label_file=None
         with open("report.txt","r") as f:
             for l in f.readlines():
                 m=re.search("top_victims=(.+)",l)
                 if m:
-                    self.attack_args=" ".join(re.sub("\'|\[|\]| ","",str(m.group(1))).split(','))
+                    self.top_victims=re.sub("\'|\[|\]| ","",str(m.group(1))).split(',')
+                    self.attack_victims=" ".join(self.top_victims)
+                m=re.search("detectable_states=(.+)",l)
+                if m:
+                    a=re.sub("\'|\[|\]| ","",str(m.group(1)))
+                    self.detectable_st=re.findall("\(([^\)]+)\)",a)
+                if self.AUTO_LABELS:
+                    if label_found:
+                        label_file.write(l)
+                    m=re.match(r"^\*+LABEL CSV\*+",l)
+                    if m:
+                        label_file=open(str(self.label_csv),"w+")
+                        label_file.write("#AUTO RESTORED FILE\n")
+                        label_found=True
+        if label_file!=None:
+            label_file.close()
         super(SetupBreakpoint,self).__init__(spec,"")
+        
         if is_systemcall():
             self.stop()
     def stop(self):
-        self.main()
-        return BP_CONTINUE
+        try:
+            self.main()
+            return BP_CONTINUE
+        except BaseException as e:
+            print(type(self),e)
+            traceback.print_exc(file=sys.stdout)
+            return BP_STOP
     def clock_start(self):
         self.start_time=time.time()
     def clock_end(self):
@@ -207,7 +265,7 @@ class SetupBreakpoint (BinIndpBP):
         if is_fullsystem():
             vtype=self.ini["general"]["VICTIM_TYPE"]
             if vtype=="elf":
-                self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
+                self.victim_elfi=RawElfInfo(self.ini["general"]["VICTIM_ELF"])
             elif vtype=="ta":
                 self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_ELF"])
             elif vtype=="linux":
@@ -216,13 +274,25 @@ class SetupBreakpoint (BinIndpBP):
                 print("error")
         else:
             print("System Call mode")
-            self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
+            self.victim_elfi=RawElfInfo(self.ini["general"]["VICTIM_ELF"])
+        attack_th=int(self.ini["attack"]["thread"])
         if is_fullsystem():
-            self.attack_elfi=LinuxElfInfo(ATTACK_ELF,"/mnt/attack")
+            #self.attack_elfi=LinuxElfInfo(ATTACK_ELF,"/mnt/attack")
+            self.attack_elfi=RawElfInfo(ATTACK_ELF,thread=attack_th+1)
         else:
-            self.attack_elfi=ElfInfo(ATTACK_ELF)
+            self.attack_elfi=RawElfInfo(ATTACK_ELF)
+        
+        if self.AUTO_VICTIMS:
+            #Loading victims
+            self._m5env["attack_victims"]=self.attack_victims
+        else:
+            #Loading Victims names
+            self.detectable_st=self.ini["attack"]["DETECTABLE_STATES"].split(" ")
             
-        self.attack_handler=MyAttackHandler(self.attack_elfi,"attack_loop","output_function",self)
+        attack_start=self.ini["attack"]["start"]
+        attack_end=self.ini["attack"]["end"]
+        extracter_pos=self.ini["attack"]["extract"]
+        self.attack_handler=MyAttackHandler(self.attack_elfi,attack_start,attack_end,extracter_pos,self)
         self.point_list=gen_label_list(self.label_csv)
         self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi,self.attack_handler,"output.res")
         self.firstBP=KEP_VictimScanBp.isolateStartBp(self.kep_bp_list)
@@ -232,31 +302,18 @@ class SetupBreakpoint (BinIndpBP):
         self.firstBP.create()
         self.endBP.create()
         self._m5env["disable_attack"]="false"
-        self._m5env["attack_args"]=self.attack_args
+       
+        #self._m5env["attack_args"]=self.attack_args
         self.apply_env()
         monitor("flush")
-        goFast()
+        if (self.ini["general"]["FAST"]=="true"):
+            goFast()
 
 
 
-"""
-t=""
-try:
-    while( not os.path.exists("../"+t+"/report.txt")):
-        t=input("import victim_scan result:")
-    vscan_path="../"+t+"/"
-    shutil.copy(vscan_path+"report.txt","report.txt")
-    shutil.copy(vscan_path+"label.csv","label.csv")
-    shutil.copy(vscan_path+"gdb.ini","gdb.ini")
-except:
-    print("using report.txt and label.csv from",os.getcwd())
-
-if os.path.exists("label.csv"):
-    LABEL_CSV="label.csv"
-"""
 INIT_GDB_GEM5()
+RawElfInfo("../../bin/attack_mod.ko",0xffff800000cc0000)
 CHANGE_CURRENT_ELF(OS_ELF)
-my_commands.TelnetHandler.open("system.terminal")
-setupBp=SetupBreakpoint("*0xffff800010001c04")
+setupBp=SetupBreakpoint("cpu_do_idle")
 #first.main()
 #disabling attack

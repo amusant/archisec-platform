@@ -9,12 +9,12 @@ from elf_bp import ElfBp,ElfInfo
 
 def thread():
     return gdb.selected_thread().num-1
-class LinuxOSBP(BinIndpBP):
+class LinuxOSBP(ElfBp):
+    OS_ELF=ElfInfo(os.environ["OS_ELF"])
     def __init__(self,spec):
-        OS_ELF=os.environ["OS_ELF"]
-        if OS_ELF==None:
+        if self.OS_ELF==None:
             print("Error please define environment variable OS_ELF")
-        super(LinuxOSBP,self).__init__(spec,OS_ELF)
+        super(LinuxOSBP,self).__init__(spec,(self.OS_ELF))
     def stop(self):
         self.changeBin()
         return self.main()  
@@ -34,15 +34,17 @@ class LinuxUserRetInfo(LinuxOSBP):
         return BP_CONTINUE
 
 class LinuxHandler:
+    RESUMEBP_SYMB="resume_user_mode_work@1+1"
+    RESUMEBP_TASK_REG="$x0"
     class ResumeBP(LinuxOSBP):
         def __init__(self,handler):
             self.handler=handler
-            super(LinuxHandler.ResumeBP,self).__init__("*(do_notify_resume+280)")
+            super(LinuxHandler.ResumeBP,self).__init__(LinuxHandler.RESUMEBP_SYMB)
         def main(self):
             try:
                 #monitor("flush")#TO FIX (ON NE DOIT PAS FLUSH ICI)
                 #p ((struct task_struct*)$x20)->pid
-                task=gdb.parse_and_eval("(struct task_struct*)$x20")
+                task=gdb.parse_and_eval("(struct task_struct*)"+LinuxHandler.RESUMEBP_TASK_REG)
                 pid=int(task.dereference()["pid"])
                 self.handler.resume(pid,thread())
                 print("resume:",pid,thread())
@@ -102,7 +104,7 @@ class LinuxHandler:
                     self._thread=None#All threds
                     self.load()
                 elif len(self._threads)>0:
-                    self._thread=self._threads[0]#All threds
+                    self._thread=self._threads[0]#current thread
                     self.elfinfo.load()
                 else:
                     self.elfinfo.unload()
@@ -140,13 +142,16 @@ class LinuxHandler:
         self._pid_map[pid]=self._bin_status[name]
         print("exec:",name,"->",pid)
         self.update_resumeBP()
-    
+    def switch_ExecveatBP(self,enabled):
+        self._execveateBP.enabled=enabled
+    def switch_ResumeBP(self,enabled):
+        self._resumeBP.enabled=enabled
     def update_resumeBP(self):
         for n,b in self._bin_status.items():
             if b.filled() and b.isLoaded():
-                self._resumeBP.enabled=True
+                self.switch_ResumeBP(True)
                 return 
-        self._resumeBP.enabled=False
+        self.switch_ResumeBP(False)
     def update_bin_status(self,name):
         if not name in self._bin_status.keys():
             self._bin_status[name]=LinuxHandler.BinStatus(name)
@@ -209,6 +214,31 @@ class linuxBpHandlerCmd (gdb.Command):
                 print(n,":",b.pids,b._threads,"|",b.elfinfo)
 linuxBpHandlerCmd()
 
+        
+class linuxBpHandlerSwitchOffCmd (gdb.Command):
+    """ Handler Information"""
+    def __init__ (self):
+        super ().__init__ (
+            "linuxBpHandlerOff",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        if LinuxElfInfo.HANDLER!=None:
+            LinuxElfInfo.HANDLER.switch_ExecveatBP(False)
+            LinuxElfInfo.HANDLER.switch_ResumeBP(False)
+class linuxBpHandlerSwitchOnCmd (gdb.Command):
+    """ Handler Information"""
+    def __init__ (self):
+        super ().__init__ (
+            "linuxBpHandlerOn",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        if LinuxElfInfo.HANDLER!=None:
+            LinuxElfInfo.HANDLER.switch_ExecveatBP(True)
+            LinuxElfInfo.HANDLER.update_resumeBP()
+
+linuxBpHandlerSwitchOnCmd()
+linuxBpHandlerSwitchOffCmd()
+
 class linuxBinariesRegister (gdb.Command):
     """ register binaries"""
     def __init__ (self):
@@ -230,7 +260,7 @@ class linuxBasicBreak(gdb.Command):
         LinuxElfInfo(file,fs_name).add_symbole_file()
 class LinuxBasicBP(LinuxBreakpoint):
     def __init__(self,spec,fs_name):
-         super(LinuxExample,self).__init__(spec,fs_name)
+        super(LinuxExample,self).__init__(spec,fs_name)
     def stop(self):
         return BP_STOP
 

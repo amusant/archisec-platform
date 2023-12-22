@@ -141,6 +141,8 @@ build_linux:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux 
 config_linux: linux $(TOOLCHAIN)
 	$(MAKE) ARCH=arm64  KCONFIG_CONFIG=.config -C linux menuconfig
+linux_modules:
+	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux-modules
 clean_linux:
 	rm -rf .config
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux-clean  

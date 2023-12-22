@@ -1,4 +1,4 @@
 from .victim_scan_lib import *
-from .dvscan import *
+from .scanner import *
 from .ini_param import *
 from .dump_format import *

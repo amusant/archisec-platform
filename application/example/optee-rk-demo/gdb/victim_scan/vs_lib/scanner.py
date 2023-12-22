@@ -4,37 +4,6 @@ import numpy as np
 from itertools import chain, combinations
 from .kep import KEP
 import re
-class CacheBloc:
-    def __init__(self,addr,_set):
-        self.addr=addr
-        self.set=_set
-        self.iter=1
-    def incr(self,count=1):
-        self.iter+=count
-    def __eq__(self,other):
-        return str(self.addr)==str(other)
-    def __lt__(self,other):
-        return self.iter<other.iter
-    def __gt__(self,other):
-        return self.iter>other.iter
-    def __str__(self):
-        return str(self.addr)
-    def __int__(self):
-        return self.iter
-    def __add__(self,other):
-        return int(self)+int(other)
-    def __radd__(self,other):
-        return int(self)+int(other)
-    def secure(self):
-        return self.addr[0:3]=="0x6"
-    def __repr__(self):
-        return f"{self.addr}:{self.iter}"
-    def hit(self,c):
-        if hasattr(c,"set"):
-            return self.set==c.set
-        else: 
-            return self.set==c
-
 
 class DynamicVScan:
     def set_addr_printer(self,f):
@@ -56,11 +25,15 @@ class DynamicVScan:
         self.way_count=v
     def setSetCount(self,v):
         self.index_size=v
+    def isNone(self,name):
+        return name=="None"
+    def noneLabels():
+        return "None"
     def __init__(self):
         self.index_size=0
         self.way_count=0
         self.score_dict={}
-        self.score_value={"none":1,"kep":2,"conflict":1}
+        self.score_value={"none":1,"kep":1,"conflict":1}
         self.best_addr={"None":{}}
         self.point_list=[]
         self.attack_addr=[]
@@ -84,7 +57,7 @@ class DynamicVScan:
         if name in self.label_list(True):
             return
         print("registering label",name)
-        if name !="None":
+        if not self.isNone(name):
             self.best_addr[name]={}
             self.hit_count[name]={}
             self.hit_count_muted_conflict[name]={}
@@ -97,7 +70,7 @@ class DynamicVScan:
     def hit(self,name,l):
         return self.hit_count[name][l]
     def label_list(self,include_none=False):
-        return [a for a in self.hit_count.keys() if a!="None" or include_none]
+        return [a for a in self.hit_count.keys() if not self.isNone(a) or include_none]
     def sets_for_label(self,name):
         return self.hit_count[name].keys()
     def score(self,name,s):
@@ -110,7 +83,7 @@ class DynamicVScan:
             sets=self.hit_count[n].keys()
             if s in self.hit_count[n].keys():
                 if h[n][s]!=0:
-                    if n =="None":
+                    if self.isNone(n):
                         val-=w["none"]*h[n][s]/l[n]
                     elif n==name:
                         val+=w["kep"]*h[n][s]/l[n]
@@ -216,7 +189,7 @@ class DynamicVScan:
     def sort_addr_for_set(self,name,s):
         if s in self.best_addr[name].keys():
             #prefer addresses from secure space over unsecure adresses
-            self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: (item[1]*10+(1 if item[0][0:3]=="0x6" else 0)),reverse=True)}
+            self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: (item[1]*10+(1 if item[0].s() else 0)),reverse=True)}
         else:
             print("no addr from", name,"for set",s)
     def print_top_score(self,n=1,top_setn=3,m=3):
@@ -292,20 +265,30 @@ class DynamicVScan:
                     header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
         header+="\n"
         #Noisy set info:
-        set_per_line=10
-        header+="Noisy sets:"
+        header+="Noisy sets:\n"
         self.sort_hit_count("None")
         noisy_set=list(self.hit_count["None"].items())
         for i in range(len(noisy_set)):
             s=noisy_set[i]
             self.sort_addr_for_set("None",s[0])
-            if(i%10==0):
-                header+="\n"
-            best_a=list(self.best_addr["None"][s[0]].items())[0][0]
-            header+=f"{s}:{best_a}, "
+            best_a=list(self.best_addr["None"][s[0]].items())
+            header+=f"\t<{i}>:{s}\n "
+            for j in range(l_bound_or_max(addr_n,best_a)):
+                    addr=best_a[j][0]
+                    hit=best_a[j][1]
+                    header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
         return header
                 
-            
+    def export_top_states(self):
+        out=[]
+        try:
+            for k in self.label_list():
+                top=list(self.generate_score_ranking(k).items())[0]
+                out.append(top[0])
+        except:
+            pass
+        return out
+         
                 
     def export_top_victims(self):
         out=[]
@@ -316,17 +299,19 @@ class DynamicVScan:
                 out.append(list(self.best_addr[k][top[0]].keys())[0])
         except:
             pass
-        return out
+        return [str(a) for a in out]
     
     def save_report(self,filename,addons_text,label_csv):
+        print("saving report to",filename)
         with open(filename, "w") as f:
             info=self.export_info(30,30,30)
             f.write(info)
             f.write("\n\n*******ADDONS INFO*****\n")
             f.write(addons_text)
             f.write("\n\n*******TOP VICTIMS*****\n")
-            f.write(f"top_victims={self.export_top_victims()}")
-            f.write("\n\n*********LABEL CSV********\n")
+            f.write(f"top_victims={self.export_top_victims()}\n")
+            f.write(f"detectable_states={self.export_top_states()}\n")
+            f.write("\n*********LABEL CSV********\n")
             with open(label_csv) as f_lab:
               f.write(f_lab.read())
     #def registerLabels(self,li:list[Label]):

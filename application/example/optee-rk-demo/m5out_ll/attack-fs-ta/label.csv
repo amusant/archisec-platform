@@ -1,0 +1,35 @@
+#AUTO RESTORED FILE
+#bignum: ../../lib/optee-rk/optee_os/lib/libmbedtls/mbedtls/library/bignum.c
+type;name;pos;length;info;
+2;start;rsa_exptmod.c:101;0;();
+2;end;rsa_exptmod.c:131;0;();
+1;nblimbs;bignum.c:2226;0;();
+3;start loop;bignum.c:2213;0;();
+
+3;end loop;bignum.c:2290;0;();
+3;end exp_mod;bignum.c:2300;0;();
+3;start mbedtls_mpi_exp_mod;bignum.c:2093;0;();
+
+
+n14;None;bignum.c:2188;0;();16;
+
+3;S;bignum.c:2246;0;();
+3;M;bignum.c:2269;0;();
+
+
+#Square X
+14;Mul;bignum.c:2245;0;();16;
+14;None;bignum.c:2247;0;();16;
+
+#In Window (Square X)
+14;Mul;bignum.c:2264;0;();16;
+
+#In Window Mul
+14;Sel;bignum.c:2268;0;();16;
+14;Mul;bignum.c:2270;0;();16;
+14;None;bignum.c:2272;0;();16;
+
+
+
+15;None;bignum.c:2280;0;();16;
+

@@ -22,6 +22,15 @@ __pycache__
 m5out_ll/*.img
 m5out_ll/**/*.pdf
 m5out/*.img
-m5out_ll/*.pdf
+m5out_ll/**/*.pdf
+m5out_ll/**/*.res
+m5out_ll/**/*.jpg
+m5out_ll/**/*.dot
+m5out_ll/**/*.dot.svg
+m5out_ll/**/*.png
+m5out_ll/**/l1
+m5out_ll/**/l2
+m5out_ll/**/L1
+m5out_ll/**/L2
 *.platform.*
 !*.platform.*.terminal

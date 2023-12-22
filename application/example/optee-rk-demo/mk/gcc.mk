@@ -7,7 +7,7 @@ else
 export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
 endif
 ARCH          ?= aarch64
-CROSS_COMPILE ?= aarch64-linux-gnu-
+CROSS_COMPILE ?= aarch64-none-linux-gnu-
 #****************************************
 #runable
 #****************************************

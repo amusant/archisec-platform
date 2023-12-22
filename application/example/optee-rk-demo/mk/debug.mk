@@ -61,4 +61,7 @@ gdb-attack:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
 gdb-vscan:
 	$(GDB) $(GDB_FLAGS) -ex 'source gdb/victim_scan/vscan.py'
+
+gdb-monitor:
+	$(GDB) $(GDB_FLAGS) -ex 'source gdb/victim_scan/attack_monitor.py'
 	
