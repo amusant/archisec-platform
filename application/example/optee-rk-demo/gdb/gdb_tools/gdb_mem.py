@@ -9,13 +9,20 @@ class GdbAddr:
         try:
             self.a=int(addr,16)
         except:
-            pass
+            try:
+                self.a=int(addr)
+            except:
+               pass
     def __str__(self):
         return self.hex()
     def __repr__(self):
         return ("S#" if self.secure else "")+self.hex()
     def s(self):
         return self.secure
+    def page_addr(self):
+        return (self.a&~0xfff)
+    def page_offset(self):
+        return (self.a&0xfff)
     def __int__(self):
         return self.a
     def hex(self):
@@ -27,6 +34,7 @@ class GdbAddr:
     
 
 TRANSLATION_TABLE={}
+
 def my_addr_printer(addr:GdbAddr):
     if addr.hex() in TRANSLATION_TABLE.keys():
         vaddr=TRANSLATION_TABLE[addr.hex()]
@@ -41,6 +49,16 @@ SYMBOL_FILES_TABLE={}
 def add_symbol_file(filename,offset=0):
     SYMBOL_FILES_TABLE[os.path.realpath(filename)]=offset
 
+def recover_vaddr(addr:GdbAddr):
+    page_addr=addr.page_addr()
+    if hex(page_addr)in TRANSLATION_TABLE.keys():
+        base_tran=TRANSLATION_TABLE[page_addr]
+        if type(base_tran)==GdbAddr:
+            return GdbAddr(base_tran.a + addr.page_offset(),addr.secure)
+        else:
+            return base_tran
+    else:
+        return None
 def register_translation(pa:str,info:str,secure:bool):
     #Possibilities:
     #info=>hex = va
@@ -52,43 +70,61 @@ def register_translation(pa:str,info:str,secure:bool):
     except:
         print("Conversion error:",pa)
     m=re.search("VA=(0x[a-f\d]+)",info)
+    aligned_pa=hex(int(pa,16)&~0xfff)
     if m:
-        TRANSLATION_TABLE[pa]=GdbAddr(m.group(1),secure)
+        TRANSLATION_TABLE[aligned_pa]=GdbAddr(m.group(1),secure)
     else:
-        TRANSLATION_TABLE[pa]=info
+        TRANSLATION_TABLE[aligned_pa]=info
+
+RESOLUTION_TABLE={}     
 def resolve_address(addr:GdbAddr):
+    if addr in RESOLUTION_TABLE:
+        return RESOLUTION_TABLE[addr]
+    resolution=_resolve_address(addr)
+    RESOLUTION_TABLE[addr]=resolution
+    return resolution
+STACK_BOTTOM=None
+def stack_botom_detect():
+    global STACK_BOTTOM
+    if STACK_BOTTOM!=None:
+        return STACK_BOTTOM
+    fp=0
+    frame=gdb.selected_frame()
+    depth=0
+    while frame.older()!=None:
+        fp=int(frame.read_register("fp"))
+        frame=frame.older()
+        if (fp==int(frame.read_register("fp"))):
+            break
+        depth+=1
+        if depth>100:
+            break
+    STACK_BOTTOM=fp
+    return STACK_BOTTOM
+ 
+def _resolve_address(addr:GdbAddr):  
     out=gdb.execute("info symbol "+str(addr),to_string=True).strip("\n")
     if "No symbol matches" in out:
         if not gdb.current_progspace().filename in SYMBOL_FILES_TABLE:
            print(gdb.current_progspace().filename, "unknown")
            return "UKN"
         #Other Symbole file
-        f=gdb.current_progspace().filename
-        o=SYMBOL_FILES_TABLE[f]
         out2=out
         for s in SYMBOL_FILES_TABLE.items():
-           gdb.execute(f"symbol-file -o {s[1]} {s[0]}")
-           out2=gdb.execute("info symbol "+str(addr),to_string=True).strip("\n")
-           if not "No symbol matches" in out2:
-                gdb.execute(f"symbol-file -o {o} {f}")
-                return out2
-        gdb.execute(f"symbol-file -o {o} {f}")
+           try:
+              gdb.execute(f"symbol-file -o {s[1]} {s[0]}")
+              out2=gdb.execute("info symbol "+str(addr),to_string=True).strip("\n")
+              if not "No symbol matches" in out2:
+                   return out2
+           except:
+               pass
+        
         
         #Stack anlysis:
-        frame=gdb.selected_frame()
-        depth=0
-        while frame.older()!=None:
-            fp=int(frame.read_register("fp"))
-            frame=frame.older()
-            if (fp==int(frame.read_register("fp"))):
-                break
-            depth+=1
-            if depth>100:
-                break
+        fp=stack_botom_detect()
         d=fp-int(addr)
         if d<0:
             return "UKN"
-        fp=int(frame.read_register("fp"))
         return f"stack(0x{fp:x})? + 0x{d:x}"
     else:   
         return out

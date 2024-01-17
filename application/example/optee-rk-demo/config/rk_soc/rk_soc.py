@@ -77,6 +77,13 @@ class SlowSocConf(RKSocClass):
 
     #l3cache_type=RK3399_L3
 
+class A72SlowSocConf(RKSocClass):
+
+    fastCPU_type=AtomicSimpleCPU
+    A53_slowCPU_type=RK3399_A53_Timing
+    
+    #l3cache_type=RK3399_L3
+
 class DebugSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
     A72_slowCPU_type=AtomicSimpleCPU
@@ -98,6 +105,7 @@ soc_conf = {
     "caches": CachesSocConf,
     "fast" : AtomicSocConf,
     "slow" : SlowSocConf,
+    "a72" :A72SlowSocConf,
     "timing":TimingSocConf,
     "atomic" : AtomicSocConf,   
 }

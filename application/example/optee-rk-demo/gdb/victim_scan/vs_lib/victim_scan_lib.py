@@ -20,6 +20,7 @@ class KEPElfBp(ElfBp):
         super(KEPElfBp,self).__init__(pos,elf,True)
     def stop(self):
         try:
+            self.changeBin()
             return self.KEPfun()
         except BaseException as e:
             print(type(self),e)
@@ -34,6 +35,7 @@ class KEPTABp(TABreakpoint):
         super(KEPTABp,self).__init__(pos,elf,True)
     def stop(self):
         try:
+            self.changeBin()
             return self.KEPfun()
         except BaseException as e:
             print(type(self),e)
@@ -48,6 +50,7 @@ class KEPLinuxBp(LinuxBreakpoint):
         super(KEPLinuxBp,self).__init__(pos,elf,True)
     def stop(self):
         try:
+            self.changeBin()
             return self.KEPfun()
         except BaseException as e:
             print(type(self),e)
@@ -64,6 +67,7 @@ class KEPStepBp(StepBp):
     def stop(self):
         self.enabled=False
         try:
+            self.changeBin()
             return self.KEPfun()
         except BaseException as e:
             print(type(self),e)
@@ -87,6 +91,7 @@ class KEPScopeExitBreakpoint (gdb.FinishBreakpoint):
                    gdb.selected_frame().function().print_name,
                   gdb.find_pc_line(gdb.selected_frame().pc()).line)
             try:
+                self.elfi.activate()
                 return self.KEPfun()
             except BaseException as e:
                 print(type(self),e)
@@ -170,8 +175,11 @@ class KEP_BaseBp:
         return self.kep.isGlobalEnd()
     def currExecPos(self):
         sal=gdb.selected_frame().find_sal()
-        curr_pos=f"{sal.symtab.filename}:{sal.line}"
-        return curr_pos
+        if sal!=None and sal.symtab!=None:
+            curr_pos=f"{sal.symtab.filename}:{sal.line}"
+            return curr_pos
+        else:
+            return "UKN"
     #Create function
     def create(self,OnlyGlobal=False):
         """Create Breakpoint associted with the KEP
@@ -190,7 +198,7 @@ class KEP_BaseBp:
             return
         if OnlyGlobal:
             return
-        if self.kep.isClassic():
+        if self.kep.isClassic() or self.kep.isPseudoClassic():
             self.bp=self.new_bp(self.kep.pos,self.bp_stop)
         elif self.kep.isInfo():
             self.bp=self.new_bp(self.kep.pos,self.info_stop)

@@ -89,12 +89,84 @@ class RK3399_A72_MMU(ArmMMU):
     itb = RK3399_A72_ITB(entry_type="instruction", next_level=Parent.l2_shared)
     dtb = RK3399_A72_DTB(entry_type="data", next_level=Parent.l2_shared)
 
+class A72_Simple_Int(FUDesc):
+    opList = [OpDesc(opClass="IntAlu", opLat=1)]
+    count = 2
+
+
+# Complex ALU instructions have a variable latencies
+class A72_Complex_Int(FUDesc):
+    opList = [
+        OpDesc(opClass="IntMult", opLat=4, pipelined=True),
+        OpDesc(opClass="IntDiv", opLat=12, pipelined=False),
+        OpDesc(opClass="IprAccess", opLat=3, pipelined=True),
+    ]
+    count = 1
+
+
+# Floating point and SIMD instructions
+class A72_FP(FUDesc):
+    opList = [
+        OpDesc(opClass="SimdAdd", opLat=3),
+        OpDesc(opClass="SimdAddAcc", opLat=4),
+        OpDesc(opClass="SimdAlu", opLat=4),
+        OpDesc(opClass="SimdCmp", opLat=4),
+        OpDesc(opClass="SimdCvt", opLat=3),
+        OpDesc(opClass="SimdMisc", opLat=3),
+        OpDesc(opClass="SimdMult", opLat=6),
+        OpDesc(opClass="SimdMultAcc", opLat=5),
+        OpDesc(opClass="SimdShift", opLat=3),
+        OpDesc(opClass="SimdShiftAcc", opLat=3),
+        OpDesc(opClass="SimdSqrt", opLat=9),
+        OpDesc(opClass="SimdFloatAdd", opLat=6),
+        OpDesc(opClass="SimdFloatAlu", opLat=5),
+        OpDesc(opClass="SimdFloatCmp", opLat=3),
+        OpDesc(opClass="SimdFloatCvt", opLat=3),
+        OpDesc(opClass="SimdFloatDiv", opLat=21),
+        OpDesc(opClass="SimdFloatMisc", opLat=3),
+        OpDesc(opClass="SimdFloatMult", opLat=6),
+        OpDesc(opClass="SimdFloatMultAcc", opLat=1),
+        OpDesc(opClass="SimdFloatSqrt", opLat=9),
+        OpDesc(opClass="FloatAdd", opLat=6),
+        OpDesc(opClass="FloatCmp", opLat=5),
+        OpDesc(opClass="FloatCvt", opLat=5),
+        OpDesc(opClass="FloatDiv", opLat=12, pipelined=False),
+        OpDesc(opClass="FloatSqrt", opLat=33, pipelined=False),
+        OpDesc(opClass="FloatMult", opLat=8),
+    ]
+    count = 2
+
+
+# Load/Store Units
+class A72_Load(FUDesc):
+    opList = [OpDesc(opClass="MemRead", opLat=2)]
+    count = 1
+
+
+class A72_Store(FUDesc):
+    opList = [OpDesc(opClass="MemWrite", opLat=2)]
+    count = 1
+
+
+# Functional Units for this CPU
+class A72_FUP(FUPool):
+    FUList = [
+        A72_Simple_Int(),
+        A72_Complex_Int(),
+        A72_Load(),
+        A72_Store(),
+        A72_FP(),
+    ]
+
+
 class RK3399_A72(ArmO3CPU):
     LQEntries = 16
     SQEntries = 16
     LSQDepCheckShift = 0
     LFSTSize = 1024
     SSITSize = 1024
+    
+    #Most of this cases are related to reversing wrong branch effect
     decodeToFetchDelay = 1
     renameToFetchDelay = 1
     iewToFetchDelay = 1
@@ -104,21 +176,32 @@ class RK3399_A72(ArmO3CPU):
     commitToDecodeDelay = 1
     iewToRenameDelay = 1
     commitToRenameDelay = 1
-    commitToIEWDelay = 1
-    fetchWidth = 3
-    fetchBufferSize = 16
-    fetchToDecodeDelay = 3
-    decodeWidth = 3
-    decodeToRenameDelay = 2
-    renameWidth = 3
+    
+    #Dispatch : 2 stage (rename to IEW)
     renameToIEWDelay = 1
     issueToExecuteDelay = 1
+    
+    decodeToRenameDelay = 3
+    renameToROBDelay = 1
+    fetchToDecodeDelay = 5
+    
+    iewToCommitDelay = 2
+    commitToIEWDelay = 2
+    
+    
+    
+    fetchWidth = 3
+    fetchBufferSize = 16
+    
+    decodeWidth = 3
+
+    renameWidth = 3
+
     dispatchWidth = 6
     issueWidth = 8
     wbWidth = 8
-    fuPool = ex5_big.ex5_big_FUP()
-    iewToCommitDelay = 1
-    renameToROBDelay = 1
+    fuPool = A72_FUP()
+
     commitWidth = 8
     squashWidth = 8
     trapLatency = 13

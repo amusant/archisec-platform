@@ -38,10 +38,12 @@ if AUTOLOCK_MODE:
     ]
 FLUSH_L1_CMDS=[] 
 VICTIM_THREAD=None
+
 DROP_UNSECURE=True
 TRACKER_MODE="n_hit"
 L2_FLUSH=True
 L1_FLUSH=True
+TRACKER_ADD_ORIGIN=True
 def PRINT(message):
     stars=['*']*os.get_terminal_size().columns
     s=(len(stars)-len(message))//2
@@ -80,13 +82,9 @@ class KEP_VictimScanBp(KEP_BaseBp):
     def scan_add_track(self,name,dump,orig_state):
         state_list=None
         print(self.TRACKER_MODE)
-        if not self.TRACKER_MODE in ["n_hit_continuous","n_hit_unique","n_hit","1_hit"]:
-            self.TRACKER_MODE="n_hit"
-        state_list=tag_tracker_dump(dump,TRACKER_MODE,orig_state,DROP_UNSECURE)
+        state_list=tag_tracker_dump(dump,TRACKER_MODE,orig_state,DROP_UNSECURE,TRACKER_ADD_ORIGIN)
         for detectable_st,noisy_st in state_list:
-            if(name=="None"):
-                scan.add_kep_state_list(name,detectable_st+noisy_st)
-            else:
+            #None count as 2 seprate point
                 scan.add_kep_state_list(name,detectable_st)
                 if len(noisy_st)>0:
                     scan.add_kep_state_list("None",noisy_st)
@@ -96,23 +94,53 @@ class KEP_VictimScanBp(KEP_BaseBp):
             if self._tracker_original_state[k]!=None:
                 return True
         return False 
-    def startTracking(self):
+    def startTracking(self,unknown=False):
+        
         #Finishing all the tracker
-        self.finishTrackingCurr()
-        self._tracker_original_state[self.name()]=dump_cache(DUMP_TARGET)
+        self.finishTrackingCurr(fill_unknown=False)
+        
+        name =self.name()
+        if unknown:
+            name=""#using an empty name
+        self._tracker_original_state[name]=dump_cache(DUMP_TARGET)
         gdb.execute(TRACK_CMD)
-    def finishTrackingName(self,name):
+    def finishTrackingName(self,name,cancel=False,fill_unknown=True):
+        
         if name in self._tracker_original_state:
             dump=gdb.execute(FIN_TRACK_CMD, to_string=True)
-            self.scan_add_track(name,dump,self._tracker_original_state[name])
+            if not cancel:
+                #if name="" it is a special name that mean that the exit name 
+                # will determine to which class it belongs
+                kep_name=self.name() if name=="" else name
+                if name=="" and not fill_unknown:
+                    #in this cases we are not autorized to fill unknown name
+                    print("Automatically canceling pending unkownTracker")
+                elif kep_name!="":
+                    print("adding tracker with name",kep_name)
+                    self.scan_add_track(kep_name,dump,self._tracker_original_state[name])
+                else:
+                    print("ILLEGAL UNKNOWTRACKER is finishing another unkownTracker")
             self._tracker_original_state[name]=None
-    def finishTrackingCurr(self):
+    def finishTrackingCurr(self,cancel=False,fill_unknown=True):
         for k in self._tracker_original_state:
             if self._tracker_original_state[k]!=None:
-                self.finishTrackingName(k)
+                self.finishTrackingName(k,cancel,fill_unknown)
     def finishTracking(self):
         self.finishTrackingName(self.name())
-    
+    def trackerRename(self,name):
+        if name in self._tracker_original_state:
+            if self._tracker_original_state[name]!=None:
+                #Prevent orriding an existing scan with the same name
+                return
+        #we can thus rename 
+        l=list(self._tracker_original_state.keys())
+        for k in l:
+            if self._tracker_original_state[k]!=None:
+                if k!=name:
+                    print("renaming",k ,"to",name)
+                    self._tracker_original_state[name]=self._tracker_original_state[k]
+                    self._tracker_original_state[k]=None
+                
     #DUMP
     def dump(self):
         print("dumping cache :",self.name())
@@ -243,6 +271,19 @@ class KEP_VictimScanBp(KEP_BaseBp):
             self.finishTrackingCurr()
             #self.dump_none()
             self.caches_flush()
+        elif self.kep.isTrackerRotate():
+            self.finishTrackingCurr()
+            self.caches_flush()#needed
+            self.startTracking(True)
+        elif self.kep.isTrackerCancel():
+            self.finishTrackingCurr(True)
+            #self.dump_none()
+            self.caches_flush()
+        elif self.kep.isTrackerUnknown():
+            self.caches_flush()#needed
+            self.startTracking(True)
+        elif self.kep.isTrackerRelabel():
+            self.trackerRename(self.name())
         self.report_state()
         if self.getLength()>0:
             self.last_tick=tic
@@ -357,7 +398,11 @@ class saveReportCmd(gdb.Command):
             "saveReport",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        self.save_report_fun()
+        try:
+            self.save_report_fun()
+        except BaseException as e:
+            print(e)
+            traceback.print_exc(file=sys.stdout)
         
   
 
@@ -478,15 +523,12 @@ THREAD_COUNT=len(gdb.selected_inferior().threads())
 INI=IniFile("gdb.ini")
 INI.add_completing_prop("general","label","label.csv","path is relative to m5out subfolders",
                         check_lambda=lambda x:os.path.exists(x))
-INI.add_completing_prop("general","DEMO_MODE","False","demo mode [y/n]",
-                        check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
 INI.add_completing_prop("general","VICTIM_ELF",HOST_ELF,"victim binary file",
                         check_lambda=lambda x:os.path.exists(x))
 INI.add_completing_prop("general","VICTIM_TYPE","ta","victim type",
                         check_lambda=lambda x: x in ["ta","elf","linux"])
 #m5env
-INI.add_completing_prop("m5env","disable_attack",None,"disabling attack?[y/n]",
-            check_lambda=lambda x: x in ["y", "n"],translate_lambda=lambda x:"true" if x=="y" else "false")
+INI.add_completing_prop("m5env","disable_attack",None,"disabling attack?[true/false]")
 
 INI.add_completing_prop("m5env","attack_args","","attack args")
 #victim_scan
@@ -498,30 +540,30 @@ INI.add_completing_prop("victim_scan","NONE_RAND_MAX",'800000',"rand min [int]",
 
 
 
-INI.complete("general","DEMO_MODE")
-INI.complete("m5env","disable_attack")
 INI.complete("general","label")
 
 
 INI.complete("victim_scan","NONE_RAND_MIN")
 INI.complete("victim_scan","NONE_RAND_MAX")
 print("RandomBP:",INI["victim_scan"]["NONE_RAND_MIN"],INI["victim_scan"]["NONE_RAND_MAX"])
-if INI["general"]["DEMO_MODE"]=="true":
+if INI["general"]("DEMO_MODE").flag():
     INI["general"]("VICTIM_ELF")<<HOST_TA_ELF
     INI["general"]("VICTIM_TYPE")<<"ta"
-INI.save("gdb.ini",True)
+
 #monitor("fast")
 
 
 TRACKER_MODE=INI["victim_scan"]["TRACKER_MODE"]
-L2_FLUSH=(INI["victim_scan"]["L2_FLUSH"]=="true")
-L1_FLUSH=(INI["victim_scan"]["L1_FLUSH"]=="true")
+TRACKER_ADD_ORIGIN=(INI["victim_scan"]("TRACKER_ADD_ORIGIN").flag(True))
+L2_FLUSH=(INI["victim_scan"]("L2_FLUSH").flag())
+L1_FLUSH=(INI["victim_scan"]("L1_FLUSH").flag())
 
 scan.score_value["none"]=float(INI["victim_scan"]["SCORE_NONE"])
 scan.score_value["kep"]=float(INI["victim_scan"]["SCORE_KEP"])
 scan.score_value["conflict"]=float(INI["victim_scan"]["SCORE_CONFLICT"])
+scan.report_count["noise"]=INI["victim_scan"]("REPORT_NOISE_SETS").int()
 
-
+INI.save("gdb.ini",True)
 setupBp=SetupBreakpoint("cpu_do_idle",INI)
 saveReportCmd(setupBp.generateReport)
 my_commands.SimpleCommand("vscanReport",setupBp.generateReport)

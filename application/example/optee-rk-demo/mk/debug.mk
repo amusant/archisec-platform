@@ -21,10 +21,8 @@ GDB_PORT?=7000
    
 GDB_SYMBOL_DIRS=$(RK_DIR)/optee_os $(RK_DIR)/trusted-firmware-a $(RK_DIR)/u-boot $(PWD)/gdb $(PWD)/bin
 GDB_SYMBOL_ELFS=$(RK_DIR)/optee_os/out/arm/core/tee.elf  \
-$(RK_DIR)/trusted-firmware-a/build/fvp/debug/bl2/bl2.elf \
- $(RK_DIR)/trusted-firmware-a/build/fvp/debug/bl1/bl1.elf \
-  $(RK_DIR)/trusted-firmware-a/build/fvp/debug/bl31/bl31.elf \
-  $(RK_DIR)/trusted-firmware-a/build/fvp/debug/bl2u/bl2u.elf $(RK_DIR)/linux/vmlinux $(RK_DIR)/u-boot/u-boot
+  $(RK_DIR)/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf \
+  $(RK_DIR)/linux/vmlinux $(RK_DIR)/u-boot/u-boot
 
 PY_SOURCE_DIR= gdb gdb/gdb_tools gdb/tools gdb/label_lib gdb/vs_lib gdb/common
 #****************************************************************************************************

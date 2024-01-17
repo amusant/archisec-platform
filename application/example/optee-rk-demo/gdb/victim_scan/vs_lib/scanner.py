@@ -42,6 +42,13 @@ class DynamicVScan:
         self.hit_count={"None":{}}
         self.hit_count_muted_conflict={"None":{}}
         self._full_dump_file=""
+        self.report_count={
+            "score":30,
+            "addr":30,
+            "sets":30,
+            "noise":400,
+            "noise_addr":0,
+        }
     def full_dump_file(self,file):
         self._full_dump_file=file
     #def write_dump_file(self,addr,):
@@ -225,59 +232,72 @@ class DynamicVScan:
         print("\t",[list(self.best_addr["None"][s[0]].items())[0] for s in noisy_set])
         print("lest noisy:",least_noisy_set)
         print("attack full hit :",self.attack_full_hit)
-    def export_info(self,n,addr_n,top_setn=4):
-        header=""
-        header+="victim scan info\n"
-        header+=f"score value:{self.score_value}\n"
-        header+=f"Score ranking:\n"
+    def export_info(self,stream,n,addr_n,top_setn=4,noisy_n=4,noisy_addr_n=2):
+        stream.write("victim scan info\n")
+        stream.write(f"score value:{self.score_value}\n")
+        stream.write(f"Score ranking:\n")
         def l_bound_or_max(n,l:list):
             return min(n if n>0 else len(l),len(l))
 
         for k in self.label_list():
             self.sort_hit_count(k)
-            header+=f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n"
+            stream.write(f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n")
             l=list(self.generate_score_ranking(k).items())
-            
+            l_hitcount=list(self.hit_count[k].items())
             for i in range(0,l_bound_or_max(n,l)):
                 s=l[i]
+                score=s[1]
+                set_name=s[0]
                 self.sort_addr_for_set(k,s[0])
-                header+=f"({i+1}):{s[0]}\n"
-                header+=f"\t score:{s[1]}:{self.score(k,s[0])}\n"
-                header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
-                header+=f"\t top_addr:\n"
+                stream.write(f"({i+1}):{set_name}\n")
+                stream.write(f"\t score:{score}\n")
+                stream.write(f"\t hit_count:{self.hit_count[k][s[0]]}\n")
+                stream.write(f"\t top_addr:\n")
+                addr_list=list(self.best_addr[k][set_name].items())
+                for j in range(l_bound_or_max(addr_n,addr_list)):
+                    addr=addr_list[j][0]
+                    hit=addr_list[j][1]
+                    stream.write(f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n")
+           
+            stream.write(f"Set ranking:\n")
+            for i in range(0,l_bound_or_max(top_setn,l_hitcount)):
+                s=l_hitcount[i]
+                hit_total=s[1]
+                set_name=s[0]
+                if hit_total==0:
+                    #skipping if empty
+                    continue
+                self.sort_addr_for_set(k,s[0])
+                stream.write(f"({i+1}):{set_name}\n")
+                stream.write(f"\t hit_count:{hit_total}\n")
+                stream.write(f"\t top_addr:\n")
                 addr_list=list(self.best_addr[k][s[0]].items())
                 for j in range(l_bound_or_max(addr_n,addr_list)):
                     addr=addr_list[j][0]
                     hit=addr_list[j][1]
-                    header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
-            l=list(self.hit_count[k].items())
-            header+=f"Set ranking:\n"
-            for i in range(0,l_bound_or_max(top_setn,l)):
-                s=l[i]
-                self.sort_addr_for_set(k,s[0])
-                header+=f"({i+1}):{s[0]}\n"
-                header+=f"\t hit_count:{self.hit_count[k][s[0]]}\n"
-                header+=f"\t top_addr:\n"
-                addr_list=list(self.best_addr[k][s[0]].items())
-                for j in range(l_bound_or_max(addr_n,addr_list)):
-                    addr=addr_list[j][0]
-                    hit=addr_list[j][1]
-                    header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
-        header+="\n"
+                    if hit>0:
+                        stream.write(f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n")
+        stream.write("\n")
         #Noisy set info:
-        header+="Noisy sets:\n"
+        stream.write("Noisy sets:\n")
         self.sort_hit_count("None")
         noisy_set=list(self.hit_count["None"].items())
-        for i in range(len(noisy_set)):
+        for i in range(l_bound_or_max(noisy_n,noisy_set)):
             s=noisy_set[i]
+            hit_total=s[1]
+            set_name=s[0]
+            if hit_total==0:
+                #Skiping if empty
+                continue
             self.sort_addr_for_set("None",s[0])
             best_a=list(self.best_addr["None"][s[0]].items())
-            header+=f"\t<{i}>:{s}\n "
-            for j in range(l_bound_or_max(addr_n,best_a)):
+            stream.write(f"\t<{i}>:{set_name}:{hit_total}:\n")
+            for j in range(l_bound_or_max(noisy_addr_n,best_a)):
                     addr=best_a[j][0]
                     hit=best_a[j][1]
-                    header+=f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n"
-        return header
+                    if hit>0:
+                        stream.write(f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n")
+        return stream
                 
     def export_top_states(self):
         out=[]
@@ -304,8 +324,12 @@ class DynamicVScan:
     def save_report(self,filename,addons_text,label_csv):
         print("saving report to",filename)
         with open(filename, "w") as f:
-            info=self.export_info(30,30,30)
-            f.write(info)
+            self.export_info(f,
+                self.report_count["score"],
+                self.report_count["addr"],
+                self.report_count["sets"],
+                self.report_count["noise"],
+                self.report_count["noise_addr"])
             f.write("\n\n*******ADDONS INFO*****\n")
             f.write(addons_text)
             f.write("\n\n*******TOP VICTIMS*****\n")

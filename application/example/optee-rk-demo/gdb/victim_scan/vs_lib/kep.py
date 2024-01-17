@@ -22,6 +22,10 @@ class KEP:
         13:"ScopedTracker",
         14:"TrackerEntry",
         15:"TrackerExit",
+        16:"TrackerRotate",
+        17:"TrackerCancel",
+        18:"TrackerUnknown",
+        19:"TrackerRelabel"
     }
     """
     type:
@@ -41,6 +45,10 @@ class KEP:
         13-> ScopedTracker
         14-> TrackerEntry
         15-> TrackerExit
+        16-> TrackerRotate (like tracker unknown but also finishing the last tracker)
+        17->Tracker Cancel
+        18->TrackerUknown
+        
     """
     type:int
     info :list
@@ -80,17 +88,21 @@ class KEP:
         self.parameters=m[5]
     def name(self):
         return self._name
+    def isPseudoClassic(self):
+        """KEP that are used to help study correlation but that shouldn't direclt use"""
+        
+        return (self.isTrackerExit() or self.isTrackerCancel() or self.isTrackerUnknown()
+                )
     def isClassic(self):
         """Classic KEP label are label which we are expected to study correlation with
             
         Returns:
-            self.isPonctualFlush() or self.isPonctual() or self.isDelayed() or self.isRestricted()
-            or self.isScoped()
         """
         return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
              or self.isRestricted()  or self.isScoped()or self.isSegmentEntry()
              or self.isSegmentExit() or self.isScopedTracker() or self.isTrackerEntry()
-             or self.isTrackerExit())
+             or self.isTrackerRotate() or self.isTrackerRelabel())
+
     def isPonctual(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
@@ -132,6 +144,17 @@ class KEP:
         return self.type==14
     def isTrackerExit(self):
         return self.type==15
+    def isTrackerRotate(self):
+        return self.type==16
+    def isTrackerCancel(self):
+        return self.type==17
+    def isTrackerUnknown(self):
+        return self.type==18
+    def isTrackerRelabel(self):
+        return self.type==19
+    
+    def isTracker(self):
+        return (self.isTrackerEntry() or self.isTrackerExit() or self.isTrackerRotate() or self.isTrackerCancel())
     def getDelay(self):
         """
         return delay if defined for current BreakPoint

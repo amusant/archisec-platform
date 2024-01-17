@@ -169,7 +169,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
             if hasattr(self,'last_tick'):
                 if (tic-self.last_tick) <self.getLength():
                     return BP_CONTINUE
-        self.trigger_kep()
+        if self.kep.isClassic():
+            self.trigger_kep()
         #if self._label.isZone():
         #    self._label.triggerZone()
         self.last_tick=tic
@@ -216,8 +217,9 @@ class SetupBreakpoint (BinIndpBP):
         self.label_csv=self.ini["general"]["label"]
         self._m5env=self.ini["m5env"]
         label_found=False
-        self.AUTO_LABELS=(self.ini["attack"]["AUTO_LABELS"]=="true")
-        self.AUTO_VICTIMS=(self.ini["attack"]["AUTO_VICTIMS"]=="true")
+        self.AUTO_LABELS=self.ini["attack"]("AUTO_LABELS").flag()
+        self.AUTO_VICTIMS=self.ini["attack"]("AUTO_VICTIMS").flag()
+        self.ATTACK_ELF_OFFSET=self.ini["attack"]("ATTACK_ELF_OFFSET").hex()
         label_file=None
         with open("report.txt","r") as f:
             for l in f.readlines():
@@ -278,7 +280,7 @@ class SetupBreakpoint (BinIndpBP):
         attack_th=int(self.ini["attack"]["thread"])
         if is_fullsystem():
             #self.attack_elfi=LinuxElfInfo(ATTACK_ELF,"/mnt/attack")
-            self.attack_elfi=RawElfInfo(ATTACK_ELF,thread=attack_th+1)
+            self.attack_elfi=RawElfInfo(ATTACK_ELF,thread=attack_th+1,load_offset=self.ATTACK_ELF_OFFSET)
         else:
             self.attack_elfi=RawElfInfo(ATTACK_ELF)
         
@@ -306,7 +308,7 @@ class SetupBreakpoint (BinIndpBP):
         #self._m5env["attack_args"]=self.attack_args
         self.apply_env()
         monitor("flush")
-        if (self.ini["general"]["FAST"]=="true"):
+        if (self.ini["general"]("FAST").flag(True)):
             goFast()
 
 
