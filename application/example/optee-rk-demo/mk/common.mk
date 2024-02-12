@@ -30,7 +30,7 @@ ATTACK_MOD=bin/attack_mod.ko
 #****************************************************************
 TARGET_DISK=system/mmc/user.ext2
 TARGET_DISKS_DIR=mnt
-TARGET_DISK_SIZE=512M
+TARGET_DISK_SIZE=812M
 TARGET_IMG= system/mmc/rockpi4.img
 #****************************************************************
 #Tools

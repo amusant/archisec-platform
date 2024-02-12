@@ -32,5 +32,8 @@ m5out_ll/**/l1
 m5out_ll/**/l2
 m5out_ll/**/L1
 m5out_ll/**/L2
+m5out_ll/**/*.drec
 *.platform.*
 !*.platform.*.terminal
+*.log.*
+m5out_ll/**/*.fuse

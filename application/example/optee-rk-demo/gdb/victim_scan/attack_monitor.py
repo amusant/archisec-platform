@@ -97,8 +97,14 @@ class MyAttackHandler(AttackHandler):
         self.i=gdb.parse_and_eval("i")
         return BP_CONTINUE
         #gdb.selected_frame().newer().select()
+    def extracter_from_output_message(self):
+        #Output_to_file function
+        gdb.selected_frame().older().select()
+        return self.extract_all()
     def extract_all(self):
+
         clear_line="\033[K"
+        
         res_table=gdb.parse_and_eval("res_array")
         last_i=gdb.parse_and_eval("last_i")
         print(f"extract:{0}/{last_i}",end='\n')
@@ -115,13 +121,13 @@ class MyAttackHandler(AttackHandler):
     def extracter_stop(self):
         self.elfi.activate()
         if self.finished:
-            return self.extract_all()
+            return self.extracter_from_output_message()
         else:
             return self.process()
         
         return BP_CONTINUE
-    
-    
+
+
 class KEP_VictimScanBp(KEP_BaseBp):
     def __init__ (self,kep:KEP,elfi,handler:MyAttackHandler,output_file:str):
         self.handler=handler
@@ -132,45 +138,57 @@ class KEP_VictimScanBp(KEP_BaseBp):
     def id_str(self):
         pmc=self.handler.getCNT()
         id_str=""
-        if self.kep.isSpecial():
-            id_str+="#"
+        if self.kep.isSpecial() or self.kep.isGlobalStart() or self.kep.isGlobalEnd():
+            id_str+="£"
         elif self.kep.isZone():
             id_str+="§"
-        else:
+        elif self.kep.isClassic():
             id_str+=">"
+        else:
+            id_str+="$"
         id_str+=f"{self.name()}@{pmc}"
         return id_str
+    def write_to_file(self,l):
+        #Writing to file:
+        with open(self._output_file,'a') as f:
+            f.write(l+"\n")
+            for v in self._additional_ctx:
+                try:
+                    value=gdb.parse_and_eval(v)
+                    f.write(f"\t-{v}={str(value)}\n")
+                except:
+                    pass
     def trigger_kep(self):
         id_str=self.id_str()
         clear_line="\033[K"
         print(clear_line+id_str,end="\n")
-        
-        #Writing to file:
-        if(self.kep.isTrackerExit()):
-            return 
-        if self.name()!="None":
-            with open(self._output_file,'a') as f:
-                f.write(id_str+"\n")
-                for v in self._additional_ctx:
-                    try:
-                        value=gdb.parse_and_eval(v)
-                        f.write(f"\t-{v}={str(value)}\n")
-                    except:
-                        pass
-    
+        self.write_to_file(id_str)
+    def info_stop(self):
+        self.changeBin()
+        value=str(gdb.parse_and_eval(self.name()))
+        l=f"?:{self.name()}:{value}"
+        print(l)
+        self.write_to_file(l)
+        return BP_CONTINUE
+    def special_stop(self):
+        l=f"#:{self.name()}"
+        print(l)
+        self.write_to_file(l)
+        return BP_CONTINUE   
     def delay_stop(self):
         pass
-    
-
     def bp_stop(self):
         self.changeBin()
         tic=self.getTick()
-        if self.getLength()>0:
-            if hasattr(self,'last_tick'):
-                if (tic-self.last_tick) <self.getLength():
+        if hasattr(self,'last_tick'):
+            diff=(tic-self.last_tick)
+            if diff<5e6:
+                print("irrelgular KEP length")
+                return BP_STOP
+            if self.getLength()>0:
+                if diff <self.getLength():
                     return BP_CONTINUE
-        if self.kep.isClassic():
-            self.trigger_kep()
+        self.trigger_kep()
         #if self._label.isZone():
         #    self._label.triggerZone()
         self.last_tick=tic
@@ -187,6 +205,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         goSlow()
         with open(self._output_file, "w+") as f:
             f.write(f"{str(datetime.datetime.now())}\n")
+        self.trigger_kep()
         print("auto attack process")
         #creating all other BP
         for p in self.kep_bp_list:
@@ -199,6 +218,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
     def global_end(self):
         self.setupBp.clock_end()
         self.changeBin()
+        self.trigger_kep()
         for p in self.kep_bp_list:
             p.remove()
         #self.setupBp.attack_handler.goToFinish()
@@ -317,5 +337,7 @@ INIT_GDB_GEM5()
 RawElfInfo("../../bin/attack_mod.ko",0xffff800000cc0000)
 CHANGE_CURRENT_ELF(OS_ELF)
 setupBp=SetupBreakpoint("cpu_do_idle")
+
+my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all())    
 #first.main()
 #disabling attack

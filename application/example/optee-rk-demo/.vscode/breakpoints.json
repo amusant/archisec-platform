@@ -40,5 +40,19 @@
       }
     ],
     "enabled": true
+  },
+  {
+    "location": "/lib/libmbedtls/mbedtls/library/bignum.c",
+    "line": [
+      {
+        "line": 2252,
+        "character": 0
+      },
+      {
+        "line": 2252,
+        "character": 0
+      }
+    ],
+    "enabled": true
   }
 ]

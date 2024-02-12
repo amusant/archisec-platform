@@ -22,10 +22,13 @@ HPI_WalkCacheI=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 HPI_WalkCacheD=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 
 class RKSocClass:
-    A72_cpu_voltage="1.15V"
-    A72_cpu_clock="1.5GHz"
-    A53_cpu_voltage="0.975V"
-    A53_cpu_clock="1.0GHz"
+    #SOURCE: RK3399-T Datasheet
+    A72_cpu_voltage="0.925V"
+    A72_cpu_clock="1.8GHz"#highest operating point from DTB
+    A72_cpu_clock_nominal="1.5GHz"
+    A53_cpu_voltage="0.925V"
+    A53_cpu_clock="1.416GHz"#highest operating point from DTB
+    A53_cpu_clock_nominal="1.0GHz"
     A53_cpu_count=4
     A72_cpu_count=2
     A53_MMU=RK3399_A53_MMU

@@ -29,7 +29,6 @@ export attack_args=$attack_args
 #Runnning embedded script (identitcal with real board)
 taskset 0x1 sh /mnt/auto.rcS
 #m5 exit
-ls 
 while true
 do
 	echo "Press [CTRL+C] to stop.."

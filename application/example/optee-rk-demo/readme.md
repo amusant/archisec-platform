@@ -94,6 +94,10 @@ Most of the configuration has to be done in ``Makefile`` they are however other 
 - The ``TA_BINARY`` From the ``Makefile`` have to agree with the ``TA_UUID`` define from ``ta_mk/****_ta_header_defines.h`` 
 
 
+# Testing attack
 
+You can test attack on the real board with ths command
+
+    taskset 0x10 /mnt/attack --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
 # Contact
 > Quentin Forcioli : <quentin.forcioli@telecom-paris.fr>
