@@ -5,7 +5,6 @@ trap 'echo SIGINT received, quiting script; exit' SIGINT
 echo "auto.rcS script"
 
 victim_fs_name=/mnt/main
-victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 victim_th=0x20
 attack_th=0x10
 #Allow core dump
@@ -35,7 +34,9 @@ mknod /dev/uncached_ram c 240 0
 if [ "$running_on_m5" != true ] ; then
     attack_victims="0x300d0e00 0x300cd180"
     attack_args="--res-uncached --reverse --real-time --assoc 16 --res-size 0  --full $attack_victims"
+    victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 else
+
     attack_th=$attack_thread
     victim_th=$victim_thread
 fi

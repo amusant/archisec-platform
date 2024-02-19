@@ -36,6 +36,8 @@ class CacheHelper():
     def autolock_tags(self):
             if type(self.tags)!=AutoLockTags:
                 self.tags=AutoLockTags(tags=self.tags)
+    def autolock_policy(self):
+        self.replacement_policy.policy=self._base_policy
     def tag_tracker(self):
         if type(self.tags)!=TagTracker:
                 self.tags=TagTracker(tags=self.tags)
@@ -94,7 +96,9 @@ class A72_RK3399_L1(Cache,CacheHelper):
     # Consider the L2 a victim cache also for clean lines
     writeback_clean = False
     tags = BaseSetAssoc()
+    _base_policy= LRURP()
     replacement_policy = AutoLockL1()
+    
 
 class A72_RK3399_L1I(A72_RK3399_L1):
     size = '32kB'
@@ -123,5 +127,6 @@ class A72_RK3399_L2(Cache,CacheHelper):
     # Simple stride prefetcher
     prefetcher = StridePrefetcher(degree=8, latency=1)
     tags = BaseSetAssoc()
-    replacement_policy =AutoLockL2() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
+    _base_policy=LRURP()
+    replacement_policy=AutoLockL2() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
     

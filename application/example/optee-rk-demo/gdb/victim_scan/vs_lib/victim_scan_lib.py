@@ -67,7 +67,6 @@ class KEPStepBp(StepBp):
     def stop(self):
         self.enabled=False
         try:
-            self.changeBin()
             return self.KEPfun()
         except BaseException as e:
             print(type(self),e)

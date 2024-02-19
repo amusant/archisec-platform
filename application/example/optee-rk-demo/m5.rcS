@@ -19,13 +19,18 @@ export disable_attack=$(m5 env disable_attack) #true or false
 export attack_victims=$(m5 env attack_victims) #-null
 export attack_thread=$(m5 env attack_thread)
 export victim_thread=$(m5 env victim_thread)
+
 attack_args=$(m5 env attack_args) #-null
+victim_args=$(m5 env victim_args) #-null
 #--no-victim
 export running_on_m5=true
 
 eval attack_args=\"$attack_args\"
 echo "attack args:" $attack_args
 export attack_args=$attack_args
+eval victim_args=\"$victim_args\"
+echo "victim args:" $victim_args
+export victim_args=$victim_args
 #Runnning embedded script (identitcal with real board)
 taskset 0x1 sh /mnt/auto.rcS
 #m5 exit

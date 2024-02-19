@@ -30,12 +30,11 @@ DUMP_TARGET="1,l2"
 FLUSH_L2_CMDS=["monitor exec:system.cpu_cluster[1].l2.memWriteback()",
 "monitor exec:system.cpu_cluster[1].l2.memInvalidate()"]
 
-TRACK_CMD="monitor exec:system.cpu_cluster[1].l2.tags.startTracking()"
-FIN_TRACK_CMD="monitor exec:print(system.cpu_cluster[1].l2.tags.finishTracking())"
+
 AUTOLOCK_MODE=True
 if AUTOLOCK_MODE:
     FLUSH_L2_CMDS=["monitor exec:system.cpu_cluster[1].l2.memEvict()",        
-    ]
+]
 FLUSH_L1_CMDS=[] 
 VICTIM_THREAD=None
 
@@ -53,123 +52,25 @@ def PRINT(message):
     print(''.join(stars))
 
     
-class KEP_VictimScanBp(KEP_BaseBp):
+class KEP_VictimScanBp(KEP_BaseBp,CacheTracker):
     _SegmentControl={}
-    _tracker_original_state={}
     def __init__ (self,kep:KEP,elfi,*args,**kwargs):
         super(KEP_VictimScanBp,self).__init__(kep,elfi)
 
-        self.TRACKER_MODE=TRACKER_MODE
+        
         #for z in KEP.zoneList():
         #    #zone don't conflict with other label
         #    scan.add_kep_state_list(self.name(),state_list,ignore_conflict=True)
     #
+    def TRACKER_MODE(self):
+        return TRACKER_MODE
+    def DROP_UNSECURE(self):
+        return DROP_UNSECURE
+    def TRACKER_ADD_ORIGIN(self):
+        return TRACKER_ADD_ORIGIN
+    def SCAN(self):
+        return scan
     
-    #SCAN DATA
-    def scan_add_dump(self,name,dump):
-        #scan.add_dump_info(dump)
-        state_list=None
-        if AUTOLOCK_MODE:
-            state_list=n_hit_per_set(dump,DROP_UNSECURE)
-        else:
-            state_list=one_hit_per_set(dump,DROP_UNSECURE)
-        if(name=="None"):
-            scan.add_kep_state_list(name,state_list[0]+state_list[1])
-        else:
-            scan.add_kep_state_list(name,state_list[0])
-            if len(state_list[1])>0:
-                scan.add_kep_state_list("None",state_list[1])
-    def scan_add_track(self,name,dump,orig_state):
-        state_list=None
-        print(self.TRACKER_MODE)
-        state_list=tag_tracker_dump(dump,TRACKER_MODE,orig_state,DROP_UNSECURE,TRACKER_ADD_ORIGIN)
-        for detectable_st,noisy_st in state_list:
-            #None count as 2 seprate point
-                scan.add_kep_state_list(name,detectable_st)
-                if len(noisy_st)>0:
-                    scan.add_kep_state_list("None",noisy_st)
-    #Tracking
-    def isTracking(self):
-        for k in self._tracker_original_state:
-            if self._tracker_original_state[k]!=None:
-                return True
-        return False 
-    def startTracking(self,unknown=False):
-        
-        #Finishing all the tracker
-        self.finishTrackingCurr(fill_unknown=False)
-        
-        name =self.name()
-        if unknown:
-            name=""#using an empty name
-        self._tracker_original_state[name]=dump_cache(DUMP_TARGET)
-        gdb.execute(TRACK_CMD)
-    def finishTrackingName(self,name,cancel=False,fill_unknown=True):
-        
-        if name in self._tracker_original_state:
-            dump=gdb.execute(FIN_TRACK_CMD, to_string=True)
-            if not cancel:
-                #if name="" it is a special name that mean that the exit name 
-                # will determine to which class it belongs
-                kep_name=self.name() if name=="" else name
-                if name=="" and not fill_unknown:
-                    #in this cases we are not autorized to fill unknown name
-                    print("Automatically canceling pending unkownTracker")
-                elif kep_name!="":
-                    print("adding tracker with name",kep_name)
-                    self.scan_add_track(kep_name,dump,self._tracker_original_state[name])
-                else:
-                    print("ILLEGAL UNKNOWTRACKER is finishing another unkownTracker")
-            self._tracker_original_state[name]=None
-    def finishTrackingCurr(self,cancel=False,fill_unknown=True):
-        for k in self._tracker_original_state:
-            if self._tracker_original_state[k]!=None:
-                self.finishTrackingName(k,cancel,fill_unknown)
-    def finishTracking(self):
-        self.finishTrackingName(self.name())
-    def trackerRename(self,name):
-        if name in self._tracker_original_state:
-            if self._tracker_original_state[name]!=None:
-                #Prevent orriding an existing scan with the same name
-                return
-        #we can thus rename 
-        l=list(self._tracker_original_state.keys())
-        for k in l:
-            if self._tracker_original_state[k]!=None:
-                if k!=name:
-                    print("renaming",k ,"to",name)
-                    self._tracker_original_state[name]=self._tracker_original_state[k]
-                    self._tracker_original_state[k]=None
-                
-    #DUMP
-    def dump(self):
-        print("dumping cache :",self.name())
-        dump=dump_cache(DUMP_TARGET)
-        self.scan_add_dump(self.name(),dump)
-    def dump_diff(self):
-        diff_block=[]
-        if hasattr(self,"_dump_blocks"):
-            blocks=gdb_mem.dump_cache(DUMP_TARGET)
-            for b in blocks:
-                if not b in self._dump_blocks:
-                    diff_block.append(b)
-            #Not processing differential dump
-            self.scan_add_dump(self.name(),diff_block)
-    def dump_accumulate(self):
-        #avoid delay label influence
-        if hasattr(self,"_dump_blocks"):
-            blocks=gdb_mem.dump_cache(DUMP_TARGET)
-            for b in self._dump_blocks:
-                if not b in blocks:
-                    blocks.append(b)
-            self.scan_add_dump(self.name(),blocks)
-    def pre_dump(self):
-        print("pre_dumping cache :",self.name())
-        self._dump_blocks=gdb_mem.dump_cache(DUMP_TARGET)
-    def dump_none(self):
-        print("dumping cache :","None")
-        blocks=dump_cache(DUMP_TARGET)
-        self.scan_add_dump("None",blocks)
     def caches_flush(self):
         """
         When  to  flush:
@@ -207,6 +108,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
             #self.dump()
             #self.caches_flush()
             print("scope created")
+            if not self.isTracking():
+                self.startTracking()
             self.scope_create()
         self.resume_message()
         return BP_CONTINUE
@@ -258,8 +161,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
             #self.dump_none()
             #Don't delete (this is needed to have cache content updated)
             self.caches_flush()#needed
-            
-            self.startTracking()
+            if not self.isTracking():
+                self.startTracking()
             self.delay_create()
         elif self.kep.isTrackerEntry():
             #if not self.isTracking():
@@ -284,6 +187,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
             self.startTracking(True)
         elif self.kep.isTrackerRelabel():
             self.trackerRename(self.name())
+        gdb_mem.add_current_frame()
         self.report_state()
         if self.getLength()>0:
             self.last_tick=tic
@@ -360,6 +264,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
     def global_end(self):
         self.setupBp.clock_end()
         self.changeBin()
+        self.finishTrackingCurr(True)
         PRINT("FINISHED")
         self.m5end=LeaveGem5WhenExit()
         header=scan.print_top_score()
