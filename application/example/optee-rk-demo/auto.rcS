@@ -27,7 +27,7 @@ insmod attack_mod.ko
 #    fi
 #done
 
-ls /sys/kernel/attack/
+#ls /sys/kernel/attack/
 mknod /dev/uncached_ram c 240 0
 
 

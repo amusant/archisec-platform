@@ -1,6 +1,14 @@
 import gdb
 import re
 import os
+_sym_log_opened=False
+def open_sym_log():
+    global _sym_log_opened
+    if not _sym_log_opened:
+        _sym_log_opened=True
+        return open("sym.log",'w')
+    else:
+        return open("sym.log",'a')
 
 class GdbAddr:
     def __init__(self,addr,secure=False):
@@ -51,37 +59,82 @@ class SymbolFileTable:
     def _extract_symbols_from_block(self,block:gdb.Block,frame:gdb.Frame):
         if block!=None:
             for s in block:
-                if s.addr_class != gdb.SYMBOL_LOC_TYPEDEF:
+                if s.addr_class not in (gdb.SYMBOL_LOC_TYPEDEF,
+                                        gdb.SYMBOL_LOC_LABEL):
+                    #print("rsv:",str(s),s.addr_class)
                     value=s.value(frame)
                     self.add_sym_value(s,value)
     def add_sym_value(self,s:gdb.Symbol,v:gdb.Value):
+        #print("adding:",s,v.type)
         #addr_t=gdb.lookup_type("unsigned long")
-        self._add_sym_value(s,v)
-        addr_v=v.address
-        if addr_v!=None:
-            self.add_sym_value(s,addr_v)
-    def _add_sym_value(self,s:gdb.Symbol,v:gdb.Value):
+        sy_name=str(s)
+        sy_line=s.line
+        self._add_sym_value(sy_name,sy_line,v)
+        try:
+            addr_v=v.address
+            if addr_v!=None:
+                self.add_sym_value("&"+sy_name,sy_line,addr_v)
+        except:
+            pass
+        #print("adding finished:",s,v.type)
+    def _add_sym_value(self,name:str,line,v:gdb.Value,_excl=[]):
         #can only deference but can't take address
-        if (v.type.code==gdb.TYPE_CODE_PTR and 
-            v.type.target().code!=gdb.TYPE_CODE_VOID):
-            self.register_sym_value(s,v.dereference())
-            self._add_sym_value(s,v.dereference())
+        if not (v.type.code==gdb.TYPE_CODE_PTR):
+            return 
+        if v in _excl:
+            return
+        try:
+            t=v.type.target()
+            #removing typedef
+            if(t.code==gdb.TYPE_CODE_TYPEDEF):
+                t=t.strip_typedefs()
+                
+            if(t.code==gdb.TYPE_CODE_VOID):
+                pass#not doing anything
+            elif(t.code==gdb.TYPE_CODE_STRUCT):
+                #enumerating fields
+                for f in t.fields():
+                    _v=v.dereference()[f]
+                    n=name+"->"+str(f.name)
+                    self.register_sym_value(n,line,_v)
+                    #this has to be a pointer
+                    self._add_sym_value(n,line,_v.address,_excl=_excl+[v])
+            #Fallback
+            else:
+                self.register_sym_value(name,line,v.dereference())
+                self._add_sym_value(name,line,v.dereference(),_excl=_excl+[v])
+                    
+        except BaseException as e:
+            print(e,"during",name)
     def extract_symbols_from_frame(self,frame:gdb.Frame):
         _frame=frame
-        while _frame!=None:
-            self._extract_symbols_from_frame(_frame)
-            _frame=_frame.older()
-    #Try to deocde an addr in the table
-    def register_sym_value(self,s:gdb.Symbol,v:gdb.Value):
+        last_level=None
+        try:
+            while _frame!=None:
+                self._extract_symbols_from_frame(_frame)
+                #print("frame:",_frame.level(),_frame.name())
+                if (_frame.level()>128):
+                    break
+                _frame=_frame.older()
+        except BaseException as e:
+            print("Error in Frame:",e)
+            
+
+    def register_sym_value(self,name,line,v:gdb.Value):
+        """receiving a symbol named name
+        from line line
+        that corespond to V (v is not the pointer but the value)
+        """
         addr_t=gdb.lookup_type("unsigned long")
         addr=int(v.address.cast(addr_t))
         ra=(addr,v.type.sizeof)
         if not ra in self.sym_tab:
-            with open("sym.log","a") as f:
-                print("register sym:",str(s),"@",ra)
-                f.write(f"sym:{str(s)}@{ra[0]:x},{ra[1]}\n")
-            self.sym_tab[ra]=[str(s),s.line,str(v.type)]
+            with open_sym_log() as f:
+                print(self.name,"register sym:",name,"@",hex(ra[0]),ra[1])
+                f.write(f"sym:{str(v.type)},{name}@{ra[0]:x},{ra[1]}\n")
+            self.sym_tab[ra]=[name,line,str(v.type)]
     def decode_addr(self,addr):
+        #Try to deocde an addr in the table
         for s in self.sym_tab.items():
             lower=s[0][0]
             upper=s[0][0]+s[0][1]
@@ -128,7 +181,7 @@ def add_frame(frame,progspace):
 def recover_vaddr(addr:GdbAddr):
     page_addr=addr.page_addr()
     k=hex(page_addr)
-    if k in TRANSLATION_TABLE.keys():
+    if k in TRANSLATION_TABLE:
         base_tran=TRANSLATION_TABLE[k]
         if type(base_tran)==GdbAddr:
             return GdbAddr(base_tran.a + addr.page_offset(),addr.secure)
@@ -141,9 +194,6 @@ def register_translation(pa:str,info:str,secure:bool):
     #info=>hex = va
     #info=>TLBDesc
     #info=>NoMMU
-    if len(TRANSLATION_TABLE)==0:
-        with open("sym.log","w") as f:
-            f.write("#START")
     try:
         if hex(int(pa,16))!=pa:
             raise BaseException("error")
@@ -153,9 +203,10 @@ def register_translation(pa:str,info:str,secure:bool):
     aligned_pa=hex(int(pa,16)&~0xfff)
     if m:
         vaddr=int(m.group(1),16)
-        vaddr&=~0xfff#aligningw
-        with open("sym.log",'a') as f:
-            f.write(f"tra:{aligned_pa}:0x{vaddr:x}\n")
+        vaddr&=~0xfff#aligning
+        if not aligned_pa in TRANSLATION_TABLE:
+            with open_sym_log() as f:
+                f.write(f"tra:{aligned_pa}:0x{vaddr:x}\n")
         TRANSLATION_TABLE[aligned_pa]=GdbAddr(vaddr,secure)
     else:
         TRANSLATION_TABLE[aligned_pa]=info
