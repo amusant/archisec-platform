@@ -12,8 +12,8 @@ import multiprocessing as mp
 import os
 
 
-from .points import *
-from .datarecord import *
+from points import *
+from datarecord import *
 
 OUTPUT_FILE="res/output41.log"
 GDB_FILE="res/gdb41.log"

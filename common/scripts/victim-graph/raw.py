@@ -11,7 +11,7 @@ import matplotlib.ticker as ticker
 import multiprocessing as mp
 
 from points import *
-from .datarecord import DataRecord
+from datarecord import DataRecord
 
 
 LENGTH_INCH=200

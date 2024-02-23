@@ -11,7 +11,7 @@ from matplotlib.colors import ListedColormap, LinearSegmentedColormap
 import matplotlib.ticker as ticker
 import multiprocessing as mp
 #plt.switch_backend('agg')
-import fft
+#import fft
 import clean
 import extract
 from points import DataPoint

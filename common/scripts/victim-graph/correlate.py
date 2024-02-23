@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sampling
 import random
-from .datarecord import DataRecord
+from datarecord import DataRecord
 
 def correlate(datarec:DataRecord):
     global label_cor

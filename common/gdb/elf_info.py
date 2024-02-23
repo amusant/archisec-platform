@@ -39,6 +39,7 @@ class ElfInfo:
         if offset!=None:
             self._offset=offset
         print(f"Loading: {self.file()} @ {hex(self._offset)}")
+        self.register()
         if self.is_symbole_active():
             self.add_symbole_file()
         self.notify()

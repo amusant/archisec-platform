@@ -441,7 +441,7 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
     max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
     ax=axes[0]
     _draw_sm_window(ax,datarec,max_t,min_t,max_y,min_y,
-            labels,m_points,series_sm,Mlen,Slen)
+            labels,m_points,series_sm=series_sm,Mlen=Mlen,Slen=Slen,m_points_label=None)
 
     #Peaks
     ax=axes[1]
