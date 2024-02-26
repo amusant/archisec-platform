@@ -275,7 +275,7 @@ def _draw_sm_window(ax,datarec,
         max_t,min_t,max_y,min_y,
         labels=None,
         m_points=None,m_points_label=None,
-        series_sm=None,Mlen=None,Slen=None):
+        series_sm=None,Mlen=None,Slen=None,length_inch=LENGTH_INCH):
     offset=0
     m_color=matplotlib.colors.to_rgba('blue',0.5)
     s_color=matplotlib.colors.to_rgba('orange',0.5)
@@ -325,44 +325,53 @@ def _draw_sm_window(ax,datarec,
             m_p=m_points[m_i]
             xy=[m_p,min_y]
             for sm_i in range(len(series_sm)):
+                if m_p>max_t:
+                    break
                 sm=series_sm[sm_i]
                 if sm=="M":
-                    m_rect=matplotlib.patches.Rectangle(xy,
-                    Mlen,height,color=m_color,label=m_label
-                    ,zorder=z_fg)
-                    m_label=None
-                    ax.add_patch(m_rect)
-                    ax.text(xy[0]+Mlen/2,xy[1]+3*height/4,"1"+"X"*5,
-                        horizontalalignment='center',
-                        verticalalignment='center',
-                        fontsize=KEYTEXT_FONT_SIZE)
-                    print(f"M[{sm_i}]@{xy[0]}")
+                    if xy[0]+Mlen>=min_t and xy[0]<=max_t:
+                        m_rect=matplotlib.patches.Rectangle(xy,
+                        Mlen,height,color=m_color,label=m_label
+                        ,zorder=z_fg)
+                        m_label=None
+                        ax.add_patch(m_rect)
+                        ax.text(xy[0]+Mlen/2,xy[1]+3*height/4,"1"+"X"*5,
+                            horizontalalignment='center',
+                            verticalalignment='center',
+                            fontsize=KEYTEXT_FONT_SIZE)
+                        print(f"M[{sm_i}]@{xy[0]}")
+                    
                     m_i+=1
                     if m_i>len(m_points):
                         break
                     m_p=m_points[m_i]
                     xy=[m_p,min_y]
                 elif sm=="S":
-                    s_rect=matplotlib.patches.Rectangle(xy,
-                    Slen,height,color=s_color,label=s_label
-                    ,zorder=z_fg)
-                    ax.add_patch(s_rect)
-                    s_label=None
-                    ax.text(xy[0]+Slen/2,xy[1]+3*height/4,"0",
-                        horizontalalignment='center',
-                        verticalalignment='center',
-                        fontsize=KEYTEXT_FONT_SIZE)
-                    print(f"S[{sm_i}]@{xy[0]}")
+                    if xy[0]+Slen>=min_t and xy[0]<=max_t:
+                        s_rect=matplotlib.patches.Rectangle(xy,
+                        Slen,height,color=s_color,label=s_label
+                        ,zorder=z_fg)
+                        ax.add_patch(s_rect)
+                        s_label=None
+                        ax.text(xy[0]+Slen/2,xy[1]+3*height/4,"0",
+                            horizontalalignment='center',
+                            verticalalignment='center',
+                            fontsize=KEYTEXT_FONT_SIZE)
+                        print(f"S[{sm_i}]@{xy[0]}")
                     xy[0]+=Slen
             #Obliagtory one at the end of the number
-            one_rect=matplotlib.patches.Rectangle(xy,
-            Slen,height,color=one_color,zorder=z_fg)
-            ax.add_patch(one_rect)
-            ax.text(xy[0]+Slen/2,xy[1]+3*height/4,"1",
-                horizontalalignment='center',
-                verticalalignment='center',
-                fontsize=KEYTEXT_FONT_SIZE)
-              
+            else:
+               m_i=len(m_points) 
+               
+            if m_i>=len(m_points):
+                one_rect=matplotlib.patches.Rectangle(xy,
+                Slen,height,color=one_color,zorder=z_fg)
+                ax.add_patch(one_rect)
+                ax.text(xy[0]+Slen/2,xy[1]+3*height/4,"1",
+                    horizontalalignment='center',
+                    verticalalignment='center',
+                    fontsize=KEYTEXT_FONT_SIZE)
+
             
             
     ax.set_ylabel("cache timing (sum over set)")
@@ -370,44 +379,56 @@ def _draw_sm_window(ax,datarec,
     ax.legend(loc='upper left')
     ax.set_xlim([min_t, max_t])
     ax.set_ylim([min_y, max_y])
-    ax.set_xticks(np.linspace(min_t, max_t+1, LENGTH_INCH))
+    ax.set_xticks(np.linspace(min_t, max_t+1, length_inch))
     
     
 def draw_sm_window(datarec,filename="sm_decode.png",
-        max_t=None,min_t=None,zoom_x=[0.0,1.0],
+        max_t=None,min_t=None,zoom_x=[[0.0,1.0]],
         **kwargs):
     _plt_param()
     filepath=datarec.path(filename)
     print("drawing big figure:",filename)
     
     all_t=[r_k.t for r_k in datarec.data_p()]
-   
+    fig1,axes=plt.subplots(len(zoom_x),1)
+    fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
+    
     #first figure
     if min_t == None:
-        min_t=min(all_t)
+        _min_t=min(all_t)
     if max_t == None:
-        max_t=max(all_t)
-    min_t,max_t=(max_t-min_t)*zoom_x[0]+min_t,(max_t-min_t)*zoom_x[1]+min_t
-    
-    orig_all_y=[r_k.y for r_k in datarec.data_p() if r_k.t>min_t and r_k.t<max_t]
-    
-    
-    fig1,axes=plt.subplots(1,1)
-    z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
+        _max_t=max(all_t)
+    ax_i=0
+    for z_x in zoom_x:
+        
+        min_t,max_t=(_max_t-_min_t)*z_x[0]+_min_t,(_max_t-_min_t)*z_x[1]+_min_t
+        print("zoom:",z_x,(min_t,max_t))
+        orig_all_y=[r_k.y for r_k in datarec.data_p() if r_k.t>=min_t and r_k.t<=max_t]
 
-    #Original Data
-   
-    max_y=np.max(orig_all_y)
-    min_y=np.min(orig_all_y)
-    max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
-    ax=axes
-    _draw_sm_window(axes,datarec,max_t,min_t,max_y,min_y,
-            **kwargs)
-    print("saving figure :",filepath)
+
+
+        z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
+
+        #Original Data
+    
+        max_y=np.max(orig_all_y)
+        min_y=np.min(orig_all_y)
+        max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
+        ax=axes
+        if len(zoom_x)>1:
+            ax=axes[ax_i]
+            ax_i+=1
+        _draw_sm_window(ax,datarec,max_t,min_t,max_y,min_y,
+                        length_inch=LENGTH_INCH,
+                **kwargs)
+        ax.get_ylabel().remove()
+        if ax_i!=1:
+            ax.get_legend().remove()
+    print("saving figure :",filepath,"size(LxH):",(LENGTH_INCH, HEIGHT_INCH))
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
-
+    fig1.supylabel("cache timing (sum over set)")
     #fig1.set_tight_layout(True)
-    fig1.savefig(filepath,dpi=200,bbox_inches='tight',pad_inches=0,format='png')
+    fig1.savefig(filepath,dpi=200,bbox_inches='tight',pad_inches=0)
 
 
 
@@ -493,6 +514,6 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig(filepath,dpi=200,bbox_inches='tight',pad_inches=0,format='png')
+    fig1.savefig(filepath,dpi=100,bbox_inches='tight',pad_inches=0,format='png')
 
         

@@ -96,7 +96,7 @@ class A72_RK3399_L1(Cache,CacheHelper):
     # Consider the L2 a victim cache also for clean lines
     writeback_clean = False
     tags = BaseSetAssoc()
-    _base_policy= LRURP()
+    _base_policy= NRURP()
     replacement_policy = AutoLockL1()
     
 
@@ -127,6 +127,6 @@ class A72_RK3399_L2(Cache,CacheHelper):
     # Simple stride prefetcher
     prefetcher = StridePrefetcher(degree=8, latency=1)
     tags = BaseSetAssoc()
-    _base_policy=LRURP()
+    _base_policy=NRURP()
     replacement_policy=AutoLockL2() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
     

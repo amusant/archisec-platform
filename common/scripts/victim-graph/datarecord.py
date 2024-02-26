@@ -74,6 +74,10 @@ class DataRecord:
             self.add_p.append(p)
     def all_t(self):
         return [p.t for p in self.all_p]
+    def min_t(self):
+        return min(self.all_t())
+    def max_t(self):
+        return max(self.all_t())
     def all_y(self):
         return [p.y for p in self.all_p]
     

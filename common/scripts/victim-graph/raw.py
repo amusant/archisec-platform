@@ -59,7 +59,7 @@ def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_lab
     fig1,axes=plt.subplots(len(list_y),1)
     for j in range(len(list_y)):
 
-        y_r_k=[_y(r_k,list_y[j]) for r_k in datarec.data_p()]
+        y_r_k=[_y(r_k,list_y[j]) for r_k in datarec.data_p() if r_k.t>=min_t and r_k.t<=max_t]
         max_y=np.max(y_r_k)
         min_y=np.min(y_r_k)
         max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
@@ -121,4 +121,4 @@ def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_lab
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig(datarec.path(filename),dpi=200,bbox_inches='tight',pad_inches=0,format='png')
+    fig1.savefig(datarec.path(filename),dpi=200,bbox_inches='tight',pad_inches=0)

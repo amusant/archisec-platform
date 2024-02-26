@@ -33,6 +33,7 @@ m5out_ll/**/l2
 m5out_ll/**/L1
 m5out_ll/**/L2
 m5out_ll/**/*.drec
+m5out_ll/**/*.svg
 *.platform.*
 !*.platform.*.terminal
 *.log.*

@@ -48,6 +48,8 @@ class SymbolFileTable:
         self.offset=offset
         self.name=name 
         self.sym_tab={}
+        self.sym_array_tab={}
+        self.sym_fun_tab={}
     def _extract_symbols_from_frame(self,frame:gdb.Frame):
         self.extract_symbols_from_block(frame.block(),frame)
     def extract_symbols_from_block(self,block:gdb.Block,frame:gdb.Frame):
