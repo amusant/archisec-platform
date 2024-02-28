@@ -32,7 +32,7 @@ mknod /dev/uncached_ram c 240 0
 
 
 if [ "$running_on_m5" != true ] ; then
-    attack_victims="0x300d0e00 0x300cd180"
+    attack_victims="0x300d0e00 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180"
     attack_args="--res-uncached --reverse --real-time --assoc 16 --res-size 0  --full $attack_victims"
     victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 else
