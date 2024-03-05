@@ -16,7 +16,7 @@ M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 CONFIG_FILE=rk_main.py
 
 
-CONFIG_CPUS_OPTIONS= --cpu $(CPU_TYPE) --add-l1 --add-l2
+CONFIG_CPUS_OPTIONS= --cpu $(CPU_TYPE) --add-l1 --add-l2 --autolock-cache
 CONFIG_MEM_OPTIONS= 
 CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\

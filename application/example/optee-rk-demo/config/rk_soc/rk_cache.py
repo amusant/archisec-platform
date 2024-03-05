@@ -12,6 +12,7 @@ import m5.debug
 from common.Caches import *
 from common import ObjectList
 class CacheHelper():
+    _autolock_policy_type=None
     def ccsidr(self):
         ccsidr=0x0
         #CCSIDR
@@ -36,12 +37,19 @@ class CacheHelper():
     def autolock_tags(self):
             if type(self.tags)!=AutoLockTags:
                 self.tags=AutoLockTags(tags=self.tags)
-    def autolock_policy(self):
-        self.replacement_policy.policy=self._base_policy
+    def autolock_policy(self,l2=None):
+        base_policy=self.replacement_policy
+        if type(l2)!=type(None):
+            self.replacement_policy=self._autolock_policy_type(l2_policy=l2.replacement_policy)
+        else:
+            self.replacement_policy=self._autolock_policy_type()
+        self.replacement_policy.policy=base_policy
     def tag_tracker(self):
         if type(self.tags)!=TagTracker:
                 self.tags=TagTracker(tags=self.tags)
-    
+    def has_autolock(self):
+        if hasattr(self,"_autolock_policy_type"):
+            return self._autolock_policy_type!=None    
 
 
 
@@ -52,7 +60,7 @@ class A53_RK3399_L1(Cache,CacheHelper):
     tgts_per_mshr = 8
     # Consider the L2 a victim cache also for clean lines
     writeback_clean = False
-    clusivity = "mostly_incl"
+    clusivity = "mostly_excl"
     tags = BaseSetAssoc()
     replacement_policy = LRURP()#RandomRP()
 class A53_RK3399_L1I(A53_RK3399_L1):
@@ -80,7 +88,7 @@ class A53_RK3399_L2(Cache,CacheHelper):
     tgts_per_mshr = 12
     write_buffers = 16
     prefetch_on_access = False
-    clusivity = "mostly_incl"
+    clusivity = "mostly_excl"
     # Simple stride prefetcher
     prefetcher = NULL#StridePrefetcher(degree=1, latency=1)
     tags = BaseSetAssoc()
@@ -89,15 +97,15 @@ class A53_RK3399_L2(Cache,CacheHelper):
 
 class A72_RK3399_L1(Cache,CacheHelper):
     clusivity = "mostly_incl"
-    tag_latency = 12#2
-    data_latency = 12#2
-    response_latency = 20#2
+    tag_latency = 10#2
+    data_latency = 10#2
+    response_latency = 10#2
     tgts_per_mshr = 8
     # Consider the L2 a victim cache also for clean lines
     writeback_clean = False
     tags = BaseSetAssoc()
-    _base_policy= NRURP()
-    replacement_policy = AutoLockL1()
+    _autolock_policy_type=AutoLockL1
+    replacement_policy = LRURP()
     
 
 class A72_RK3399_L1I(A72_RK3399_L1):
@@ -116,9 +124,9 @@ class A72_RK3399_L1D(A72_RK3399_L1):
 class A72_RK3399_L2(Cache,CacheHelper):
     size = '1MB'
     assoc = 16
-    tag_latency = 40#15
-    data_latency = 40#15
-    response_latency =100#15
+    tag_latency = 20#15
+    data_latency = 20#15
+    response_latency =40#15
     mshrs = 16
     tgts_per_mshr = 8
     write_buffers = 8
@@ -127,6 +135,6 @@ class A72_RK3399_L2(Cache,CacheHelper):
     # Simple stride prefetcher
     prefetcher = StridePrefetcher(degree=8, latency=1)
     tags = BaseSetAssoc()
-    _base_policy=NRURP()
-    replacement_policy=AutoLockL2() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
+    _autolock_policy_type=AutoLockL2
+    replacement_policy=LRURP() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
     

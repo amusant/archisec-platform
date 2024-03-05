@@ -21,7 +21,7 @@ def SM_series_to_keys(SM_series,size_bits):
     totalbit=SM_series.count("M")*wnd_size+SM_series.count("S")
     lacking_bit=size_bits-totalbit
     out=[]
-    for i in range(lacking_bit):
+    for i in range(lacking_bit+1):
         key=[]
         for k in range(i):
             key.append("0")
@@ -31,11 +31,14 @@ def SM_series_to_keys(SM_series,size_bits):
             elif s_m=="M":
                 key+=["1"]+(["X"]*(wnd_size-1))
         for k in range(i,lacking_bit):
+           #print("lack bits:",k)
            key.append("X")#last window may be shorte than a normal one
         #key is necessary odd:
         key[-1]="1"
         key="".join(key)
+        assert(len(key)==size_bits)
         out.append(key)
+       
     return out
 def PEM_to_private_key(filename):
     pem=None
@@ -56,20 +59,29 @@ def public_numbers(public_key_pem):
     return N,e
 
 def check_match(key,key_patterns):
+    
     for k in key_patterns:
+        real_key="0"*(len(k)-len(key))+key
         skip=0
-        while k[skip]=="0":
-            skip+=1
-        for i in range(len(key)):
-           j=i+skip
+        j=0#bit index in pattern
+        for i in range(len(real_key)):
+           j=i
            if j<len(k):
-                if not (k[j]=="X" or k[j]==key[i]):
-                    print("no match",i,k[j],key[i])
+                if (k[j]!="X" and k[j]!=real_key[i]):
+                    print("no match",i,k[j],real_key[i])
                     break
            else:
+               print("run out of key bit",j)
                break
+        else:
+            if i!=len(k)-1:
+                print("pattern is longer than key",len(k),i,k[i:])
+                continue
+            else:
+                return k
     else:
         return k
+    print("not match found ?")
     return None
 def yield_key_from_pattern(pattern):
     for i in range(len(pattern)):
@@ -137,30 +149,41 @@ def count_possible_keys(keys):
                 possible_key*=2
         total+=possible_key
     return total
-def SM_series_deduction(M_points_x:list,_round=round,correct=0,last_correct=0.5):
+def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=0.5,totalbit=1024):
     M_points_x.sort()
     deltas=[M_points_x[i]-M_points_x[i-1]for i in range(1,len(M_points_x))]
     min_d=min(deltas)
+    #min_d=deltas[0]
     min_d+=correct
     mul_th_length=(min_d)/7
     print("min_d",min_d,"mul:",mul_th_length)
-    series=""
-    for d_i in range(len(deltas)):
+    series="M"#start with M
+    totalbit-=6
+    for d_i in range(1,len(deltas)):
         d=deltas[d_i]
         if d_i==len(deltas)-1:
             d-=min_d*last_correct
         temp=""
-        if d>min_d:
+        if True or d>min_d:
             d-=min_d
             temp="M"
+            totalbit-=6
         #print("delta:",d,)
         if d>0:
             for i in range(_round(d/mul_th_length)):
                 series+="S"
+                totalbit-=1
         series+=temp
-
+    #ROI END 
+    #d=ROI[1]-M_points_x[-1]
+    #for i in range(_round(d/mul_th_length)):
+    #        if totalbit<=0:
+    #            break
+    #        series+="S"
+    #        totalbit-=1
     Mlen=min_d
     Slen=mul_th_length
+    print("totalbit:",totalbit)
     #series+="1"#allways finish with a one
     return series,Mlen,Slen
 def M_point_extract(datarec:DataRecord):
@@ -174,24 +197,63 @@ def M_point_extract(datarec:DataRecord):
             SM_series+="S"
     
     return m_list,SM_series
+def SM_from_key(filename):
+    pem=None
+    with open(filename,"rb") as f:
+        pem=cryptography.hazmat.primitives.serialization.load_pem_private_key(f.read(),password=None)
+    d=pem.private_numbers().d
+    p=pem.private_numbers().p
+    q=pem.private_numbers().q
+    bits=f"{d:b}"
+    i=0
+    SM=""
+    #bit skip
+    while i<len(bits):
+        b=int(bits[i])
+        if b!=0:
+            break
+        i+=1
+    while i<len(bits):
+        b=int(bits[i])
+        print(bits[i],end="")
+        if b!=0:
+            if i+6>len(bits):
+                while i<len(bits):
+                    SM+="X"
+                    i+=1
+            else:
+                i+=6
+                SM+="M"
+        else:
+             i+=1  
+             SM+="S"
+    print()
+    return SM
 
 def peaks_to_m_list(x_vec,y_vecs:dict,peaks:dict,key_M,key_S,proxy_wnd=0.1e7):
     m_peaks=peaks[key_M][::]
     s_peaks=peaks[key_S][::]
     #compute ROI
     yvec=y_vecs[key_M]
+    s_yvec=y_vecs[key_S]
     xvec=x_vec
     y_vec_center=yvec-np.average(yvec)
+    s_y_vec_center=s_yvec-np.average(s_yvec)
     ROI=[0,0]
+    original_s_drop=[]
     for i in range(len(y_vec_center)):
         if y_vec_center[i]<0 and ROI[0]==0:
             ROI[0]=xvec[i]
-            print("ROI IN:",ROI[0],y_vec_center[i])
+            print("ROI IN:",ROI[0],key_M,y_vec_center[i])
         if y_vec_center[i]>100 and ROI[0]>0:
             ROI[1]=xvec[i]
-            print("ROI OUT:",ROI[1],y_vec_center[i])
+            print("ROI OUT:",ROI[1],key_M,y_vec_center[i])
             break
-   
+        if ROI[0]>0 and s_y_vec_center[i]<0 and len(original_s_drop)==0:
+            original_s_drop=(xvec[i],s_y_vec_center[i])
+            print("SDROP",xvec[i],key_S,s_y_vec_center[i])
+    #ROI CORRECTION
+    ROI=0.0*(ROI[1]-ROI[0])+ROI[0],1.0*(ROI[1]-ROI[0])+ROI[0]
     #
     M_points=[]
     M_points_y=[]
@@ -204,8 +266,19 @@ def peaks_to_m_list(x_vec,y_vecs:dict,peaks:dict,key_M,key_S,proxy_wnd=0.1e7):
             if s_t not in M_points:
                 M_points.append(s_t)
                 M_points_y.append(s_y)
-                
-            
+    
+    #adding original drop if no M_point is near enough
+    if len(original_s_drop)!=0:
+        for m in M_points:
+            if abs(original_s_drop[0]-m)<proxy_wnd:
+                break
+        else:
+            M_points.append(original_s_drop[0])
+            M_points_y.append(original_s_drop[1])
+    #removing the last point if its to close to the ROI
+    if abs(M_points[-1]-ROI[1])<proxy_wnd:
+        M_points.pop()
+        M_points_y.pop()
     
     return M_points,ROI,M_points_y
 def sample(datarec,y="y",delta_avg_factor=16):
@@ -233,7 +306,7 @@ def sample(datarec,y="y",delta_avg_factor=16):
         yvec_dict[k]=[__y(p) for p in pvec]
         
     
-    x_vec,y_vecs=sampling.resample_spline(xvec_dict,yvec_dict)
+    x_vec,y_vecs=sampling.resample_spline(xvec_dict,yvec_dict,delta_avg_factor=delta_avg_factor)
     return x_vec,y_vecs
 def window_detect(x_vec,y_vecs,prominence={},min_distance=10):
     peaks={}
@@ -275,7 +348,7 @@ def _draw_sm_window(ax,datarec,
         max_t,min_t,max_y,min_y,
         labels=None,
         m_points=None,m_points_label=None,
-        series_sm=None,Mlen=None,Slen=None,length_inch=LENGTH_INCH):
+        series_sm=None,Mlen=None,Slen=None,length_inch=LENGTH_INCH,down_sample=1):
     offset=0
     m_color=matplotlib.colors.to_rgba('blue',0.5)
     s_color=matplotlib.colors.to_rgba('orange',0.5)
@@ -303,8 +376,12 @@ def _draw_sm_window(ax,datarec,
     for k in datarec.data_keys():
             print("data key:",k)
             data=datarec[k]
-            xvec=[p.t for p in data ]
-            yvec=np.array([p.y for p in data])
+            #removing point outside range
+            xvec=[p.t for p in data if p.t>=min_t and p.t<=max_t]
+            yvec=[p.y for p in data if p.t>=min_t and p.t<=max_t]
+            if down_sample>1:
+                xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
+                yvec=yvecs[0]            
             ax.scatter(xvec,yvec,label=k,s=(PT_SIZE/200)**2,zorder=z)
             z+=z_inc
             ax.margins(0)
@@ -330,12 +407,18 @@ def _draw_sm_window(ax,datarec,
                 sm=series_sm[sm_i]
                 if sm=="M":
                     if xy[0]+Mlen>=min_t and xy[0]<=max_t:
+                        txt="1"+"X"*5 
+                        color=m_color
+                        if (sm_i==len(series_sm)-1):
+                            txt="1"+"X"*4+"1"
+                            color=one_color
                         m_rect=matplotlib.patches.Rectangle(xy,
-                        Mlen,height,color=m_color,label=m_label
+                        Mlen,height,color=color,label=m_label
                         ,zorder=z_fg)
                         m_label=None
                         ax.add_patch(m_rect)
-                        ax.text(xy[0]+Mlen/2,xy[1]+3*height/4,"1"+"X"*5,
+
+                        ax.text(xy[0]+Mlen/2,xy[1]+3*height/4,txt,
                             horizontalalignment='center',
                             verticalalignment='center',
                             fontsize=KEYTEXT_FONT_SIZE)
@@ -363,7 +446,7 @@ def _draw_sm_window(ax,datarec,
             else:
                m_i=len(m_points) 
                
-            if m_i>=len(m_points):
+            if m_i>=len(m_points) and sm[-1]=='S':
                 one_rect=matplotlib.patches.Rectangle(xy,
                 Slen,height,color=one_color,zorder=z_fg)
                 ax.add_patch(one_rect)
@@ -421,9 +504,10 @@ def draw_sm_window(datarec,filename="sm_decode.png",
         _draw_sm_window(ax,datarec,max_t,min_t,max_y,min_y,
                         length_inch=LENGTH_INCH,
                 **kwargs)
-        ax.get_ylabel().remove()
+        ylabel=ax.set_ylabel("")
         if ax_i!=1:
-            ax.get_legend().remove()
+            legend= ax.legend()
+            legend.remove()
     print("saving figure :",filepath,"size(LxH):",(LENGTH_INCH, HEIGHT_INCH))
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
     fig1.supylabel("cache timing (sum over set)")
@@ -495,6 +579,7 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
         ax.margins(0)
     ax.legend(loc='upper left')
     ax.set_xlim([min_t, max_t])
+    ax.set_ylim(None)
     ax.set_xticks(np.linspace(min_t, max_t+1, LENGTH_INCH))
     
     #Next subplot    
@@ -505,6 +590,7 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
             xvec=[p[0] for p in peaks[k]]
             yvec=[abs(p[2]) for p in peaks[k]]
             ax.plot(xvec,yvec,'*',label=k) 
+    ax.set_ylim(None)
     ax.set_xlim([min_t, max_t])
     ax.set_xticks(np.linspace(min_t, max_t+1, LENGTH_INCH))
     #ax.set_ylim(0,600)

@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 # coding: utf-8
 
+# jupyter to python
+# 
+#     jupyter nbconvert --to script save_real.ipynb
+
 # In[1]:
 
 
@@ -9,9 +13,10 @@ import os
 import importlib
 def reload_module(module):
     importlib.reload(module)
-sys.path.append("graph")
-from graph import extract,raw,correlate,label_relate
+from victim_graph import extract,raw,correlate,label_relate
 print(extract.Point.all_subclasses())
+SAVE_M5OUT="../m5out_ll/real-fs-ta-3"
+print(SAVE_M5OUT)
 
 
 # import
@@ -29,7 +34,7 @@ extract.FullPoint.DYNAMIC_THRE="means"
 extract.FullPoint.ABNORMAL_TIMING=1000
 extract.FullPoint.ABNORMAL_DELTA=300,400
 extract.FullPoint.ABNORMAL_AVERAGE=500
-data_rec=extract.do_from("../m5out_ll/real-fs-ta","multi-run-6/output.fuse",gdbfile=None)
+data_rec=extract.do_from(SAVE_M5OUT,"multi-run/output.fuse",gdbfile=None)
 
 
 # In[ ]:
@@ -63,7 +68,7 @@ raw.draw(data_rec)
 # In[ ]:
 
 
-data_rec.save("datarec_run6.json")
+data_rec.save("datarec_run.drec")
 #data_rec2=extract.DataRecord("../m5out_ll/real-fs-ta") 
 #data_rec2.load("datarec.json")
 #data_rec2.save("datarec2.json")
