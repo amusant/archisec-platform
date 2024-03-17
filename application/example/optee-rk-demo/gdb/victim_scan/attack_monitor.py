@@ -23,11 +23,24 @@ REPORT_TXT="report.txt"
 
 gdb.execute("set pagination off")
 class MyAttackHandler(AttackHandler):
+    class IRQ_BP(gdb.Breakpoint):
+        def __init__(self,handler,pos,thread):
+            self.handler=handler
+            super().__init__(pos)
+            self.thread=thread
+        def stop(self):
+            if(self.handler._label_output!=None):
+                with open(self.handler._label_output,"a") as f:
+                    pmc=self.handler.getCNT()
+                    print(f"#IRQ@{pmc}")
+                    f.write(f"#IRQ@{pmc}\n")
+            return BP_CONTINUE
     def __init__(self,elfi:ElfInfo,start_pos,end_pos,extracter_pos,victimSetupBp):
         self.victimSetupBp=victimSetupBp
         self.top_victims=victimSetupBp.top_victims
         self.detectable_st=victimSetupBp.detectable_st
         self.extract_file="extract.log"
+        self._label_output=None
         self.finished=False
         f=open(self.extract_file,"w")
         f.close()
@@ -42,6 +55,8 @@ class MyAttackHandler(AttackHandler):
         frame= gdb.selected_frame()
         print("attack thread:",self.attack_thread)
         self.start_bp.enabled=False
+        self.iqr_bp=MyAttackHandler.IRQ_BP(self,"*0xfffffbfffdbf9c84",self.attack_thread+1)
+        
         #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
         goSlow()
         return BP_CONTINUE
@@ -51,6 +66,7 @@ class MyAttackHandler(AttackHandler):
     def end_stop(self):
         PRINT("ATTACK FINISHED")
         self.disable_all_victim_bp()
+        self.iqr_bp.enabled=False
         self.end_bp.enabled=False
         self.finished=True
         goFast()
@@ -133,6 +149,7 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.handler=handler
         self.setupBp=handler.victimSetupBp
         self._output_file=output_file
+        self.handler._label_output=output_file
         super(KEP_VictimScanBp,self).__init__(kep,elfi)
 
     def id_str(self):
@@ -201,6 +218,9 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.setupBp.clock_start()
         self.changeBin()
         self.victim_th=gdb.selected_thread().num-1
+        self.victim_th
+        #gdb.execute(f"b *0x30002104 thread {self.victim_th+1}")
+        self.handler.irq_bp2=MyAttackHandler.IRQ_BP(self.handler,"*0x30002104",self.victim_th+1)
         PRINT("STARTING")
         goSlow()
         with open(self._output_file, "w+") as f:
@@ -211,12 +231,15 @@ class KEP_VictimScanBp(KEP_BaseBp):
         for p in self.kep_bp_list:
             print(p.kep)
             p.create()
+        #gdb.execute("selectElfI 2")
+        #gdb.execute("elfBp smp_send_reschedule")
         return BP_CONTINUE
     #************************************
     #end
     #*************************************
     def global_end(self):
         self.setupBp.clock_end()
+        self.handler.irq_bp2.enabled=False
         self.changeBin()
         self.trigger_kep()
         for p in self.kep_bp_list:
@@ -338,6 +361,8 @@ RawElfInfo("../../bin/attack_mod.ko",0xffff800000cc0000)
 CHANGE_CURRENT_ELF(OS_ELF)
 setupBp=SetupBreakpoint("cpu_do_idle")
 
-my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all())    
+
+my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all()) 
+   
 #first.main()
 #disabling attack

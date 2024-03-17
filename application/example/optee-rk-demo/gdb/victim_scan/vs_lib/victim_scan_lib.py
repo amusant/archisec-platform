@@ -306,6 +306,24 @@ class AttackHandler:
                 traceback.print_exc(file=sys.stdout)
             return BP_STOP
 
+    class AttackHelperBreakpoint():
+        def __init__(self,handler,pos,func):
+            self.handler=handler
+            self.func=func
+            super(AttackHandler.AttackHelperBreakpoint,self).__init__(
+                pos,
+                self.handler.elfi,
+                True,
+            )
+        def stop(self):
+            try:
+                return self.func()
+            except BaseException as e:
+                print(type(self),e)
+                traceback.print_exc(file=sys.stdout)
+            except:
+                traceback.print_exc(file=sys.stdout)
+            return BP_STOP
     class AttackEndBreakpoint():
         def __init__(self,handler):
             self.handler=handler
@@ -322,8 +340,7 @@ class AttackHandler:
                 traceback.print_exc(file=sys.stdout)
             except:
                 traceback.print_exc(file=sys.stdout)
-            return BP_STOP
-            
+            return BP_STOP     
     #LINUX
     class AttackLinuxStartBP(AttackStartBreakpoint,LinuxBreakpoint):
         def __init__(self,handler):
@@ -334,7 +351,9 @@ class AttackHandler:
     class AttackLinuxExtractBp(AttackDynamicExtractBP,LinuxBreakpoint):
         def __init__(self,handler):
             super(AttackHandler.AttackLinuxExtractBp,self).__init__(handler)
-    
+    class AttackLinuxHelperBp(AttackHelperBreakpoint,LinuxBreakpoint):
+        def __init__(self,handler,pos,func):
+            super(AttackHandler.AttackLinuxHelperBp,self).__init__(handler,pos,func)
     #Trusted Application
     class AttackTAStartBP(AttackStartBreakpoint,TABreakpoint):
         def __init__(self,handler):

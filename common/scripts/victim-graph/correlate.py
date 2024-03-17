@@ -70,7 +70,7 @@ def none_labels_gen(point,count):
         out.append(new_l)
     return out
     
-def window_draw(all_p,no_control_group=False,path="res/"):
+def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"):
     
 
     plt.rc('font', size=SMALL_FONT_SIZE)          # controls default text sizes
@@ -166,12 +166,12 @@ def window_draw(all_p,no_control_group=False,path="res/"):
         ax.set_ylabel("cache timing (average over set)")
         ax.set_title(l)
         i+=1
-
-    print("saving figure :"+path +"/cor_wnd.jpg")
+    filepath=path +"/"+filename
+    print("saving figure :"+filepath)
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig(path+"/cor_wnd.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(filepath,dpi=800,bbox_inches='tight',pad_inches=0)
     return
     
 def render_window(window,name,size_inch):

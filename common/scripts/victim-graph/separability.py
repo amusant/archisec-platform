@@ -87,7 +87,7 @@ def produce_windows(all_p:list[Point],double_sided=False):
                 
     
     
-def draw(all_p,path="res/",double_sided=True):
+def draw(all_p,path="res/",double_sided=True,filename="sep_wnd.jpg"):
     
 
     plt.rc('font', size=SMALL_FONT_SIZE)          # controls default text sizes
@@ -184,7 +184,7 @@ def draw(all_p,path="res/",double_sided=True):
         ax.set_title(l)
         i+=1
         
-    filename="sep_wnd.jpg"
+    
 
     print("saving figure :"+path +"/"+filename)
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)

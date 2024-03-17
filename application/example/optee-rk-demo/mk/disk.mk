@@ -42,7 +42,7 @@ $(HOST_TA): $(TARGET_DISKS_DIR)/ta/
 $(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/ 
 	make -f mk/attack_ta.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
-$(ATTACK_MOD):$(TARGET_DISKS_DIR)/ 
+$(ATTACK_MOD):$(TARGET_DISKS_DIR)/ $(LINUX_ELF)
 	make -f mk/attack_mod.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 #**********************************************

@@ -28,17 +28,16 @@ insmod attack_mod.ko
 #done
 
 #ls /sys/kernel/attack/
-mknod /dev/uncached_ram c 240 0
+mknod /dev/uncached_ram c 511 0
 #testing section
 #taskset 0x10 /mnt/attack --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
 #exit 0
 
 if [ "$running_on_m5" != true ] ; then
     attack_victims="0x300d0e00 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180"
-    attack_args="--res-uncached --reverse --real-time --assoc 16 --res-size 0  --full $attack_victims"
+    attack_args="--res-uncached --reverse --real-time --assoc 16  --res-size 0  --full $attack_victims"
     victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 else
-
     attack_th=$attack_thread
     victim_th=$victim_thread
 fi
@@ -48,6 +47,7 @@ if [ "$disable_attack" != true ] ; then
     #disabling real-time throttleling
     echo 1000000000 > /proc/sys/kernel/sched_rt_period_us
     echo -1 > /proc/sys/kernel/sched_rt_runtime_us
+    echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
     taskset $attack_th /mnt/attack $attack_on_m5_flag $attack_args &
 fi
 
@@ -56,12 +56,14 @@ echo 'installing TAs'
 ls /mnt/ta
 xtest --install-ta /mnt/ta
 if [ "$running_on_m5" != true ] ; then
-    sleep 2
+    sleep 1
+else
+    sleep 0.6
 fi
 echo "Launching Victim"
 echo taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
 #running victim
-taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
+taskset $victim_th chrt -f 99 $victim_fs_name $victim_args $victim_on_m5_flag 
 
 #exit 0
 

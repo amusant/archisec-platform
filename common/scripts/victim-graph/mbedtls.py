@@ -149,7 +149,7 @@ def count_possible_keys(keys):
                 possible_key*=2
         total+=possible_key
     return total
-def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=0.5,totalbit=1024):
+def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=0.0,totalbit=1024):
     M_points_x.sort()
     deltas=[M_points_x[i]-M_points_x[i-1]for i in range(1,len(M_points_x))]
     min_d=min(deltas)
@@ -163,24 +163,25 @@ def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=
         d=deltas[d_i]
         if d_i==len(deltas)-1:
             d-=min_d*last_correct
-        temp=""
-        if True or d>min_d:
-            d-=min_d
-            temp="M"
-            totalbit-=6
+        d-=min_d
+        temp="M"
+        totalbit-=6
         #print("delta:",d,)
-        if d>0:
-            for i in range(_round(d/mul_th_length)):
-                series+="S"
-                totalbit-=1
+        while d>(mul_th_length*0.8):
+            d-=mul_th_length
+            #for i in range(_round(d/mul_th_length)):
+            series+="S"
+            totalbit-=1
         series+=temp
     #ROI END 
-    #d=ROI[1]-M_points_x[-1]
-    #for i in range(_round(d/mul_th_length)):
-    #        if totalbit<=0:
-    #            break
-    #        series+="S"
-    #        totalbit-=1
+    d=ROI[1]-M_points_x[-1]
+    d-=4*mul_th_length
+    while d>(mul_th_length*0.8):
+        d-=mul_th_length
+        if totalbit<=0:
+            break
+        series+="S"
+        totalbit-=1
     Mlen=min_d
     Slen=mul_th_length
     print("totalbit:",totalbit)
@@ -239,20 +240,25 @@ def peaks_to_m_list(x_vec,y_vecs:dict,peaks:dict,key_M,key_S,proxy_wnd=0.1e7):
     xvec=x_vec
     y_vec_center=yvec-np.average(yvec)
     s_y_vec_center=s_yvec-np.average(s_yvec)
+    s_y_vec_center_before_drop_avg=0
     ROI=[0,0]
     original_s_drop=[]
     for i in range(len(y_vec_center)):
         if y_vec_center[i]<0 and ROI[0]==0:
             ROI[0]=xvec[i]
             print("ROI IN:",ROI[0],key_M,y_vec_center[i])
+            s_y_vec_center_before_drop_avg=np.average(s_y_vec_center[:i])
+            print("Sdrop thresholrd:",s_y_vec_center_before_drop_avg)
+            assert(s_y_vec_center_before_drop_avg>0)
         if y_vec_center[i]>100 and ROI[0]>0:
             ROI[1]=xvec[i]
             print("ROI OUT:",ROI[1],key_M,y_vec_center[i])
             break
-        if ROI[0]>0 and s_y_vec_center[i]<0 and len(original_s_drop)==0:
+        if ROI[0]>0 and s_y_vec_center[i]<s_y_vec_center_before_drop_avg/3 and len(original_s_drop)==0:
             original_s_drop=(xvec[i],s_y_vec_center[i])
             print("SDROP",xvec[i],key_S,s_y_vec_center[i])
     #ROI CORRECTION
+    ROI[0]=(original_s_drop[0])#Forcing original S drop as ROI
     ROI=0.0*(ROI[1]-ROI[0])+ROI[0],1.0*(ROI[1]-ROI[0])+ROI[0]
     #
     M_points=[]
@@ -276,11 +282,19 @@ def peaks_to_m_list(x_vec,y_vecs:dict,peaks:dict,key_M,key_S,proxy_wnd=0.1e7):
             M_points.append(original_s_drop[0])
             M_points_y.append(original_s_drop[1])
     #removing the last point if its to close to the ROI
-    if abs(M_points[-1]-ROI[1])<proxy_wnd:
-        M_points.pop()
-        M_points_y.pop()
+    out_mpoints=[]
+    out_mpoints_y=[]
+    for i in range(len(M_points)):
+        m=M_points[i]
+        m_y=M_points_y[i]
+        if abs(m-ROI[1])<proxy_wnd:
+            print("excluding:",M_points[-1],"to close to ROI",ROI[1])
+        else:
+            out_mpoints.append(m)
+            out_mpoints_y.append(m_y)
+            
     
-    return M_points,ROI,M_points_y
+    return out_mpoints,ROI,out_mpoints_y
 def sample(datarec,y="y",delta_avg_factor=16):
     _y=y
     def __y(p):

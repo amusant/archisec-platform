@@ -33,26 +33,26 @@ echo "victim args:" $victim_args
 export victim_args=$victim_args
 
 #TEST SECTION
-ulimit -c unlimited
-cd /mnt/
-
-#for irq in /proc/irq/*
-#do
-#    if test -f $irq/smp_affinity
-#    then
-#        #echo 0f > $irq/smp_affinity
-#        echo $irq/smp_affinity $(cat $irq/smp_affinity)
-#    else
-#        echo $irq $(cat $irq)
-#        #echo 0f > $irq
-#    fi
-#    
-#done
-
-#Loading kernel module
-insmod attack_mod.ko
-mknod /dev/uncached_ram c 240 0
-taskset 0x10 /mnt/attack --m5 --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
+#####ulimit -c unlimited
+#####cd /mnt/
+#####
+######for irq in /proc/irq/*
+######do
+######    if test -f $irq/smp_affinity
+######    then
+######        #echo 0f > $irq/smp_affinity
+######        echo $irq/smp_affinity $(cat $irq/smp_affinity)
+######    else
+######        echo $irq $(cat $irq)
+######        #echo 0f > $irq
+######    fi
+######    
+######done
+#####
+######Loading kernel module
+#####insmod attack_mod.ko
+#####mknod /dev/uncached_ram c 240 0
+#####taskset 0x10 /mnt/attack --m5 --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
 
 
 #Runnning embedded script (identitcal with real board)

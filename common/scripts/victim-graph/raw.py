@@ -86,6 +86,7 @@ def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_lab
         #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
         if not NO_SPECIAL:
             spe=datarec.special_p()
+            print("special:",len(spe))
             ax.plot([p.x for p in spe],[max_y*0.9+offset]*len(spe),'o',label='special')
         ax.set_ylabel("cache timing (average over set)")
         ax.set_xlabel("time (measured by PMCCNTR)")

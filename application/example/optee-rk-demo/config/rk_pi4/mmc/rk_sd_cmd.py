@@ -69,7 +69,7 @@ class RK_SD_cmdHandler(RK_SD):
         #    return
         
         
-        print(str(self),":",f"0x{raw_cmd:x}:{cmd_name_code}:",hex(arg))
+        self.print(str(self),": process ",f"0x{raw_cmd:x}:{cmd_name_code}:",hex(arg),output=("gem5","file"))
         
         if cmd==0:
             if send_initialization:
@@ -246,5 +246,5 @@ class RK_SD_cmdHandler(RK_SD):
             resp2=self.regs["SDMMC_RESP2"]
             resp3=self.regs["SDMMC_RESP3"]
             resp=f'{resp0:x},{resp1:x},{resp2:x},{resp3:x}'
-        self.print(f"0x{raw_cmd:x}:{cmd_name_code}:{arg:x}->{resp}")
+        self.print(f"0x{raw_cmd:x}:{cmd_name_code}:{arg:x}->{resp}",output=["gem5","file"])
         
