@@ -32,14 +32,15 @@ class MyAttackHandler(AttackHandler):
             if(self.handler._label_output!=None):
                 with open(self.handler._label_output,"a") as f:
                     pmc=self.handler.getCNT()
-                    print(f"#IRQ@{pmc}")
-                    f.write(f"#IRQ@{pmc}\n")
-            return BP_CONTINUE
+                    print(f"#IRQ{self.thread}@{pmc}")
+                    f.write(f"#IRQ{self.thread}@{pmc}\n")
+            return self.handler.IRQ_DEBUG()
     def __init__(self,elfi:ElfInfo,start_pos,end_pos,extracter_pos,victimSetupBp):
         self.victimSetupBp=victimSetupBp
+        self.INI=victimSetupBp.ini
         self.top_victims=victimSetupBp.top_victims
         self.detectable_st=victimSetupBp.detectable_st
-        self.extract_file="extract.log"
+        self.extract_file="extract.res"
         self._label_output=None
         self.finished=False
         f=open(self.extract_file,"w")
@@ -49,6 +50,9 @@ class MyAttackHandler(AttackHandler):
             self.extracter=extracter_pos
         self.create_bps()
         self.res_it=None
+    def IRQ_DEBUG(self):
+        #BP_CONTINUE=False
+        return self.INI["attack"]("IRQ_DEBUG").flag(False)
     def start_stop(self):
         self.elfi.activate()
         self.attack_thread=gdb.selected_thread().num-1
@@ -133,6 +137,7 @@ class MyAttackHandler(AttackHandler):
                 print("",end="\n")
             with open(self.extract_file,"a") as f:
                 f.write(out+"\n")
+        self.extracter_bp.enabled=False
         return BP_STOP
     def extracter_stop(self):
         self.elfi.activate()
@@ -272,8 +277,9 @@ class SetupBreakpoint (BinIndpBP):
                     self.attack_victims=" ".join(self.top_victims)
                 m=re.search("detectable_states=(.+)",l)
                 if m:
-                    a=re.sub("\'|\[|\]| ","",str(m.group(1)))
-                    self.detectable_st=re.findall("\(([^\)]+)\)",a)
+                    self.process_dectable_states(str(m.group(1)))
+                    #a=re.sub("\'|\[|\]| ","",str(m.group(1)))
+                    #self.detectable_st=re.findall("\(([^\)]+)\)",a)
                 if self.AUTO_LABELS:
                     if label_found:
                         label_file.write(l)
@@ -303,6 +309,13 @@ class SetupBreakpoint (BinIndpBP):
     def apply_env(self):
         for k in self._m5env.keys():
           m5setenv(k,str(self._m5env[k]))
+    def process_dectable_states(self,st):
+        #removing [ and ]
+        st=st[1:-1]
+        #split while account for parentesis (not removed)
+        s=re.split(r',\s*(?=[^)]*(?:\(|$))', st) 
+        self.detectable_st=s
+        
     def main(self):
         self.changeBin()
         
@@ -339,7 +352,7 @@ class SetupBreakpoint (BinIndpBP):
         extracter_pos=self.ini["attack"]["extract"]
         self.attack_handler=MyAttackHandler(self.attack_elfi,attack_start,attack_end,extracter_pos,self)
         self.point_list=gen_label_list(self.label_csv)
-        self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi,self.attack_handler,"output.res")
+        self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi,self.attack_handler,"output.gdb")
         self.firstBP=KEP_VictimScanBp.isolateStartBp(self.kep_bp_list)
         self.endBP=KEP_VictimScanBp.isolateEndBp(self.kep_bp_list)
         self.firstBP.kep_bp_list=self.kep_bp_list
@@ -357,9 +370,9 @@ class SetupBreakpoint (BinIndpBP):
 
 
 INIT_GDB_GEM5()
-RawElfInfo("../../bin/attack_mod.ko",0xffff800000cc0000)
+#RawElfInfo("../../bin/attack_mod.ko",0xffff800000cc0000)
 CHANGE_CURRENT_ELF(OS_ELF)
-setupBp=SetupBreakpoint("cpu_do_idle")
+setupBp=SetupBreakpoint("schedule")
 
 
 my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all()) 

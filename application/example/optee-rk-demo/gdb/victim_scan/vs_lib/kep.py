@@ -25,7 +25,8 @@ class KEP:
         16:"TrackerRotate",
         17:"TrackerCancel",
         18:"TrackerUnknown",
-        19:"TrackerRelabel"
+        19:"TrackerRelabel",
+        20:"Flush",
     }
     """
     type:
@@ -89,10 +90,11 @@ class KEP:
     def name(self):
         return self._name
     def isPseudoClassic(self):
-        """KEP that are used to help study correlation but that shouldn't direclt use"""
+        """KEP that are used to help study correlation but that shouldn't be monitored
+        by attack monitor"""
         
-        return (self.isTrackerExit() or self.isTrackerCancel() or self.isTrackerUnknown()
-                )
+        return (self.isTrackerExit() or self.isTrackerCancel() or self.isTrackerUnknown() or
+                self.isFlush())
     def isClassic(self):
         """Classic KEP label are label which we are expected to study correlation with
             
@@ -152,6 +154,8 @@ class KEP:
         return self.type==18
     def isTrackerRelabel(self):
         return self.type==19
+    def isFlush(self):
+        return self.type==20
     
     def isTracker(self):
         return (self.isTrackerEntry() or self.isTrackerExit() or self.isTrackerRotate() or self.isTrackerCancel())

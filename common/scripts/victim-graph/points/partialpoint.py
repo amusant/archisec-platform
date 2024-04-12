@@ -57,7 +57,7 @@ class PartialPoint(DataPoint):
             av=int(match.group(6))
             if av>1000:
                     return False
-            return DataPoint(None,addr,i,t,ma,av,0)
+            return PartialPoint(None,addr,i,t,ma,av,0)
         return False
     def copy(self):
             p=PartialPoint(
@@ -83,7 +83,7 @@ class PartialPoint(DataPoint):
             elif name=='y':
                 return  getattr(self,PartialPoint.Y_MODE)
             else:
-                raise AttributeError("DataPoint don't have " + name + " attribute")
+                raise AttributeError("PartialPoint don't have " + name + " attribute")
     
     def __eq__(self, other):
             return False

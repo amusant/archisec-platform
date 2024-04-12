@@ -398,6 +398,8 @@ class RK_CRU(RK_Pio):
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
                 self.write_with_mask(reg,p)
+        elif reg=="CRU_LPLL_CON3":
+            self.handleRegPacket(reg,p)
         elif reg=="CRU_BPLL_CON2":
             if p.isRead():
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
@@ -413,6 +415,18 @@ class RK_CRU(RK_Pio):
                 p.set_int(self.regs[reg]|(1<<31))#PLL locked
             else:
                 self.write_with_mask(reg,p)
+        elif reg=="CRU_NPLL_CON2":
+            if p.isRead():
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
+            else:
+                self.write_with_mask(reg,p)
+        elif reg=="CRU_VPLL_CON2":
+            if p.isRead():
+                p.set_int(self.regs[reg]|(1<<31))#PLL locked
+            else:
+                self.write_with_mask(reg,p)
+        
+
         elif reg=="CRU_GLB_SRST_FST_VALUE":
             if p.isWrite():
                 if p.to_int()==0xfdb9:
@@ -424,8 +438,6 @@ class RK_CRU(RK_Pio):
             else:
                 self.write_with_mask(reg,p)
                 
-        stra=f"{str(self)}:{reg}:0x{self.regs[reg]:x}-[{p.RorW()}{p.size()}:0x{p.to_int():x}]\n"
-        print(stra,end="")
-        self.writeToFile(stra)
+        self.print_dbg_reg(p,reg,output=["file","gem5"])
         return True
             

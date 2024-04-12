@@ -2,11 +2,16 @@ echo boot.scr
 setenv bootdev unknown;
 setenv kernel_addr_a 0x2200000;
 setenv kernel /boot/Image;
-setenv bootconsole earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000;
-setenv root root=PARTUUID=17d61bff-8fdc-4089-b675-9be21b9f6ac7 rootwait ro;
-setenv debugflag ignore_loglevel debug;
-setenv bootargs ${bootconsole} ${root} ${debugflag} random.trust_bootloader=on irqaffinity=0,1,2,3 isolcpus=nohz,domain,4,5 rcu_nocbs=4,5 nohz_full=4,5;
-echo .. ${bootargs};
+setenv bootconsole 'earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000';
+setenv root 'root=PARTUUID=17d61bff-8fdc-4089-b675-9be21b9f6ac7 rootwait ro';
+setenv debugflag 'ignore_loglevel debug';
+setenv fastboot 'random.trust_bootloader=on';
+setenv nohz 'nohz_full=4,5';
+setenv irqmod 'irqaffinity=0-3 nowatchdog nosoftlockup';
+setenv isolcpus 'isolcpus=domain,managed_irq,4,5';
+setenv bootargs ${bootconsole} ${root} ${debugflag} ${fastboot} ${isolcpus} ${nohz} ${irqmod};
+echo bootargs: ${bootconsole} ${root} ${debugflag} ${fastboot} ${isolcpus} ${nohz} ${irqmod};
+echo -> ${bootargs};
 for d in 1 0;
 do 
 test ${bootdev} = unknown && echo .. Looking for ${kernel} in mmc ${d}:5 && test -e mmc ${d}:5 ${kernel} && setenv bootdev ${d} && echo .. Found;

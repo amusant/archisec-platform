@@ -3,6 +3,17 @@ trap 'echo SIGINT received, quiting script; exit' SIGINT
 #Sript start
 #******************************************
 echo "auto.rcS script"
+#CPUSET and PID for other processes
+#ps -o pid,ppid,comm
+
+#mkdir /sys/fs/cgroup/cpuset/all
+#echo 0-3 > /sys/fs/cgroup/cpuset/all/cpuset.cpus
+#echo 0 > /sys/fs/cgroup/cpuset/all/cpuset.mems
+#echo 1 > /sys/fs/cgroup/cpuset/all/cpuset.cpu_exclusive
+#for pid in $(ps -o pid=); do echo $pid > /sys/fs/cgroup/cpuset/all/tasks ; done
+#for pid in $(ps -o pid=); do taskset -pc 0-3 $pid 2>/dev/null; done
+#RCU modif
+echo "1000000" >/sys/module/rcupdate/parameters/rcu_cpu_stall_timeout
 
 victim_fs_name=/mnt/main
 victim_th=0x20
@@ -15,7 +26,7 @@ cd /mnt/
 ls 
 #Loading kernel module
 insmod attack_mod.ko
-
+mknod /dev/uncached_ram c 511 0
 #Useless because irqaffinity is set by using bootargs
 #for irq in /proc/irq/*
 #do
@@ -26,9 +37,20 @@ insmod attack_mod.ko
 #        echo 0f > $irq
 #    fi
 #done
+#for i in $(seq 4 1 5); do
+#    echo "0" > "/sys/devices/system/cpu/cpu$i/online"
+#done
+for i in $(seq 0 1 2); do
+    echo "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable")
+    echo "1" > "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable"
+done
+#
+#for i in $(seq 4 1 5); do
+#    echo "1" > "/sys/devices/system/cpu/cpu$i/online"
+#done
 
 #ls /sys/kernel/attack/
-mknod /dev/uncached_ram c 511 0
+
 #testing section
 #taskset 0x10 /mnt/attack --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
 #exit 0
@@ -47,7 +69,7 @@ if [ "$disable_attack" != true ] ; then
     #disabling real-time throttleling
     echo 1000000000 > /proc/sys/kernel/sched_rt_period_us
     echo -1 > /proc/sys/kernel/sched_rt_runtime_us
-    echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
+    echo f >/sys/devices/virtual/workqueue/cpumask
     taskset $attack_th /mnt/attack $attack_on_m5_flag $attack_args &
 fi
 
@@ -56,14 +78,17 @@ echo 'installing TAs'
 ls /mnt/ta
 xtest --install-ta /mnt/ta
 if [ "$running_on_m5" != true ] ; then
-    sleep 1
-else
     sleep 0.6
+else
+    #echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
+    sleep 0.3
 fi
 echo "Launching Victim"
 echo taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
 #running victim
+taskset $victim_th echo "1" >/sys/kernel/attack/opti
 taskset $victim_th chrt -f 99 $victim_fs_name $victim_args $victim_on_m5_flag 
+taskset $victim_th echo "0" >/sys/kernel/attack/opti
 
 #exit 0
 

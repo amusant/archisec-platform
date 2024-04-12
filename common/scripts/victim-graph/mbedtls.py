@@ -149,7 +149,7 @@ def count_possible_keys(keys):
                 possible_key*=2
         total+=possible_key
     return total
-def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=0.0,totalbit=1024):
+def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=0.0,totalbit=1024,S_size_factor=0.8,M_size_factor=0.9):
     M_points_x.sort()
     deltas=[M_points_x[i]-M_points_x[i-1]for i in range(1,len(M_points_x))]
     min_d=min(deltas)
@@ -163,11 +163,11 @@ def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=
         d=deltas[d_i]
         if d_i==len(deltas)-1:
             d-=min_d*last_correct
-        d-=min_d
+        d-=min_d*M_size_factor
         temp="M"
         totalbit-=6
         #print("delta:",d,)
-        while d>(mul_th_length*0.8):
+        while d>(mul_th_length*S_size_factor):
             d-=mul_th_length
             #for i in range(_round(d/mul_th_length)):
             series+="S"

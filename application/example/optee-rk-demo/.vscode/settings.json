@@ -94,7 +94,11 @@
         "sched.h": "c",
         "stdbool.h": "c",
         "cstdbool": "cpp",
-        "io.h": "c"
+        "io.h": "c",
+        "tee_internal_api.h": "c",
+        "stddef.h": "c",
+        "spinlock.h": "c",
+        "irq.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

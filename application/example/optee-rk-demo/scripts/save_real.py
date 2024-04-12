@@ -15,7 +15,7 @@ def reload_module(module):
     importlib.reload(module)
 from victim_graph import extract,raw,correlate,label_relate
 print(extract.Point.all_subclasses())
-SAVE_M5OUT="../m5out_ll/real-fs-ta-3"
+SAVE_M5OUT="../m5out/real-fs-ta-b-0"
 print(SAVE_M5OUT)
 
 

@@ -42,6 +42,7 @@ class RKSocClass:
     A72_l2cache_type=A72_RK3399_L2
     A53_l2cache_type=A53_RK3399_L2
     platform_class=RkPi4
+    autolock_enabled=True
     @classmethod
     def memory_mode(cls):
         return cls.A72_slowCPU_type.memory_mode()
@@ -85,7 +86,17 @@ class A72SlowSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
     A53_slowCPU_type=RK3399_A53_Timing
     
-    #l3cache_type=RK3399_L3
+class A72SlowSocNOAUTOConf(RKSocClass):
+
+    fastCPU_type=AtomicSimpleCPU
+    A53_slowCPU_type=RK3399_A53_Timing
+    autolock_enabled=False
+
+class A53SlowSocConf(RKSocClass):
+
+    fastCPU_type=AtomicSimpleCPU
+    A72_slowCPU_type=RK3399_A72_Timing
+    
 
 class DebugSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
@@ -108,7 +119,9 @@ soc_conf = {
     "caches": CachesSocConf,
     "fast" : AtomicSocConf,
     "slow" : SlowSocConf,
+    "a53" :A53SlowSocConf,
     "a72" :A72SlowSocConf,
+    "a72_noautolock" :A72SlowSocNOAUTOConf,
     "timing":TimingSocConf,
     "atomic" : AtomicSocConf,   
 }

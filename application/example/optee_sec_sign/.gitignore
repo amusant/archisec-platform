@@ -11,3 +11,5 @@ obj/
 res/
 core
 m5out
+!m5out_ll/*
+!m5out_ll/*.log

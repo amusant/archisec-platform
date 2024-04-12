@@ -19,6 +19,7 @@ export disable_attack=$(m5 env disable_attack) #true or false
 export attack_victims=$(m5 env attack_victims) #-null
 export attack_thread=$(m5 env attack_thread)
 export victim_thread=$(m5 env victim_thread)
+export test_attack=$(m5 env test_attack)
 
 attack_args=$(m5 env attack_args) #-null
 victim_args=$(m5 env victim_args) #-null
@@ -30,30 +31,39 @@ echo "attack args:" $attack_args
 export attack_args=$attack_args
 eval victim_args=\"$victim_args\"
 echo "victim args:" $victim_args
+
 export victim_args=$victim_args
 
-#TEST SECTION
-#####ulimit -c unlimited
-#####cd /mnt/
-#####
-######for irq in /proc/irq/*
-######do
-######    if test -f $irq/smp_affinity
-######    then
-######        #echo 0f > $irq/smp_affinity
-######        echo $irq/smp_affinity $(cat $irq/smp_affinity)
-######    else
-######        echo $irq $(cat $irq)
-######        #echo 0f > $irq
-######    fi
-######    
-######done
-#####
-######Loading kernel module
-#####insmod attack_mod.ko
-#####mknod /dev/uncached_ram c 240 0
-#####taskset 0x10 /mnt/attack --m5 --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
 
+#Runnning embedded script (identitcal with real board)
+if [ "$test_attack" != true ] ; then
+taskset 0x1 sh /mnt/auto.rcS
+m5 exit
+fi
+#TEST SECTION
+ulimit -c unlimited
+cd /mnt/
+
+#for irq in /proc/irq/*
+#do
+#    if test -f $irq/smp_affinity
+#    then
+#        #echo 0f > $irq/smp_affinity
+#        echo $irq/smp_affinity $(cat $irq/smp_affinity)
+#    else
+#        echo $irq $(cat $irq)
+#        #echo 0f > $irq
+#    fi
+#    
+#done
+
+#Loading kernel module
+insmod attack_mod.ko
+mknod /dev/uncached_ram c 511 0
+taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode autolock
+taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode default
+taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --victim-mode default
+taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --victim-mode default
 
 #Runnning embedded script (identitcal with real board)
 taskset 0x1 sh /mnt/auto.rcS

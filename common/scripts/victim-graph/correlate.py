@@ -31,6 +31,11 @@ PT_SIZE=20
 SMALL_FONT_SIZE = 8
 MEDIUM_FONT_SIZE = 10
 BIGGER_FONT_SIZE = 12
+KEP_MARK=True
+VERTICAL=False
+WSPACE=0
+HSPACE=0
+TICK_PER_INCH=1
 def control_group(labels,points,horizon):
     lab_id=1
     point_id=0
@@ -98,7 +103,7 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
     HORIZON=average_period*HORIZON_FACTOR
     labels=[p for p in temp_p if p.isLabel()]
     points=[p for p in temp_p if p.isData()]
-    labels=[l for l in labels if not l.isSpecial()]
+    labels=[l for l in labels if not l.isSpecial() and l.name()!="None"]
     if(not no_control_group):
         control=control_group(labels,points,HORIZON*1.2)
         labels+=control
@@ -126,17 +131,28 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
             break
     fig_count=len(window.keys())
     print("\n")
-    fig1,axes=plt.subplots(1,fig_count)
+    fig1,axes=None,None
+    if VERTICAL:
+        fig1,axes=plt.subplots(fig_count,1)
+    else:
+        fig1,axes=plt.subplots(1,fig_count)
     
     #sorting point by address
 
     i=0
+    #finiding max_y and min_y
+    max_y=0
+    min_y=float('inf')
+    for l in window.keys():
+        for k in sorted(window[l].keys()):
+            x_vec=[p.x for p in window[l][k]]
+            y_vec=[p.y for p in window[l][k]]
+            max_y=max(max(y_vec),max_y)
+            min_y=min(y_vec)
     
     for l in window.keys():
         print("label:",l)
         ax=axes[i] if fig_count>1 else axes
-        max_y=0
-        min_y=float('inf')
         z=0
         min_t=0
         max_t=0
@@ -147,25 +163,33 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
             y_vec=[p.y for p in window[l][k]]
             min_t=min(min_t,min(x_vec))
             max_t=max(max_t,max(x_vec))
-            max_y=max(max(y_vec),max_y)
-            min_y=min(y_vec)
             ax.scatter(x_vec,y_vec,label=k,zorder=z,s=(PT_SIZE/200)**2)
             z+=z_inc
         for k in sorted(window[l].keys()):
             for up,down in bound[l]:
-                ax.vlines(up.t,min_y,min_y)
-                ax.vlines(down.t,min_y,min_y)
-        
-        ax.legend(loc='upper left')
-
+                ax.vlines(up.t,min_y,max_y)
+                ax.vlines(down.t,min_y,max_y)
+        ylim=[min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05]
+        ax.vlines(0,ylim[0],ylim[1])
+        if i==0:
+            ax.legend(loc='upper left')
+        else:
+            pass#ax.yaxis.set_visible(False)
         print(min_t,max_t)
-        ax.set_xticks(np.linspace(min_t, max_t, LENGTH_INCH//2))
+        tot_tick=round(LENGTH_INCH*TICK_PER_INCH)
+        ticks=list(np.linspace(min_t, 0, (tot_tick+1)//2))
+        ticks+=list(np.linspace(0, max_t, tot_tick//2)[1:])
+        ax.set_xticks(ticks)
         ax.set_xlim([min_t,max_t])
-        ax.set_ylim([min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05])
-        ax.set_xlabel("time relative to KEP")
-        ax.set_ylabel("cache timing (average over set)")
+        ax.set_ylim(ylim)
+        #ax.set_xlabel("time relative to KEP")
+        #ax.set_ylabel("")
         ax.set_title(l)
         i+=1
+    fig1.supylabel("cache timing (average over set)")
+    fig1.supxlabel("time relative to KEP")
+    fig1.subplots_adjust(wspace=WSPACE, hspace=HSPACE)
+    fig1.patch.set_facecolor('white')
     filepath=path +"/"+filename
     print("saving figure :"+filepath)
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)

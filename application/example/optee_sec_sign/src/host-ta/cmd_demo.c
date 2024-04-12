@@ -39,7 +39,13 @@ void rand_big(big_int_t* A){
 }
 
 int bit(big_int_t* A,size_t b){
-	return (A->l[b/(sizeof(size_t)*8)]&(1ull<<(b%(sizeof(size_t)*8))))?0x1:0;
+	size_t l=b/(sizeof(size_t)*8);
+	size_t off=b%(sizeof(size_t)*8);
+	if(l>BIG_N){
+		DMSG("Error in bit");
+		TEE_Panic(TEE_ERROR_GENERIC);
+	}
+	return (A->l[l]&(1ull<<(off)))?0x1:0;
 }
 
 void init(big_int_t* A, big_int_t* B,big_int_t* E){
@@ -61,7 +67,7 @@ void add(big_int_t* A, big_int_t* B,big_int_t* S){
 			A->l[i]==(-1ull) || B->l[i]==(-1ull)){
 			carry=1;
 		}else{
-			carry==0;
+			carry=0;
 		}
 	}
 	for(int i=0;i<1000;i++){
@@ -77,11 +83,11 @@ TEE_Result cmd_demo_func(void *state, uint32_t pt,
 			  TEE_Param params[TEE_NUM_PARAMS])
 {
 	
-	big_int_t* A=TEE_Malloc(sizeof(big_int_t),0);
-	big_int_t* B=TEE_Malloc(sizeof(big_int_t),0);
-	big_int_t* E=TEE_Malloc(sizeof(big_int_t),0);
-	big_int_t* S=TEE_Malloc(sizeof(big_int_t),0);
-	big_int_t* S2=TEE_Malloc(sizeof(big_int_t),0);
+	big_int_t* A=TEE_Malloc(sizeof(big_int_t),TEE_MALLOC_FILL_ZERO);
+	big_int_t* B=TEE_Malloc(sizeof(big_int_t),TEE_MALLOC_FILL_ZERO);
+	big_int_t* E=TEE_Malloc(sizeof(big_int_t),TEE_MALLOC_FILL_ZERO);
+	big_int_t* S=TEE_Malloc(sizeof(big_int_t),TEE_MALLOC_FILL_ZERO);
+	big_int_t* S2=TEE_Malloc(sizeof(big_int_t),TEE_MALLOC_FILL_ZERO);
 	TEE_Result res=TEE_SUCCESS;
     DMSG("demo func");
 

@@ -4,6 +4,7 @@ import numpy as np
 from itertools import chain, combinations
 from .kep import KEP
 import re
+import math
 
 class DynamicVScan:
     def set_addr_printer(self,f):
@@ -43,9 +44,9 @@ class DynamicVScan:
         self.hit_count_muted_conflict={"None":{}}
         self._full_dump_file=""
         self.report_count={
-            "score":30,
+            "score":800,
             "addr":30,
-            "sets":30,
+            "sets":800,
             "noise":400,
             "noise_addr":0,
         }
@@ -97,6 +98,11 @@ class DynamicVScan:
                     else:
                         val-=w["conflict"]*(h[n][s]/l[n])/(len(labels)-1)
                         pass
+        if type(val)==complex:
+            if w["none"].imag!=0 or w["kep"].imag!=0 or w["conflict"].imag!=0:
+                val=abs(val)
+            else:
+                val=val.real
         return val
     def increase_hit_count(self,name,s,ignore_conflict):
         if s not in self.hit_count[name].keys():

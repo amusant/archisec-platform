@@ -55,6 +55,8 @@ gdb-source:
 	$(GDB) $(GDB_FLAGS) -ex 'source $(SOURCE)'
 gdb-ta:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_ta.py'
+gdb-m5env:
+	$(GDB) $(GDB_FLAGS) -ex 'source m5env.py'
 gdb-attack:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
 gdb-vscan:

@@ -29,17 +29,17 @@ def add_symbol_file(file,offset=0):
 
 
 
-INIT_GDB_GEM5()
+INIT_GDB_GEM5(True)
 #TelnetHandler.open("system.terminal")
 #TelnetHandler.open("system.realview.uart1.device")
-add_symbol_file("../../../../../plat/optee-rk/u-boot/spl/u-boot-spl")
-add_symbol_file("../../../../../plat/optee-rk/u-boot/tpl/u-boot-tpl")
+#add_symbol_file("../../../../../plat/optee-rk/u-boot/spl/u-boot-spl")
+#add_symbol_file("../../../../../plat/optee-rk/u-boot/tpl/u-boot-tpl")
 add_symbol_file("../../../../../plat/optee-rk/optee_os/out/arm/core/tee.elf")
 add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot",(0xf3f8a000-0x200000))#0xf3f6a000
 gdb.execute("b *(dw_hdmi_phy_wait_for_hpd+72)\ncommand\nset $x0=0x200\nc\nend")
 add_symbol_file("../../../../../plat/optee-rk/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf")
-add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot")
 add_symbol_file("../../../../../plat/optee-rk/linux/vmlinux")
+#add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot")
 gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
 #gdb.execute("b platform_cpu_warmboot")#0x31d889c
 gdb.execute("b m0_start")#0x31d889c

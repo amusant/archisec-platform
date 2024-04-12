@@ -34,8 +34,8 @@ class LinuxUserRetInfo(LinuxOSBP):
         return BP_CONTINUE
 
 class LinuxHandler:
-    RESUMEBP_SYMB="resume_user_mode_work@1+1"
-    RESUMEBP_TASK_REG="$x0"
+    RESUMEBP_SYMB="sched_update_worker"
+    RESUMEBP_TASK_REG="$x19"
     class ResumeBP(LinuxOSBP):
         def __init__(self,handler):
             self.handler=handler

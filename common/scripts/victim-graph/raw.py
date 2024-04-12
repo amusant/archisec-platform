@@ -23,6 +23,9 @@ PT_SIZE=1
 SMALL_FONT_SIZE = 8
 MEDIUM_FONT_SIZE = 10
 BIGGER_FONT_SIZE = 12
+KEP_TICK=False
+KEP_SYM="|"
+KEP_COLOR_LIST=list(matplotlib.colormaps["tab10"].colors)
 
 REVERSE_CURV_ZORDER=True
 
@@ -67,11 +70,17 @@ def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_lab
         if len(list_y)>1:
             ax=axes[j]
         offset=0
+        i=0
         for k in datarec.labels_keys(True):
             print("key:",k)
+            lab="KEP:"+k
             l=datarec[k]
-            ax.plot([p.x for p in l],[max_y*0.95+offset]*len(l),'|',label=k)
+            if KEP_TICK:
+                ax.plot([p.x for p in l],[max_y*0.95+offset]*len(l),KEP_SYM,color=KEP_COLOR_LIST[i],label=lab)
+            else:
+                ax.vlines([p.x for p in l],min_y,max_y,label=lab,color=KEP_COLOR_LIST[i])
             offset-=0.05*max_y
+            i+=1
         ROI_start=min_t
         ROI_end=max_t
         if len(datarec.label_p(False))>0:

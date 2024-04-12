@@ -53,7 +53,7 @@ class MyAttackHandler(AttackHandler):
         self.elfi.activate()
         gdb.execute(f"t {self.attack_thread+1}")
         decoded=gdb.decode_line("attack_core_end")
-        gdb.execute(f"set $pc={decoded[1][0].pc}")
+        #gdb.execute(f"set $pc={decoded[1][0].pc}")
     
 class KEP_VictimScanBp(KEP_BaseBp):
     def __init__ (self,kep:KEP,elfi,handler:MyAttackHandler,output_file:str):
@@ -217,7 +217,7 @@ class SetupBreakpoint (BinIndpBP):
         else:
             print("System Call mode")
             self.victim_elfi=ElfInfo(self.ini["general"]["VICTIM_ELF"])
-        if is_fullsystem():
+        if is_fullsystem() and self.ini["general"]["ATTACK_MODE"]!="raw":
             self.attack_elfi=LinuxElfInfo(ATTACK_ELF,"/mnt/attack")
         else:
             self.attack_elfi=ElfInfo(ATTACK_ELF)
