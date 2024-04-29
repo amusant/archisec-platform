@@ -2,6 +2,7 @@
 -include mk/config.mk
 -include mk/debug.mk
 -include mk/rkpi4.mk
+-include mk/clean.mk
 
 .MAIN:disk
 .PHONY:$(TARGET_DISK)
@@ -21,7 +22,4 @@ bootrom:
 
 mmc:
 	make -f mk/mmc.mk 
-mmc_clean:
-	make -f mk/mmc.mk clean
-clean:
-	make -f mk/clean.mk clean
+

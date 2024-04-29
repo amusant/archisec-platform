@@ -390,17 +390,21 @@ class AttackHandler:
         if type(self.elfi)==TAElfInfo:
             self.start_bp=AttackHandler.AttackTAStartBP(self)
             self.end_bp=AttackHandler.AttackTAEndBP(self)
-            if self.extracter:
-                self.extracter_bp=AttackHandler.AttackTAExtractBp(self)
         elif type(self.elfi)==LinuxElfInfo:
             self.start_bp=AttackHandler.AttackLinuxStartBP(self)
             self.end_bp=AttackHandler.AttackLinuxEndBP(self)
-            if self.extracter:
-                self.extracter_bp=AttackHandler.AttackLinuxExtractBp(self)
         else:
             self.start_bp=AttackHandler.AttackElfStartBP(self)
             self.end_bp=AttackHandler.AttackElfEndBP(self)
-            if self.extracter:
+            
+                
+    def create_extracter(self):
+        if self.extracter:
+            if type(self.elfi)==TAElfInfo:
+                self.extracter_bp=AttackHandler.AttackTAExtractBp(self)
+            elif type(self.elfi)==LinuxElfInfo:
+                self.extracter_bp=AttackHandler.AttackLinuxExtractBp(self)
+            else:
                 self.extracter_bp=AttackHandler.AttackElfExtractBp(self)
     def start_stop(self):
         print("default start stop")

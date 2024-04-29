@@ -58,11 +58,13 @@ class MyAttackHandler(AttackHandler):
         self.attack_thread=gdb.selected_thread().num-1
         frame= gdb.selected_frame()
         print("attack thread:",self.attack_thread)
+        
         self.start_bp.enabled=False
         self.iqr_bp=MyAttackHandler.IRQ_BP(self,"*0xfffffbfffdbf9c84",self.attack_thread+1)
-        
+        self.create_extracter()
         #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
         goSlow()
+
         return BP_CONTINUE
     def disable_all_victim_bp(self):
         for p in self.victimSetupBp.firstBP.kep_bp_list:
@@ -104,7 +106,7 @@ class MyAttackHandler(AttackHandler):
         return out
     def res_id(self,i):
         return self.detectable_st[i%len(self.detectable_st)]
-    def process(self):
+    def extract_on_fly(self):
         if self.res_it!=None:
             res_id=self.res_id(self.i)
             out=self.generate_out_str(self.res_it, self.i,res_id)
@@ -112,21 +114,23 @@ class MyAttackHandler(AttackHandler):
             print("extract:",self.i,end='\r')
             with open(self.extract_file,"a") as f:
                 f.write(out+"\n")
-        #gdb.selected_frame().older().select()
+        gdb.selected_frame().older().select()
         self.res_it=gdb.parse_and_eval("fres_it")
         self.i=gdb.parse_and_eval("i")
+        gdb.selected_frame().newer().select()
         return BP_CONTINUE
         #gdb.selected_frame().newer().select()
     def extracter_from_output_message(self):
         #Output_to_file function
         gdb.selected_frame().older().select()
-        return self.extract_all()
-    def extract_all(self):
-
+        return self.extract_all_and_stop()
+    def extract_all_cmd(self,args):
+        _args=args.split(",")
+        res_table=gdb.parse_and_eval(_args[0])
+        last_i=gdb.parse_and_eval(_args[1])
+        self.extract_all(res_table,last_i)
+    def extract_all(self,res_table,last_i):
         clear_line="\033[K"
-        
-        res_table=gdb.parse_and_eval("res_array")
-        last_i=gdb.parse_and_eval("last_i")
         print(f"extract:{0}/{last_i}",end='\n')
         for i in range(last_i):
             res_it=res_table+i
@@ -137,6 +141,11 @@ class MyAttackHandler(AttackHandler):
                 print("",end="\n")
             with open(self.extract_file,"a") as f:
                 f.write(out+"\n")
+
+    def extract_all_and_stop(self):
+        res_table=gdb.parse_and_eval("res_array")
+        last_i=gdb.parse_and_eval("last_i")
+        self.extract_all(res_table,last_i)
         self.extracter_bp.enabled=False
         return BP_STOP
     def extracter_stop(self):
@@ -144,7 +153,7 @@ class MyAttackHandler(AttackHandler):
         if self.finished:
             return self.extracter_from_output_message()
         else:
-            return self.process()
+            return self.extract_on_fly()
         
         return BP_CONTINUE
 
@@ -375,7 +384,6 @@ CHANGE_CURRENT_ELF(OS_ELF)
 setupBp=SetupBreakpoint("schedule")
 
 
-my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all()) 
-   
+my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all_cmd(arg)) 
 #first.main()
 #disabling attack

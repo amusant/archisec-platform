@@ -98,8 +98,8 @@ class A72_Simple_Int(FUDesc):
 class A72_Complex_Int(FUDesc):
     opList = [
         OpDesc(opClass="IntMult", opLat=4, pipelined=True),
-        OpDesc(opClass="IntDiv", opLat=12, pipelined=False),
-        OpDesc(opClass="IprAccess", opLat=3, pipelined=True),
+        OpDesc(opClass="IntDiv", opLat=4, pipelined=False),
+        OpDesc(opClass="IprAccess", opLat=4, pipelined=True),
     ]
     count = 1
 
@@ -139,12 +139,12 @@ class A72_FP(FUDesc):
 
 # Load/Store Units
 class A72_Load(FUDesc):
-    opList = [OpDesc(opClass="MemRead", opLat=2)]
+    opList = [OpDesc(opClass="MemRead", opLat=4)]
     count = 1
 
 
 class A72_Store(FUDesc):
-    opList = [OpDesc(opClass="MemWrite", opLat=2)]
+    opList = [OpDesc(opClass="MemWrite", opLat=4)]
     count = 1
 
 
@@ -159,9 +159,120 @@ class A72_FUP(FUPool):
     ]
 
 
+#activity = Param.Unsigned(0, "Initial count")#
+#cacheStorePorts = Param.Unsigned(
+#    200, "Cache Ports. " "Constrains stores only."
+#)
+#cacheLoadPorts = Param.Unsigned(
+#    200, "Cache Ports. " "Constrains loads only."
+#)#
+#decodeToFetchDelay = Param.Cycles(1, "Decode to fetch delay")
+#renameToFetchDelay = Param.Cycles(1, "Rename to fetch delay")
+#iewToFetchDelay = Param.Cycles(
+#    1, "Issue/Execute/Writeback to fetch " "delay"
+#)
+#commitToFetchDelay = Param.Cycles(1, "Commit to fetch delay")
+#fetchWidth = Param.Unsigned(8, "Fetch width")
+#fetchBufferSize = Param.Unsigned(64, "Fetch buffer size in bytes")
+#fetchQueueSize = Param.Unsigned(
+#    32, "Fetch queue size in micro-ops " "per-thread"
+#)#
+#renameToDecodeDelay = Param.Cycles(1, "Rename to decode delay")
+#iewToDecodeDelay = Param.Cycles(
+#    1, "Issue/Execute/Writeback to decode " "delay"
+#)
+#commitToDecodeDelay = Param.Cycles(1, "Commit to decode delay")
+#fetchToDecodeDelay = Param.Cycles(1, "Fetch to decode delay")
+#decodeWidth = Param.Unsigned(8, "Decode width")#
+#iewToRenameDelay = Param.Cycles(
+#    1, "Issue/Execute/Writeback to rename " "delay"
+#)
+#commitToRenameDelay = Param.Cycles(1, "Commit to rename delay")
+#decodeToRenameDelay = Param.Cycles(1, "Decode to rename delay")
+#renameWidth = Param.Unsigned(8, "Rename width")#
+#commitToIEWDelay = Param.Cycles(
+#    1, "Commit to " "Issue/Execute/Writeback delay"
+#)
+#renameToIEWDelay = Param.Cycles(
+#    2, "Rename to " "Issue/Execute/Writeback delay"
+#)
+#issueToExecuteDelay = Param.Cycles(
+#    1, "Issue to execute delay (internal " "to the IEW stage)"
+#)
+#dispatchWidth = Param.Unsigned(8, "Dispatch width")
+#issueWidth = Param.Unsigned(8, "Issue width")
+#wbWidth = Param.Unsigned(8, "Writeback width")
+#fuPool = Param.FUPool(DefaultFUPool(), "Functional Unit pool")#
+#iewToCommitDelay = Param.Cycles(
+#    1, "Issue/Execute/Writeback to commit " "delay"
+#)
+#renameToROBDelay = Param.Cycles(1, "Rename to reorder buffer delay")
+#commitWidth = Param.Unsigned(8, "Commit width")
+#squashWidth = Param.Unsigned(8, "Squash width")
+#trapLatency = Param.Cycles(13, "Trap latency")
+#fetchTrapLatency = Param.Cycles(1, "Fetch trap latency")#
+#backComSize = Param.Unsigned(
+#    5, "Time buffer size for backwards communication"
+#)
+#forwardComSize = Param.Unsigned(
+#    5, "Time buffer size for forward communication"
+#)#
+#LQEntries = Param.Unsigned(32, "Number of load queue entries")
+#SQEntries = Param.Unsigned(32, "Number of store queue entries")
+#LSQDepCheckShift = Param.Unsigned(
+#    4, "Number of places to shift addr before check"
+#)
+#LSQCheckLoads = Param.Bool(
+#    True,
+#    "Should dependency violations be checked for "
+#    "loads & stores or just stores",
+#)
+#store_set_clear_period = Param.Unsigned(
+#    250000,
+#    "Number of load/store insts before the dep predictor "
+#    "should be invalidated",
+#)
+#LFSTSize = Param.Unsigned(1024, "Last fetched store table size")
+#SSITSize = Param.Unsigned(1024, "Store set ID table size")#
+#numRobs = Param.Unsigned(1, "Number of Reorder Buffers")#
+#numPhysIntRegs = Param.Unsigned(
+#    256, "Number of physical integer registers"
+#)
+#numPhysFloatRegs = Param.Unsigned(
+#    256, "Number of physical floating point " "registers"
+#)
+#numPhysVecRegs = Param.Unsigned(
+#    256, "Number of physical vector " "registers"
+#)
+#numPhysVecPredRegs = Param.Unsigned(
+#    32, "Number of physical predicate " "registers"
+#)
+## most ISAs don't use condition-code regs, so default is 0
+#numPhysCCRegs = Param.Unsigned(0, "Number of physical cc registers")
+#numIQEntries = Param.Unsigned(64, "Number of instruction queue entries")
+#numROBEntries = Param.Unsigned(192, "Number of reorder buffer entries")#
+#smtNumFetchingThreads = Param.Unsigned(1, "SMT Number of Fetching Threads")
+#smtFetchPolicy = Param.SMTFetchPolicy("RoundRobin", "SMT Fetch policy")
+#smtLSQPolicy = Param.SMTQueuePolicy(
+#    "Partitioned", "SMT LSQ Sharing Policy"
+#)
+#smtLSQThreshold = Param.Int(100, "SMT LSQ Threshold Sharing Parameter")
+#smtIQPolicy = Param.SMTQueuePolicy("Partitioned", "SMT IQ Sharing Policy")
+#smtIQThreshold = Param.Int(100, "SMT IQ Threshold Sharing Parameter")
+#smtROBPolicy = Param.SMTQueuePolicy(
+#    "Partitioned", "SMT ROB Sharing Policy"
+#)
+#smtROBThreshold = Param.Int(100, "SMT ROB Threshold Sharing Parameter")
+#smtCommitPolicy = Param.CommitPolicy("RoundRobin", "SMT Commit Policy")#
+#branchPred = Param.BranchPredictor(
+#    TournamentBP(numThreads=Parent.numThreads), "Branch Predictor"
+#)
+#needsTSO = Param.Bool(False, "Enable TSO Memory model")
+#http://sandsoftwaresound.net/arm-cortex-a72-execution-and-load-store/
+#http://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
 class RK3399_A72(ArmO3CPU):
-    LQEntries = 16
-    SQEntries = 16
+    LQEntries = 8
+    SQEntries = 8
     LSQDepCheckShift = 0
     LFSTSize = 1024
     SSITSize = 1024
@@ -177,6 +288,8 @@ class RK3399_A72(ArmO3CPU):
     iewToRenameDelay = 1
     commitToRenameDelay = 1
     
+    
+    #10 stage from fetch to dispatch
     #Dispatch : 2 stage (rename to IEW)
     renameToIEWDelay = 1
     issueToExecuteDelay = 1
@@ -185,32 +298,32 @@ class RK3399_A72(ArmO3CPU):
     renameToROBDelay = 1
     fetchToDecodeDelay = 5
     
-    iewToCommitDelay = 2
-    commitToIEWDelay = 2
+    iewToCommitDelay = 1
+    commitToIEWDelay = 1
     
     
-    
-    fetchWidth = 3
+    #128 bit fetch width
+    fetchWidth = 4
     fetchBufferSize = 16
     
     decodeWidth = 3
 
     renameWidth = 3
 
-    dispatchWidth = 6
+    dispatchWidth = 5
     issueWidth = 8
     wbWidth = 8
     fuPool = A72_FUP()
 
     commitWidth = 8
     squashWidth = 8
-    trapLatency = 13
+    trapLatency = 15
     backComSize = 5
     forwardComSize = 5
     numPhysIntRegs = 90
     numPhysFloatRegs = 256
-    numIQEntries = 48
-    numROBEntries = 60
+    numIQEntries = 128#128 OP in flight
+    numROBEntries = 128#
 
     branchPred = ex5_big.ex5_big_BP()
     

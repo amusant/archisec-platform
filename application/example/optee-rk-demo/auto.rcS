@@ -44,6 +44,10 @@ for i in $(seq 0 1 2); do
     echo "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable")
     echo "1" > "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable"
 done
+for i in $(seq 0 1 2); do
+    echo "/sys/devices/system/cpu/cpu5/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable")
+    echo "1" > "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable"
+done
 #
 #for i in $(seq 4 1 5); do
 #    echo "1" > "/sys/devices/system/cpu/cpu$i/online"
@@ -56,8 +60,8 @@ done
 #exit 0
 
 if [ "$running_on_m5" != true ] ; then
-    attack_victims="0x300d0e00 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180"
-    attack_args="--res-uncached --reverse --real-time --assoc 16  --res-size 0  --full $attack_victims"
+    attack_victims="0x300d0e00 0x300cd180" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0346)"
+    attack_args="--res-uncached --reverse --real-time --assoc 16 --attack-mod-en 1 --res-size 140000  --full $attack_victims"
     victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 else
     attack_th=$attack_thread
@@ -77,18 +81,24 @@ fi
 echo 'installing TAs'
 ls /mnt/ta
 xtest --install-ta /mnt/ta
-if [ "$running_on_m5" != true ] ; then
-    sleep 0.6
-else
-    #echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
-    sleep 0.3
+if [ "$disable_attack" != true ] ; then
+    if [ "$running_on_m5" != true ] ; then
+        #not running on gem5
+        sleep 0.6
+        #echo "1" > /sys/kernel/attack/block_vopti
+    else
+        echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
+        #echo "1" > /sys/kernel/attack/block_vopti
+        sleep 0.3
+    fi
 fi
 echo "Launching Victim"
 echo taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
 #running victim
-taskset $victim_th echo "1" >/sys/kernel/attack/opti
+#taskset $victim_th echo "1" >/sys/kernel/attack/vopti
+#chrt -f 99
 taskset $victim_th chrt -f 99 $victim_fs_name $victim_args $victim_on_m5_flag 
-taskset $victim_th echo "0" >/sys/kernel/attack/opti
+#taskset $victim_th echo "0" >/sys/kernel/attack/vopti
 
 #exit 0
 

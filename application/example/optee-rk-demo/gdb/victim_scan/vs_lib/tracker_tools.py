@@ -1,5 +1,6 @@
 import gdb
 from .dump_format import *
+from .scanner import  DynamicVScan
 
 _tracker_original_state={}
 class CacheTracker:
@@ -18,8 +19,10 @@ class CacheTracker:
        return "monitor exec:print(system.cpu_cluster[1].l2.tags.finishTracking())"
     def TRACK_CMD(self):
         return "monitor exec:system.cpu_cluster[1].l2.tags.startTracking()"
-    def SCAN(self):
+    def SCAN(self)->  DynamicVScan:
         return None
+    def init_cache_tracker(self):
+        self.SCAN().register_none("dump_noise")
   #SCAN DATA
 
     def scan_add_dump(self,name,dump):
@@ -33,8 +36,7 @@ class CacheTracker:
             self.SCAN().add_kep_state_list(name,state_list[0]+state_list[1])
         else:
             self.SCAN().add_kep_state_list(name,state_list[0])
-            if len(state_list[1])>0:
-                self.SCAN().add_kep_state_list("None",state_list[1])
+            self.SCAN().add_kep_state_list("dump_noise",state_list[1])
     def scan_add_track(self,name,dump,orig_state):
         state_list=None
         print(self.TRACKER_MODE())
@@ -43,9 +45,9 @@ class CacheTracker:
                                     ,self.TRACKER_ADD_ORIGIN())
         for detectable_st,noisy_st in state_list:
             #None count as 2 seprate point
-                self.SCAN().add_kep_state_list(name,detectable_st)
-                if len(noisy_st)>0:
-                    self.SCAN().add_kep_state_list("None",noisy_st)
+            self.SCAN().add_kep_state_list(name,detectable_st)
+            #Dump noise sistematically to avoid statistical anomaly
+            self.SCAN().add_kep_state_list("dump_noise",noisy_st)
     #Tracking
     def isTracking(self):
         for k in self._tracker_original_state:

@@ -24,11 +24,11 @@ HPI_WalkCacheD=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 class RKSocClass:
     #SOURCE: RK3399-T Datasheet
     A72_cpu_voltage="0.925V"
-    A72_cpu_clock="1.8GHz"#highest operating point from DTB
-    A72_cpu_clock_nominal="1.5GHz"
+    A72_cpu_clock_highest="1.8GHz"#highest operating point from DTB
+    A72_cpu_clock="1.5GHz"
     A53_cpu_voltage="0.925V"
-    A53_cpu_clock="1.416GHz"#highest operating point from DTB
-    A53_cpu_clock_nominal="1.0GHz"
+    A53_cpu_clock_highest="1.416GHz"#highest operating point from DTB
+    A53_cpu_clock="1.0GHz"
     A53_cpu_count=4
     A72_cpu_count=2
     A53_MMU=RK3399_A53_MMU
@@ -85,18 +85,20 @@ class A72SlowSocConf(RKSocClass):
 
     fastCPU_type=AtomicSimpleCPU
     A53_slowCPU_type=RK3399_A53_Timing
-    
-class A72SlowSocNOAUTOConf(RKSocClass):
-
-    fastCPU_type=AtomicSimpleCPU
-    A53_slowCPU_type=RK3399_A53_Timing
-    autolock_enabled=False
-
 class A53SlowSocConf(RKSocClass):
 
     fastCPU_type=AtomicSimpleCPU
     A72_slowCPU_type=RK3399_A72_Timing
     
+class A72SlowSocNOAUTOConf(A72SlowSocConf):
+    autolock_enabled=False
+class A72SlowSocLRUConf(A72SlowSocConf):
+        A72_l2cache_type=A72_RK3399_L2_LRU
+class A72SlowSocNOL1Conf(A72SlowSocConf):
+
+    autolock_enabled=False
+    A72_icache_type=None
+    A72_dcache_type=None
 
 class DebugSocConf(RKSocClass):
     fastCPU_type=AtomicSimpleCPU
@@ -122,6 +124,8 @@ soc_conf = {
     "a53" :A53SlowSocConf,
     "a72" :A72SlowSocConf,
     "a72_noautolock" :A72SlowSocNOAUTOConf,
+    "a72_nol1" :A72SlowSocNOL1Conf,
+    "a72_lru":A72SlowSocLRUConf,
     "timing":TimingSocConf,
     "atomic" : AtomicSocConf,   
 }

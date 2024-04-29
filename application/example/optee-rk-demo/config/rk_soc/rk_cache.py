@@ -52,7 +52,26 @@ class CacheHelper():
             return self._autolock_policy_type!=None    
 
 
+class AXX_RK3399_L2XBar(CoherentXBar):
+    # 512-bit crossbar by default
+    width = 64
 
+    # Assume that most of this is covered by the cache latencies, with
+    # no more than a single pipeline stage for any packet.
+    frontend_latency = 1
+    forward_latency = 0
+    response_latency = 1
+    snoop_response_latency = 1
+
+    # Use a snoop-filter by default, and set the latency to zero as
+    # the lookup is assumed to overlap with the frontend latency of
+    # the crossbar
+    snoop_filter = SnoopFilter(lookup_latency=0)
+
+    # This specialisation of the coherent crossbar is to be considered
+    # the point of unification, it connects the dcache and the icache
+    # to the first level of unified cache.
+    point_of_unification = True
 class A53_RK3399_L1(Cache,CacheHelper):
     tag_latency = 15#2
     data_latency = 15#2
@@ -62,7 +81,7 @@ class A53_RK3399_L1(Cache,CacheHelper):
     writeback_clean = False
     clusivity = "mostly_excl"
     tags = BaseSetAssoc()
-    replacement_policy = LRURP()#RandomRP()
+    replacement_policy = RandomRP()#RandomRP()
 class A53_RK3399_L1I(A53_RK3399_L1):
     size = '32kB'
     assoc = 4
@@ -76,8 +95,10 @@ class A53_RK3399_L1D(A53_RK3399_L1):
     assoc = 4
     mshrs = 4
     write_buffers = 4
-
+class A53_RK3399_L2XBar(AXX_RK3399_L2XBar):
+    pass
 class A53_RK3399_L2(Cache,CacheHelper):
+    _L2XBar_type=A53_RK3399_L2XBar
     size = '512kB'
     assoc = 16 
     #default 
@@ -92,14 +113,14 @@ class A53_RK3399_L2(Cache,CacheHelper):
     # Simple stride prefetcher
     prefetcher = NULL#StridePrefetcher(degree=1, latency=1)
     tags = BaseSetAssoc()
-    replacement_policy = LRURP()#RandomRP()
+    replacement_policy = NRURP()#RandomRP()#NRURP
 
 
 class A72_RK3399_L1(Cache,CacheHelper):
     clusivity = "mostly_incl"
-    tag_latency = 10#2
-    data_latency = 10#2
-    response_latency = 10#2
+    tag_latency = 16#2
+    data_latency = 16#2
+    response_latency = 5#2
     tgts_per_mshr = 8
     # Consider the L2 a victim cache also for clean lines
     writeback_clean = False
@@ -118,16 +139,26 @@ class A72_RK3399_L1I(A72_RK3399_L1):
 class A72_RK3399_L1D(A72_RK3399_L1):
     size = '32kB'
     assoc = 2
-    mshrs = 6
-    write_buffers = 16
+    mshrs = 2
 
+    write_buffers = 16
+class A72_RK3399_L2XBar(AXX_RK3399_L2XBar):
+    pass
+class RK_NRURP(BRRIPRP):
+    btp = 100#100(%of the time is RPV lowered when reseting an entry (entry will start lower than saturation))
+    
+    hit_priority=True
+    num_bits = 4
+class RK_TreePLRURP(TreePLRURP):
+    num_leaves=16#assoc
 class A72_RK3399_L2(Cache,CacheHelper):
+    _L2XBar_type=A72_RK3399_L2XBar
     size = '1MB'
     assoc = 16
-    tag_latency = 20#15
-    data_latency = 20#15
-    response_latency =40#15
-    mshrs = 16
+    tag_latency = 2#15
+    data_latency = 2#15
+    response_latency =30#15
+    mshrs = 8
     tgts_per_mshr = 8
     write_buffers = 8
     prefetch_on_access = True
@@ -136,5 +167,11 @@ class A72_RK3399_L2(Cache,CacheHelper):
     prefetcher = StridePrefetcher(degree=8, latency=1)
     tags = BaseSetAssoc()
     _autolock_policy_type=AutoLockL2
-    replacement_policy=LRURP() #NRURP()# LRURP()#RandomRP(),SecondChanceRP
+
+    replacement_policy=RK_TreePLRURP() #NRURP()# LRURP()#RandomRP(),SecondChanceRP,
     
+
+class A72_RK3399_L2_LRU(A72_RK3399_L2):
+    replacement_policy=LRURP()
+
+

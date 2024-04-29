@@ -234,6 +234,7 @@ class VictimScanBase:
             self.setupBp.clock_start()
             self.changeBin()
             self.victim_th=gdb.selected_thread().num-1
+            self.init_cache_tracker()
             self.vs_handler.VICTIM_THREAD=self.victim_th
             self.vs_handler.ATTACK_THREAD=5 if self.victim_th==4 else 4
             self.vs_handler.THREAD_NUM=len(gdb.selected_inferior().threads())

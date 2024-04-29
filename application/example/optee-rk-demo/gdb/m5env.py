@@ -11,7 +11,7 @@ import datetime
 from auto_elf import *
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
 from victim_scan.vs_lib import *
-from elf_handler import RawElfInfo
+from elf_handler import RawElfInfo,RawElfBp
 import os
 import shutil
 import re
@@ -26,14 +26,32 @@ gdb.execute("set pagination off")
 
 
 
-class SetupBreakpoint (BinIndpBP):  
+class SetupBreakpoint (BinIndpBP):
+    class AttackStartBP(RawElfBp):
+        def stop(self):
+            goSlow()
+            return BP_CONTINUE
     def __init__(self,spec):
         self.ini=IniFile("gdb.ini")
         self._m5env=self.ini["m5env"]
-        self.ATTACK_ELF_OFFSET=self.ini["attack"]("ATTACK_ELF_OFFSET").hex()
+        self.ATTACK_ELF_OFFSET=self.auto_executable_offset("system.platform.uart2.terminal")
         super(SetupBreakpoint,self).__init__(spec,"")
         if is_systemcall():
             self.stop()
+    def auto_executable_offset(self,uart_file,help_str="attack"):
+        with open(uart_file,"r") as f:
+            for l in f.readlines():
+                if help_str in l:
+                    #print(l)
+                    m=re.search(r"__executable_start=([a-fA-F\d]+)",l)
+                    if m:
+                        #print(m.group(1))
+                        try:
+                            off=int(m.group(1),16)
+                            return off
+                        except:
+                            pass
+        return 0
     def stop(self):
         try:
             self.main()
@@ -70,21 +88,18 @@ class SetupBreakpoint (BinIndpBP):
         attack_th=int(self.ini["attack"]["thread"])
         if is_fullsystem():
             #self.attack_elfi=LinuxElfInfo(ATTACK_ELF,"/mnt/attack")
-            self.attack_elfi=RawElfInfo(ATTACK_ELF,thread=attack_th+1,load_offset=self.ATTACK_ELF_OFFSET)
+            self.attack_elfi=RawElfInfo(ATTACK_ELF,load_offset=self.ATTACK_ELF_OFFSET)
         else:
             self.attack_elfi=RawElfInfo(ATTACK_ELF)
         
             
-        attack_start=self.ini["attack"]["start"]
-        attack_end=self.ini["attack"]["end"]
-        extracter_pos=self.ini["attack"]["extract"]
         self._m5env["disable_attack"]="false"
-       
+        self.main_attack_bp=SetupBreakpoint.AttackStartBP("main",self.attack_elfi)
         #self._m5env["attack_args"]=self.attack_args
         self.apply_env()
         monitor("flush")
         #if (self.ini["general"]("FAST").flag(True)):
-        #    goFast()
+        goFast()
 
 
 

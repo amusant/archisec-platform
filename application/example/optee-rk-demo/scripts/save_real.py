@@ -5,17 +5,25 @@
 # 
 #     jupyter nbconvert --to script save_real.ipynb
 
-# In[1]:
+# In[4]:
 
 
 import sys
 import os
 import importlib
+import ipynbname
 def reload_module(module):
     importlib.reload(module)
+#__file__=ipynbname.name()
+try:
+    __file__=globals()['__vsc_ipynb_file__']
+    os.system(f"jupyter nbconvert --to script {__file__}")
+except:
+    pass
+print("FILE:",__file__)
 from victim_graph import extract,raw,correlate,label_relate
 print(extract.Point.all_subclasses())
-SAVE_M5OUT="../m5out/real-fs-ta-b-0"
+SAVE_M5OUT="../m5out/real-fs-ta-4/"
 print(SAVE_M5OUT)
 
 
@@ -23,10 +31,12 @@ print(SAVE_M5OUT)
 
 # 
 
-# In[ ]:
+# In[4]:
 
 
 reload_module(extract)
+MULTI_RUN="multi-run2/"
+#cat *.log *.log.*>> output.fuse 
 extract.FullPoint.POINT_MODE=""
 extract.FullPoint.AVERAGE_DIR=False
 extract.FullPoint.SORT_TIMINGS=True
@@ -34,10 +44,11 @@ extract.FullPoint.DYNAMIC_THRE="means"
 extract.FullPoint.ABNORMAL_TIMING=1000
 extract.FullPoint.ABNORMAL_DELTA=300,400
 extract.FullPoint.ABNORMAL_AVERAGE=500
-data_rec=extract.do_from(SAVE_M5OUT,"multi-run/output.fuse",gdbfile=None)
+data_rec=extract.do_from(SAVE_M5OUT,MULTI_RUN+"/output.fuse",gdbfile=None)
+ref_rec=extract.do_from(SAVE_M5OUT,MULTI_RUN+"/output.res",gdbfile=None)
 
 
-# In[ ]:
+# In[5]:
 
 
 dic={'3a':("_timing_14","_timing_0"), '346':("_timing_14","_timing_0")}
@@ -48,10 +59,13 @@ extract.FullPoint.Y_FUNCTION=lambda self: sum(self.timing_averages)
 
 # 
 
-# In[ ]:
+# In[6]:
 
 
-extract.FullPoint.compute_local_averages(data_rec.all_p,0.01e7)
+avg_smp=ref_rec.get_avg_time_sample()
+sample=avg_smp*4
+print(avg_smp,sample,0.01e7)
+extract.FullPoint.compute_local_averages(data_rec.all_p,sample)#0.01e7
 
 
 # In[ ]:

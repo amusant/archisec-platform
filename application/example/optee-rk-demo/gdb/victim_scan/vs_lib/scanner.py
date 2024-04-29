@@ -2,6 +2,7 @@
 import json
 import numpy as np
 from itertools import chain, combinations
+from collections.abc import Iterable 
 from .kep import KEP
 import re
 import math
@@ -27,15 +28,16 @@ class DynamicVScan:
     def setSetCount(self,v):
         self.index_size=v
     def isNone(self,name):
-        return name=="None"
-    def noneLabels():
-        return "None"
+        return name in self.none_labels
+    def noneLabels(self):
+        return self.none_labels
     def __init__(self):
         self.index_size=0
         self.way_count=0
         self.score_dict={}
         self.score_value={"none":1,"kep":1,"conflict":1}
         self.best_addr={"None":{}}
+        self.none_labels=["None"]
         self.point_list=[]
         self.attack_addr=[]
         self.attack_full_hit={}
@@ -71,10 +73,19 @@ class DynamicVScan:
             self.hit_count_muted_conflict[name]={}
             self.label_count[name]=0
         #filling with 0
-        for s in self.hit_count["None"].keys():
-            self.hit_count[name][s]=0
-            self.best_addr[name][s]={}
-            self.hit_count_muted_conflict[name][s]=0
+        #for n in self.noneLabels():
+        #    for s in self.hit_count[n].keys():
+        #        self.hit_count[name][s]=0
+        #        self.best_addr[name][s]={}
+        #        self.hit_count_muted_conflict[name][s]=0
+    def register_none(self,name):
+        print("registering new none label",name)
+        if not self.isNone(name):
+            self.none_labels.append(name)
+            self.best_addr[name]={}
+            self.hit_count[name]={}
+            self.hit_count_muted_conflict[name]={}
+            self.label_count[name]=0
     def hit(self,name,l):
         return self.hit_count[name][l]
     def label_list(self,include_none=False):
@@ -198,44 +209,87 @@ class DynamicVScan:
         score_table={k: self.score(name,k) for k in self.hit_count[name].keys()}
         return {k: v for k, v in sorted(score_table.items(), key=lambda item: item[1],reverse=True)}
     def sort_hit_count(self,name):
-            self.hit_count[name]={k: v for k, v in sorted(self.hit_count[name].items(), key=lambda item: item[1],reverse=True)}
-    def sort_addr_for_set(self,name,s):
-        if s in self.best_addr[name].keys():
-            #prefer addresses from secure space over unsecure adresses
-            self.best_addr[name][s]={k: v for k, v in sorted(self.best_addr[name][s].items(), key=lambda item: (item[1]*10+(1 if item[0].s() else 0)),reverse=True)}
+        d_in={}
+        if type(name) in [list,tuple]:
+            for n in name:
+                for k in self.hit_count[n]:
+                    if k in d_in:
+                        d_in[k]+=self.hit_count[n][k]
+                    else:
+                        d_in[k]=self.hit_count[n][k]
         else:
-            print("no addr from", name,"for set",s)
+            d_in=self.hit_count[name]
+        d={k: v for k, v in sorted(d_in.items(), key=lambda item: item[1],reverse=True)}
+        if type(name) in [list,tuple]:
+            return d
+        self.hit_count[name]=d
+        return d
+    def sort_addr_for_set(self,name,s):
+        d_in={}
+        if type(name) in [list,tuple]:
+            for n in name:
+                #$s$ is in best addr for name $n$
+                if s in self.best_addr[n]:
+                    for k in self.best_addr[n][s]:
+                        if k in d_in:
+                            d_in[k]+=self.best_addr[n][s][k]
+                        else:
+                            d_in[k]=self.best_addr[n][s][k]
+        else:
+            if not s in self.best_addr[name].keys():
+                print("no addr from", name,"for set",s)
+                return {}
+            d_in=self.best_addr[name][s]
+
+        #prefer addresses from secure space over unsecure adresses
+        d={k: v for k, v in sorted(d_in.items(), key=lambda item: (item[1]*10+(1 if item[0].s() else 0)),reverse=True)}
+        if not type(name) in [list,tuple]:
+            self.best_addr[name][s]=d
+        return d
+    def total_label_count(self,names):
+        tot=0
+        for n in names:
+            tot+=self.label_count[n]
+        return tot
     def print_top_score(self,n=1,top_setn=3,m=3):
         print("Top Score:")
         for k in self.label_list():
             l=list(self.generate_score_ranking(k).items())
-            self.sort_hit_count(k)
+            hit_rank=self.sort_hit_count(k)
+            label_count=self.label_count[k]
+            best_addr_d={}
             for s in l[0:n]:
-                self.sort_addr_for_set(k,s[0])
+                set_name=s[0]
+                best_addr_d[set_name]=self.sort_addr_for_set(k,set_name)
             for i in range(len(l[0:n])):
-                best_addr=list(self.best_addr[k][l[i][0]].keys())
+                set_name=l[i][0]
+                best_addr=list(best_addr_d[set_name])
                 if len(best_addr)>0:
                     best_addr=self.addr_print(best_addr[0])
                 else:
                     best_addr=None
                 print(k,"(",i,")",":",
                 l[i],
-                self.hit_count[k][l[i][0]],"/",self.label_count[k],
+                hit_rank[set_name],"/",label_count,
                 best_addr
                 )
         print("Top Set:")   
         for k in self.label_list():
-            for i in range(min(top_setn,len(self.hit_count[k]))):
-                print(k,"(",i,")",":",list(self.hit_count[k].items())[i])
-        print("Noise (None):")
-        self.sort_hit_count("None")
-        l=list(self.hit_count["None"].keys())
+            hit_rank=self.sort_hit_count(k)
+            hit_rank_l=list(hit_rank.items())
+            for i in range(min(top_setn,len(hit_rank))):
+                print(k,"(",i,")",":",hit_rank_l[i])
+        print(f"Noise ({self.noneLabels()}):")
+        noise_d=self.sort_hit_count(self.noneLabels())
+        l=list(noise_d.keys())
+        noise_addr_s={}
         for s in l[0:m]:
-            self.sort_addr_for_set("None",s)
-        noisy_set=list(self.hit_count["None"].items())[0:m]
-        least_noisy_set=list(self.hit_count["None"].items())[-m:]
-        print("noisy sets:",noisy_set)
-        print("\t",[list(self.best_addr["None"][s[0]].items())[0] for s in noisy_set])
+            noise_addr_s[s]=self.sort_addr_for_set(self.noneLabels(),s)
+        noisy_set=list(noise_d.items())[0:m]
+        least_noisy_set=list(noise_d.items())[-m:]
+        lab_c_d={n:self.label_count[n] for n in self.noneLabels()}
+        print(f"Noisy sets ({lab_c_d})",noisy_set)
+        print("\t",[list(noise_addr_s[s[0]].items())[0] for s in noisy_set])
         print("lest noisy:",least_noisy_set)
         print("attack full hit :",self.attack_full_hit)
     def export_info(self,stream,n,addr_n,top_setn=4,noisy_n=4,noisy_addr_n=2):
@@ -254,12 +308,13 @@ class DynamicVScan:
                 s=l[i]
                 score=s[1]
                 set_name=s[0]
-                self.sort_addr_for_set(k,s[0])
+                hit_count=self.hit_count[k][s[0]]
+                addr_list=list(self.sort_addr_for_set(k,set_name).items())
                 stream.write(f"({i+1}):{set_name}\n")
                 stream.write(f"\t score:{score}\n")
-                stream.write(f"\t hit_count:{self.hit_count[k][s[0]]}\n")
+                stream.write(f"\t hit_count:{hit_count}\n")
                 stream.write(f"\t top_addr:\n")
-                addr_list=list(self.best_addr[k][set_name].items())
+                
                 for j in range(l_bound_or_max(addr_n,addr_list)):
                     addr=addr_list[j][0]
                     hit=addr_list[j][1]
@@ -273,11 +328,10 @@ class DynamicVScan:
                 if hit_total==0:
                     #skipping if empty
                     continue
-                self.sort_addr_for_set(k,s[0])
+                addr_list=list(self.sort_addr_for_set(k,set_name).items())
                 stream.write(f"({i+1}):{set_name}\n")
                 stream.write(f"\t hit_count:{hit_total}\n")
                 stream.write(f"\t top_addr:\n")
-                addr_list=list(self.best_addr[k][s[0]].items())
                 for j in range(l_bound_or_max(addr_n,addr_list)):
                     addr=addr_list[j][0]
                     hit=addr_list[j][1]
@@ -285,9 +339,9 @@ class DynamicVScan:
                         stream.write(f"\t\t{j+1}@{hit}={self.addr_print(addr)}\n")
         stream.write("\n")
         #Noisy set info:
-        stream.write("Noisy sets:\n")
-        self.sort_hit_count("None")
-        noisy_set=list(self.hit_count["None"].items())
+        lab_c_d={n:self.label_count[n] for n in self.noneLabels()}
+        stream.write(f"Noisy sets ({lab_c_d}):\n")
+        noisy_set=list(self.sort_hit_count(self.noneLabels()).items())
         for i in range(l_bound_or_max(noisy_n,noisy_set)):
             s=noisy_set[i]
             hit_total=s[1]
@@ -295,8 +349,8 @@ class DynamicVScan:
             if hit_total==0:
                 #Skiping if empty
                 continue
-            self.sort_addr_for_set("None",s[0])
-            best_a=list(self.best_addr["None"][s[0]].items())
+            best_a=self.sort_addr_for_set(self.noneLabels(),set_name)
+            best_a=list(best_a.items())
             stream.write(f"\t<{i}>:{set_name}:{hit_total}:\n")
             for j in range(l_bound_or_max(noisy_addr_n,best_a)):
                     addr=best_a[j][0]

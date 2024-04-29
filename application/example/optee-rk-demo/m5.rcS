@@ -58,15 +58,13 @@ cd /mnt/
 #done
 
 #Loading kernel module
-insmod attack_mod.ko
+insmod /mnt/attack_mod.ko
 mknod /dev/uncached_ram c 511 0
-taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode autolock
-taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode default
-taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --victim-mode default
-taskset 0x10 /mnt/attack --m5 --auto-x 20 --victim-thread 5 --assoc 16 --real-time --victim-mode default
-
-#Runnning embedded script (identitcal with real board)
-taskset 0x1 sh /mnt/auto.rcS
+#taskset 0x10 echo "1" >/sys/kernel/attack/opti
+taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode autolock
+taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode default
+taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --victim-mode autolock
+taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --victim-mode default
 
 m5 exit
 while true

@@ -98,7 +98,8 @@
         "tee_internal_api.h": "c",
         "stddef.h": "c",
         "spinlock.h": "c",
-        "irq.h": "c"
+        "irq.h": "c",
+        "prime.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

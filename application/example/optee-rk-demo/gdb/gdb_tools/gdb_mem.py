@@ -94,6 +94,8 @@ class SymbolFileTable:
             if(t.code==gdb.TYPE_CODE_VOID):
                 pass#not doing anything
             elif(t.code==gdb.TYPE_CODE_STRUCT):
+                if(int(v.cast(self.addr_t()))==0):#NULL ptr check
+                    return 
                 #enumerating fields
                 for f in t.fields():
                     _v=v.dereference()[f]
@@ -121,14 +123,15 @@ class SymbolFileTable:
         except BaseException as e:
             print("Error in Frame:",e)
             
-
+    def addr_t(self):
+        return gdb.lookup_type("unsigned long")
     def register_sym_value(self,name,line,v:gdb.Value):
         """receiving a symbol named name
         from line line
         that corespond to V (v is not the pointer but the value)
         """
-        addr_t=gdb.lookup_type("unsigned long")
-        addr=int(v.address.cast(addr_t))
+        
+        addr=int(v.address.cast(self.addr_t()))
         ra=(addr,v.type.sizeof)
         if not ra in self.sym_tab:
             with open_sym_log() as f:
