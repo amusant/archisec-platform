@@ -290,6 +290,8 @@ class VictimScanBase:
             header=self.SCAN().print_top_score()
             self.setupBp.generateReport()
             print("m5out:",M5OUT_DIR())
+            if self.vs_handler.INI["general"]("M5_EXIT").flag(False):
+                monitor("exit:0")
             return BP_STOP
 
 

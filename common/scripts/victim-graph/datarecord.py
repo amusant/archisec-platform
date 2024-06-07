@@ -138,6 +138,22 @@ class DataRecord:
         if not hasattr(self,"_ressample_avg"):
             self._ressample_avg={}
         self._ressample_avg[delta]=vecs
+    def get_avg_time_sample(self,name=None):
+        ps=[]
+        if name==None:
+            ps=self.data_p()
+        else:
+            ps=self[name]
+        deltas=[(ps[i].t - ps[i-1].t)for i in range(1,len(ps))]
+        return sum(deltas,0)/len(deltas)
+    def get_std_time_sample(self,name=None):
+        ps=[]
+        if name==None:
+            ps=self.data_p()
+        else:
+            ps=self[name]
+        deltas=[(ps[i].t - ps[i-1].t)**2 for i in range(1,len(ps))]
+        return np.sqrt(sum(deltas,0)/len(deltas))
     def auto_ressample_average(self,delta_factor):
         import sampling
         

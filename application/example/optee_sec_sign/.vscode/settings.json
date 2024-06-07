@@ -62,7 +62,11 @@
         "cinttypes": "cpp",
         "typeinfo": "cpp",
         "tee_internal_api.h": "c",
-        "tee_api_defines.h": "c"
+        "tee_api_defines.h": "c",
+        "strings.h": "c",
+        "m5_tools.h": "c",
+        "acipher_ta.h": "c",
+        "string.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/",

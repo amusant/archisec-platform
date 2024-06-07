@@ -99,7 +99,10 @@
         "stddef.h": "c",
         "spinlock.h": "c",
         "irq.h": "c",
-        "prime.h": "c"
+        "prime.h": "c",
+        "define.h": "c",
+        "log2.h": "c",
+        "module.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

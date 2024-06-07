@@ -23,22 +23,30 @@ class KeyExecutionPoint(Point):
         return new_p
     @staticmethod
     def match(l):
+        lab=None
+        key_sym=None
         m=re.search("(>|#|§|£)(.+)@(\d+)",l)
         if m:
+            key_sym=m.group(1)
             lab=KeyExecutionPoint(m.group(2),m.group(3))
-            if m.group(1)=="#":
+        #updated format
+        # >1002121:name
+        m=re.search("(>|#|§|£)(\d+):(.+)",l)
+        if m:
+            key_sym=m.group(1)
+            lab=KeyExecutionPoint(m.group(3),m.group(2))
+        if type(lab)!=type(None):
+            if key_sym=="#":
                 lab.setSpecial(True)
-            elif m.group(1)=="§":#ZoneBound
+            elif key_sym=="§":#ZoneBound
                 lab.setSpecial(True)  
                 lab.zone_bound=True
-            elif m.group(1)=="£":#SpecialProperties
+            elif key_sym=="£":#SpecialProperties
                 lab.setSpecial(True)
                 lab.unique_property=True
             elif lab.name()=="None":
                 lab.setSpecial(True)
-            return lab
-        else:
-            return None      
+        return lab     
     def matchInfo(self,l):
         m=re.search("\t-(.+)=(.+)",l)
         if m:

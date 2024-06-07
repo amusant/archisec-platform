@@ -1,8 +1,12 @@
 #!/bin/sh
 trap 'echo SIGINT received, quiting script; exit' SIGINT
-#Sript start
+#Script start
 #******************************************
 echo "auto.rcS script"
+default_attack_victims="0x300cd180" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0x346)"
+DEFAULT_ATTACK_ARGS="--victim-thread 5 --real-time \
+--assoc 16 --l1-alias 2 --attack-mod-en 2 --rand-shuffle  --cache-unstucking 50 \
+--reverse --res-size 130000  --full $default_attack_victims"
 #CPUSET and PID for other processes
 #ps -o pid,ppid,comm
 
@@ -60,8 +64,8 @@ done
 #exit 0
 
 if [ "$running_on_m5" != true ] ; then
-    attack_victims="0x300d0e00 0x300cd180" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0346)"
-    attack_args="--res-uncached --reverse --real-time --assoc 16 --attack-mod-en 1 --res-size 140000  --full $attack_victims"
+    attack_victims=$default_attack_victims #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0346)"
+    attack_args=$DEFAULT_ATTACK_ARGS
     victim_args="-key-size 1024 message-test -key /mnt/private.pem"
 else
     attack_th=$attack_thread
@@ -84,7 +88,9 @@ xtest --install-ta /mnt/ta
 if [ "$disable_attack" != true ] ; then
     if [ "$running_on_m5" != true ] ; then
         #not running on gem5
+        echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
         sleep 0.6
+        
         #echo "1" > /sys/kernel/attack/block_vopti
     else
         echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
@@ -93,6 +99,7 @@ if [ "$disable_attack" != true ] ; then
     fi
 fi
 echo "Launching Victim"
+echo "0" > /sys/kernel/attack/block_vopti
 echo taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
 #running victim
 #taskset $victim_th echo "1" >/sys/kernel/attack/vopti

@@ -34,8 +34,8 @@ CONFIG_OPTIONS= --fast_mode --readfile=m5.rcS  \
 				$(CONFIG_ALL_SYSTEM_OPTIONS)
 				
 BOOTPOINT=m5out/boot/bootpoint/m5.cpt
-BOOROM_SRC=rk3399_src/bootrom.bin
-BOOROM=system/binaries/bootrom.bin
+BOOTROM_SRC=rk3399_src/bootrom.bin
+BOOTROM=system/binaries/bootrom.bin
 #******************************************************
 #Export for gem5.mk
 #******************************************************
@@ -45,26 +45,26 @@ $(info m5out $(M5OUT_DIR))
 -include mk/gem5.mk
 export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
-$(BOOROM):
+$(BOOTROM):
 	mkdir -p system/binaries
-	ln -s ../../$(BOOROM_SRC) $(BOOROM)
+	ln -s ../../$(BOOTROM_SRC) $(BOOTROM)
 
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************
-bootpoint :$(BOOTPOINT) $(BOOROM)
-$(BOOTPOINT): |$(DEPS) $(BOOROM)
+bootpoint :$(BOOTPOINT) $(BOOTROM)
+$(BOOTPOINT): |$(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint" M5OUT_DIR="m5out/boot"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
 #*******************************************************
 gem5: $(BOOTPOINT) 
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint"
-gem5_boot: $(DEPS) $(BOOROM)
+gem5_boot: $(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
-gem5_boot_test: $(DEPS) $(BOOROM)
+gem5_boot_test: $(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb"
 gem5_w8gdb: $(BOOTPOINT)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint --wait_for_gdb"
-gem5_boot_w8gdb: $(BOOROM)
+gem5_boot_w8gdb: $(BOOTROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb --build-bootpoint"

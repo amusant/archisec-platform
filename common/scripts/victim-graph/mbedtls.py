@@ -150,22 +150,23 @@ def count_possible_keys(keys):
         total+=possible_key
     return total
 def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=0.0,totalbit=1024,S_size_factor=0.8,M_size_factor=0.9):
+    WND_SIZE=6
     M_points_x.sort()
     deltas=[M_points_x[i]-M_points_x[i-1]for i in range(1,len(M_points_x))]
     min_d=min(deltas)
     #min_d=deltas[0]
     min_d+=correct
-    mul_th_length=(min_d)/7
+    mul_th_length=(min_d)/(WND_SIZE+1)
     print("min_d",min_d,"mul:",mul_th_length)
     series="M"#start with M
-    totalbit-=6
+    totalbit-=WND_SIZE
     for d_i in range(1,len(deltas)):
         d=deltas[d_i]
         if d_i==len(deltas)-1:
             d-=min_d*last_correct
         d-=min_d*M_size_factor
         temp="M"
-        totalbit-=6
+        totalbit-=WND_SIZE
         #print("delta:",d,)
         while d>(mul_th_length*S_size_factor):
             d-=mul_th_length
@@ -184,7 +185,7 @@ def SM_series_deduction(M_points_x:list,ROI,_round=round,correct=0,last_correct=
         totalbit-=1
     Mlen=min_d
     Slen=mul_th_length
-    print("totalbit:",totalbit)
+    print("totalbit remain:",totalbit)
     #series+="1"#allways finish with a one
     return series,Mlen,Slen
 def M_point_extract(datarec:DataRecord):
@@ -348,6 +349,7 @@ MEDIUM_FONT_SIZE = 10
 BIGGER_FONT_SIZE = 12
 KEYTEXT_FONT_SIZE = 5
 REVERSE_CURV_ZORDER=True
+DATA_Y_LABEL="cache timing (sum over set)"
 def _plt_param():
     plt.rc('font', size=SMALL_FONT_SIZE)          # controls default text sizes
     plt.rc('axes', titlesize=BIGGER_FONT_SIZE)     # fontsize of the axes title
@@ -527,7 +529,124 @@ def draw_sm_window(datarec,filename="sm_decode.png",
     fig1.supylabel("cache timing (sum over set)")
     #fig1.set_tight_layout(True)
     fig1.savefig(filepath,dpi=200,bbox_inches='tight',pad_inches=0)
+    
+    
+    
+def splines_ext(x,bij):#extend a discrete bjiection to real using splines:
+    _bij={k: v for k, v in sorted(bij.items(), key=lambda item: item[0])}
+    bij=list(_bij.items())
+    if x < bij[0][0]:
+        return bij[0][1]
+    if x > bij[-1][0]:
+        return bij[-1][1]
+    for i in range(1,len(bij)):
+        x_0,y_0=bij[i-1]
+        x_1,y_1=bij[i]
+        if(x>= x_0 and x<= x_1):
+            return (y_1-y_0)*((x-x_0)/(x_1-x_0))+y_0
+    return bij[-1][1]
+        
+        
 
+def draw_synthetic_peaks(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
+         filename="peaks.png",min_t=None,max_t=None,
+         ROI=None,zoom_x=[0.0,1.0],down_sample=1,star_size=10):
+    _plt_param()
+    
+    print("drawing big figure")
+    
+    all_t=x_vec
+    all_y=np.concatenate(list(y_vecs.values()))
+   
+    #first figure
+    if min_t == None:
+        min_t=min(all_t)
+    if max_t == None:
+        max_t=max(all_t)
+    min_t,max_t=(max_t-min_t)*zoom_x[0]+min_t,(max_t-min_t)*zoom_x[1]+min_t
+    
+    orig_all_y=[r_k.y for r_k in datarec.data_p() if r_k.t>min_t and r_k.t<max_t]
+    
+    
+    fig1,axes=plt.subplots(1,1)
+    z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
+
+    #Original Data
+   
+    max_y=np.max(orig_all_y)
+    min_y=np.min(orig_all_y)
+    max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
+    ax=axes
+
+    offset=0
+    #data
+    z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
+    z=0
+    for k in datarec.data_keys():
+        print("data key:",k)
+        data=datarec[k]
+        #removing point outside range
+        xvec=[p.t for p in data if p.t>=min_t and p.t<=max_t]
+        yvec=[p.y for p in data if p.t>=min_t and p.t<=max_t]
+        if down_sample>1:
+            xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
+            yvec=yvecs[0]            
+        ax.scatter(xvec,yvec,label=k,s=(PT_SIZE/200)**2,zorder=z)
+        z+=z_inc
+        ax.margins(0)
+
+
+    if labels!=None:
+        for k in labels:
+            print("key:",k)
+            l=labels[k]
+            ax.plot([p.x for p in l],[max_y*0.95+offset]*len(l),'|',label=k)
+            offset-=0.05*max_y
+    for k in peaks:
+            print("peaks:",k)
+            data=datarec[k]
+            xvec=[p[0] for p in peaks[k]]
+            #p[1]=> associated data high
+            biject_y={p.x:p.y for p in data}
+            yvec=np.array([splines_ext(x,biject_y) for x in xvec])
+            #recovering associated y_vec
+            lab=f"peak:{k}"
+            #h=ax.plot([],[],'*',label=lab)
+            ax.plot(xvec,yvec,'*',label=lab,ms=star_size)
+    if ROI!=None:
+        ax.vlines(ROI, min_y, max_y,label="ROI")
+ 
+    ax.set_ylabel(DATA_Y_LABEL)
+    ax.set_xlabel("time (measured by PMCCNTR)")
+    ax.set_ylabel(DATA_Y_LABEL)
+
+
+    lgnd=ax.legend(loc='upper left')
+    lgnd_map=lgnd.legend_handles
+    for h in lgnd.legend_handles:
+        print(h,h.__dict__)
+        try:
+            print(h._markersize)
+            if "peak" in h._label:
+                h._markersize=14#star legend
+        except:
+            pass
+            
+    ax.get_legend()
+    ax.set_xlim([min_t, max_t])
+    ax.set_ylim([min_y, max_y])
+    ax.set_xticks(np.linspace(min_t, max_t+1, LENGTH_INCH))
+    
+
+    #ax.set_ylim(0,600)
+    #ax.set_yticks(np.linspace(0, 200, 4))
+    filepath=datarec.path(filename)
+    print("saving figure :",filepath)
+    fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
+
+    #fig1.set_tight_layout(True)
+    fig1.savefig(filepath,dpi=100,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(filepath+".png",dpi=100,bbox_inches='tight',pad_inches=0)
 
 
 def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
@@ -560,7 +679,8 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
     max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
     ax=axes[0]
     _draw_sm_window(ax,datarec,max_t,min_t,max_y,min_y,
-            labels,m_points,series_sm=series_sm,Mlen=Mlen,Slen=Slen,m_points_label=None)
+            labels,m_points,series_sm=series_sm,Mlen=Mlen,Slen=Slen,m_points_label=None,
+            length_inch=LENGTH_INCH)
 
     #Peaks
     ax=axes[1]
@@ -574,14 +694,16 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
     for k in peaks:
             print("peaks:",k)
             xvec=[p[0] for p in peaks[k]]
+            #p[1]=> associated data high
             yvec=np.array([p[1]for p in peaks[k]]) -np.average(y_vecs[k]) 
             ax.plot(xvec,yvec,'*',label=k) 
     if ROI!=None:
         ax.plot(ROI,len(ROI)*[0.0],'o',label="ROI")
     if m_points:
         ax.plot(m_points,len(m_points)*[0.0],'|',label="m points")   
-    ax.set_ylabel("cache timing (average over set)")
+    ax.set_ylabel(DATA_Y_LABEL)
     ax.set_xlabel("time (measured by PMCCNTR)")
+    ax.set_ylabel(DATA_Y_LABEL)
     z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
     z=0
     for k in y_vecs:
@@ -602,6 +724,7 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
     for k in peaks:
             print("peaks:",k)
             xvec=[p[0] for p in peaks[k]]
+            #p[2]:Prominence, p[3]:heigh
             yvec=[abs(p[2]) for p in peaks[k]]
             ax.plot(xvec,yvec,'*',label=k) 
     ax.set_ylim(None)
@@ -614,6 +737,7 @@ def draw(datarec,x_vec,y_vecs:dict,peaks:dict,labels=None,
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig(filepath,dpi=100,bbox_inches='tight',pad_inches=0,format='png')
+    fig1.savefig(filepath,dpi=100,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(filepath+".png",dpi=200,bbox_inches='tight',pad_inches=0)
 
         

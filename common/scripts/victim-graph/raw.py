@@ -9,7 +9,7 @@ from matplotlib import cm
 from matplotlib.colors import ListedColormap, LinearSegmentedColormap
 import matplotlib.ticker as ticker
 import multiprocessing as mp
-
+import sampling
 from points import *
 from datarecord import DataRecord
 
@@ -23,13 +23,138 @@ PT_SIZE=1
 SMALL_FONT_SIZE = 8
 MEDIUM_FONT_SIZE = 10
 BIGGER_FONT_SIZE = 12
+XLABEL_FONTSIZE=10
+YLABEL_FONTSIZE=10
 KEP_TICK=False
 KEP_SYM="|"
+KEP_TICK_SIZE=1.0
+NO_LEGEND=False
 KEP_COLOR_LIST=list(matplotlib.colormaps["tab10"].colors)
-
+Y_LABEL="cache timing (sum over set)"
 REVERSE_CURV_ZORDER=True
 
-def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_label=lambda name,i:name):
+
+
+def _y_dflt(p,y):
+        try:
+            prop=y
+            if type(y)==dict:
+                prop=y[p.name()]
+            a=getattr(p,prop)
+            if type(a) in  [tuple, list]:
+                return a
+            c=a>0#checking it comparability
+            return a
+        except:
+            return 0
+def sub_draw(axes:list,datarec:DataRecord,min_t=None,max_t=None,_y=_y_dflt,y_label=lambda name,i:name,list_y=["y"],down_sample=1):
+    
+    global __label_offset_default
+    __label_offset_default=0.95
+    def label_plot_offset(max_y):
+        global __label_offset_default
+        v=max_y*__label_offset_default
+        __label_offset_default-=0.01
+        return v
+    #first figure
+    if min_t == None:
+        min_t=min(datarec.all_t())
+    if max_t == None:
+        max_t=max(datarec.all_t())
+        
+    ROI_start=min_t
+    ROI_end=max_t
+    if len(datarec.label_p(False))>0:
+        ROI_start=min([p.t for p in datarec.label_p(False)])
+        ROI_end=max([p.t for p in datarec.label_p(False)])
+        
+    for j in range(len(list_y)):
+        y_r_k=[_y(r_k,list_y[j]) for r_k in datarec.data_p() if r_k.t>=min_t and r_k.t<=max_t]
+        max_y=np.max(y_r_k)
+        min_y=np.min(y_r_k)
+        max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
+        ax=axes[j]
+        offset=0
+        i=0
+        for k in datarec.labels_keys(True):
+            print("key:",k)
+            lab="KEP:"+k
+            l=[p for p in datarec[k] if p.t>=min_t and p.t<=max_t] 
+            if KEP_TICK:
+                ax.plot([p.x for p in l],[label_plot_offset(max_y)]*len(l),KEP_SYM,color=KEP_COLOR_LIST[i],label=lab)
+            else:
+                ax.vlines([p.x for p in l],min_y,max_y,label=lab,color=KEP_COLOR_LIST[i],lw=KEP_TICK_SIZE)
+            offset-=0.05*max_y
+            i+=1
+ 
+        #mm=datarec["montmul"]
+        #sw=datarec["start_window"]
+        #ew=datarec["end_window"]
+        #
+        #ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
+        #ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
+        #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
+        if not NO_SPECIAL:
+            spe=datarec.special_p()
+            print("special:",len(spe))
+            spe_dict={}
+            for p in spe:
+                if p.name() not in spe_dict:
+                    spe_dict[p.name()]=[]
+                spe_dict[p.name()].append(p)
+            for k in spe_dict:
+                spe_tab=spe_dict[k]
+                vecx=[p.x for p in spe_tab]
+                vecy=[label_plot_offset(max_y)]*len(spe_tab)
+                ax.plot(vecx,vecy,'o')
+                for i in range(len(vecx)):
+                    ax.annotate(k, (vecx[i], vecy[i]))
+        ax.set_ylabel(Y_LABEL,fontsize=XLABEL_FONTSIZE)
+        ax.set_xlabel("time (measured by PMCCNTR)",fontsize=XLABEL_FONTSIZE)
+        z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
+        z=0
+        for k in datarec.data_keys():
+            print("key:",k)
+            all_r_k=[p for p in datarec[k] if p.t>=min_t and p.t<=max_t]
+            y_r_k=np.array([_y(r_k,list_y[j]) for r_k in  all_r_k ])
+            x_r_k=[r_k.t for r_k in  all_r_k]
+            if y_r_k.ndim>1:
+                for i in range(y_r_k.shape[1]):
+                    yvec=y_r_k[:,i]
+                    xvec=x_r_k
+                    yvecs=[yvec]
+                    if down_sample>1:
+                        xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
+                    ax.scatter(xvec,yvecs[0],label=y_label(k,i),s=(PT_SIZE/200)**2,zorder=z)
+                    z+=z_inc
+                    ax.margins(0)
+            else:
+                yvec=y_r_k
+                xvec=x_r_k
+                yvecs=[yvec]
+                if down_sample>1:
+                    xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
+                ax.scatter(xvec,yvecs[0],label=y_label(k,0),s=(PT_SIZE/200)**2,zorder=z)
+                z+=z_inc
+                ax.margins(0)
+        if(not NO_LEGEND):
+            ax.legend(loc='upper left')
+        if(ROI_FOCUS):
+            x_start=ROI_start-(ROI_end-ROI_start)*ROI_FOCUS_FACTOR
+            x_end=ROI_end+(ROI_end-ROI_start)*ROI_FOCUS_FACTOR
+            ax.set_xlim([x_start, x_end])
+            ax.set_ylim([min_y, max_y])
+            ax.set_xticks(np.linspace(x_start, x_end, LENGTH_INCH))
+            print("x_lim(ROI):",[x_start, x_end])
+        else:
+            ax.set_xlim([min_t, max_t])
+            ax.set_ylim([min_y, max_y])
+            ax.set_xticks(np.linspace(min_t, max_t+1, LENGTH_INCH))
+            print("x_lim:",[min_t, max_t])
+        #ax.set_ylim(0,600)
+        #ax.set_yticks(np.linspace(0, 200, 4))
+    
+def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_label=lambda name,i:name,down_sample=1):
     plt.rc('font', size=SMALL_FONT_SIZE)          # controls default text sizes
     plt.rc('axes', titlesize=BIGGER_FONT_SIZE)     # fontsize of the axes title
     plt.rc('axes', labelsize=MEDIUM_FONT_SIZE)    # fontsize of the x and y labels
@@ -53,82 +178,21 @@ def draw(datarec:DataRecord,filename="raw.png",min_t=None,max_t=None,y="y",y_lab
             return a
         except:
             return 0
-    #first figure
-    if min_t == None:
-        min_t=min(datarec.all_t())
-    if max_t == None:
-        max_t=max(datarec.all_t())
+    datarecs=[datarec]
+    try:
+        if len(datarec)>0:
+            datarecs=datarec
+    except:
+        pass
+    fig1,axes=plt.subplots(len(list_y)*len(datarecs),1)
+    if len(list_y)*len(datarecs)==1:
+        axes=[axes]
+    for i in range(len(datarecs)):
+        d=datarecs[i]
+        axs=axes[i*len(list_y):len(list_y)*(i+1)]
+        sub_draw(axs,d,min_t=min_t,max_t=max_t,_y=_y,y_label=y_label,list_y=list_y,down_sample=down_sample)
         
-    fig1,axes=plt.subplots(len(list_y),1)
-    for j in range(len(list_y)):
-
-        y_r_k=[_y(r_k,list_y[j]) for r_k in datarec.data_p() if r_k.t>=min_t and r_k.t<=max_t]
-        max_y=np.max(y_r_k)
-        min_y=np.min(y_r_k)
-        max_y,min_y= max_y+(max_y-min_y)*0.05,min_y-(max_y-min_y)*0.05
-        ax=axes
-        if len(list_y)>1:
-            ax=axes[j]
-        offset=0
-        i=0
-        for k in datarec.labels_keys(True):
-            print("key:",k)
-            lab="KEP:"+k
-            l=datarec[k]
-            if KEP_TICK:
-                ax.plot([p.x for p in l],[max_y*0.95+offset]*len(l),KEP_SYM,color=KEP_COLOR_LIST[i],label=lab)
-            else:
-                ax.vlines([p.x for p in l],min_y,max_y,label=lab,color=KEP_COLOR_LIST[i])
-            offset-=0.05*max_y
-            i+=1
-        ROI_start=min_t
-        ROI_end=max_t
-        if len(datarec.label_p(False))>0:
-            ROI_start=min([p.t for p in datarec.label_p(False)])
-            ROI_end=max([p.t for p in datarec.label_p(False)])
-        #mm=datarec["montmul"]
-        #sw=datarec["start_window"]
-        #ew=datarec["end_window"]
-        #
-        #ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
-        #ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
-        #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
-        if not NO_SPECIAL:
-            spe=datarec.special_p()
-            print("special:",len(spe))
-            ax.plot([p.x for p in spe],[max_y*0.9+offset]*len(spe),'o',label='special')
-        ax.set_ylabel("cache timing (average over set)")
-        ax.set_xlabel("time (measured by PMCCNTR)")
-        z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
-        z=0
-        for k in datarec.data_keys():
-            print("key:",k)
-            y_r_k=np.array([_y(r_k,list_y[j]) for r_k in datarec(k)])
-            x_r_k=[r_k.t for r_k in datarec(k)]
-            if y_r_k.ndim>1:
-                for i in range(y_r_k.shape[1]):
-                    ax.scatter(x_r_k,y_r_k[:,i],label=y_label(k,i),s=(PT_SIZE/200)**2,zorder=z)
-                    z+=z_inc
-                    ax.margins(0)
-            else:
-                ax.scatter(x_r_k,y_r_k,label=y_label(k,0),s=(PT_SIZE/200)**2,zorder=z)
-                z+=z_inc
-                ax.margins(0)
-        ax.legend(loc='upper left')
-        if(ROI_FOCUS):
-            x_start=ROI_start-(ROI_end-ROI_start)*ROI_FOCUS_FACTOR
-            x_end=ROI_end+(ROI_end-ROI_start)*ROI_FOCUS_FACTOR
-            ax.set_xlim([x_start, x_end])
-            ax.set_ylim([min_y, max_y])
-            ax.set_xticks(np.linspace(x_start, x_end, LENGTH_INCH))
-        else:
-            ax.set_xlim([min_t, max_t])
-            ax.set_ylim([min_y, max_y])
-            ax.set_xticks(np.linspace(min_t, max_t+1, LENGTH_INCH))
-        #ax.set_ylim(0,600)
-        #ax.set_yticks(np.linspace(0, 200, 4))
-    print("saving figure :",datarec.path(filename))
+    print("saving figure :",datarecs[0].path(filename))
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
-
     #fig1.set_tight_layout(True)
-    fig1.savefig(datarec.path(filename),dpi=200,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(datarecs[0].path(filename),dpi=200,bbox_inches='tight',pad_inches=0)

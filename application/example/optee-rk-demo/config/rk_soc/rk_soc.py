@@ -93,7 +93,7 @@ class A53SlowSocConf(RKSocClass):
 class A72SlowSocNOAUTOConf(A72SlowSocConf):
     autolock_enabled=False
 class A72SlowSocLRUConf(A72SlowSocConf):
-        A72_l2cache_type=A72_RK3399_L2_LRU
+    A72_l2cache_type=A72_RK3399_L2_LRU
 class A72SlowSocNOL1Conf(A72SlowSocConf):
 
     autolock_enabled=False

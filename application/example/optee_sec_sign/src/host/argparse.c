@@ -31,6 +31,8 @@ void get_args(int argc, char *argv[], size_t *key_size, void **inbuf,
         if(argv[i][0]=='-'){//optional
             if(strcmp(argv[i],"-demo")==0){
 		        DEMO_MODE=1;
+            }else if(strcmp(argv[i],"-sec-store")==0){
+		        SEC_STORAGE_MODE=1;
             }else if(strcmp(argv[i],"-key")==0){
                 INCR_ARG(i,argc);
                 *keyfile=argv[i];

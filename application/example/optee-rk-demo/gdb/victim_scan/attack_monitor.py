@@ -15,6 +15,7 @@ from elf_handler import RawElfInfo
 import os
 import shutil
 import re
+import ast
 
 import time
 
@@ -30,26 +31,48 @@ class MyAttackHandler(AttackHandler):
             self.thread=thread
         def stop(self):
             if(self.handler._label_output!=None):
-                with open(self.handler._label_output,"a") as f:
-                    pmc=self.handler.getCNT()
-                    print(f"#IRQ{self.thread}@{pmc}")
-                    f.write(f"#IRQ{self.thread}@{pmc}\n")
+                pmc=self.handler.getCNT()
+                id_str=f"#{pmc}:IRQ{self.thread}"
+                print(id_str)
+                self.handler.write_to_outfile(id_str)
             return self.handler.IRQ_DEBUG()
-    def __init__(self,elfi:ElfInfo,start_pos,end_pos,extracter_pos,victimSetupBp):
+    def __init__(self,elfi:ElfInfo,start_pos,end_pos,extracter_pos,victimSetupBp,output_gdb):
         self.victimSetupBp=victimSetupBp
         self.INI=victimSetupBp.ini
         self.top_victims=victimSetupBp.top_victims
         self.detectable_st=victimSetupBp.detectable_st
         self.extract_file="extract.res"
-        self._label_output=None
+        self._label_output=output_gdb
         self.finished=False
+        self._counter_stop=[]
         f=open(self.extract_file,"w")
+        self._on_fly_i="fres_it"
+        self._on_fly_fres="i"
+        self.IRQ_POS="*0xfffffbfffdbf9c84"
         f.close()
         super(MyAttackHandler,self).__init__(elfi,start_pos,end_pos)
         if extracter_pos:
             self.extracter=extracter_pos
-        self.create_bps()
+        self.create_handler_bps()
         self.res_it=None
+    #COUNTER STOP FUNCTIONS
+    #stop execution when counter (CNT) reach specific values
+    def register_counter_stop(self,args):
+        try:
+            cnt=ast.literal_eval(args)
+            if cnt>0:
+                self._counter_stop.append(cnt)
+        except:
+            pass
+    def check_counter_stop(self):
+        pmc=self.getCNT()
+        for cnt_stp in self._counter_stop:
+            if pmc>=cnt_stp:
+                print(f"USER COUNTER STOP TRIGGERED:{cnt_stp}")
+                self._counter_stop.remove(cnt_stp)
+                return BP_STOP
+        #nothing found
+        return BP_CONTINUE
     def IRQ_DEBUG(self):
         #BP_CONTINUE=False
         return self.INI["attack"]("IRQ_DEBUG").flag(False)
@@ -60,7 +83,7 @@ class MyAttackHandler(AttackHandler):
         print("attack thread:",self.attack_thread)
         
         self.start_bp.enabled=False
-        self.iqr_bp=MyAttackHandler.IRQ_BP(self,"*0xfffffbfffdbf9c84",self.attack_thread+1)
+        self.iqr_bp=MyAttackHandler.IRQ_BP(self,self.IRQ_POS,self.attack_thread+1)
         self.create_extracter()
         #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
         goSlow()
@@ -80,7 +103,7 @@ class MyAttackHandler(AttackHandler):
     def getCNT(self):
         if self.attack_thread!=None:
             pmc=monitor("PMCCNTR:1,"+str(self.attack_thread-4),to_string=True)
-            return pmc
+            return int(pmc)
     def goToFinish(self):
         self.elfi.activate()
         gdb.execute(f"t {self.attack_thread+1}")
@@ -115,8 +138,8 @@ class MyAttackHandler(AttackHandler):
             with open(self.extract_file,"a") as f:
                 f.write(out+"\n")
         gdb.selected_frame().older().select()
-        self.res_it=gdb.parse_and_eval("fres_it")
-        self.i=gdb.parse_and_eval("i")
+        self.res_it=gdb.parse_and_eval(self._on_fly_fres)
+        self.i=gdb.parse_and_eval(self._on_fly_i)
         gdb.selected_frame().newer().select()
         return BP_CONTINUE
         #gdb.selected_frame().newer().select()
@@ -141,13 +164,23 @@ class MyAttackHandler(AttackHandler):
                 print("",end="\n")
             with open(self.extract_file,"a") as f:
                 f.write(out+"\n")
-
+    def write_to_outfile(self,l):
+        if(self._label_output==None):
+            return
+        #Writing to file: a line l (automatic line skip)
+        with open(self._label_output,'a') as f:
+            f.write(l+"\n")
     def extract_all_and_stop(self):
         res_table=gdb.parse_and_eval("res_array")
         last_i=gdb.parse_and_eval("last_i")
         self.extract_all(res_table,last_i)
         self.extracter_bp.enabled=False
+        
+        if self.INI["general"]("M5_EXIT").flag(False):
+                monitor("exit:0")
         return BP_STOP
+    def deploy_extract_on_fly(self,args):
+        pass
     def extracter_stop(self):
         self.elfi.activate()
         if self.finished:
@@ -163,37 +196,26 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.handler=handler
         self.setupBp=handler.victimSetupBp
         self._output_file=output_file
-        self.handler._label_output=output_file
         super(KEP_VictimScanBp,self).__init__(kep,elfi)
 
     def id_str(self):
         pmc=self.handler.getCNT()
-        id_str=""
-        if self.kep.isSpecial() or self.kep.isGlobalStart() or self.kep.isGlobalEnd():
-            id_str+="£"
-        elif self.kep.isZone():
-            id_str+="§"
-        elif self.kep.isClassic():
-            id_str+=">"
-        else:
-            id_str+="$"
-        id_str+=f"{self.name()}@{pmc}"
+        id_str=self.kep.trigger_msg(pmc)
         return id_str
     def write_to_file(self,l):
-        #Writing to file:
-        with open(self._output_file,'a') as f:
-            f.write(l+"\n")
-            for v in self._additional_ctx:
-                try:
-                    value=gdb.parse_and_eval(v)
-                    f.write(f"\t-{v}={str(value)}\n")
-                except:
-                    pass
+        #Writing to file: a line l (automatic line skip)
+        self.handler.write_to_outfile(l)
     def trigger_kep(self):
         id_str=self.id_str()
         clear_line="\033[K"
         print(clear_line+id_str,end="\n")
         self.write_to_file(id_str)
+        for v in self._additional_ctx:
+            try:
+                value=gdb.parse_and_eval(v)
+                self.write_to_file(f"\t-{v}={str(value)}")
+            except:
+                pass
     def info_stop(self):
         self.changeBin()
         value=str(gdb.parse_and_eval(self.name()))
@@ -201,11 +223,13 @@ class KEP_VictimScanBp(KEP_BaseBp):
         print(l)
         self.write_to_file(l)
         return BP_CONTINUE
-    def special_stop(self):
-        l=f"#:{self.name()}"
-        print(l)
-        self.write_to_file(l)
-        return BP_CONTINUE   
+    def message_stop(self):
+        self.changeBin()
+        id_str=self.id_str()
+        clear_line="\033[K"
+        print(clear_line+id_str,end="\n")
+        self.write_to_file(id_str)
+        return  self.handler.check_counter_stop()  
     def delay_stop(self):
         pass
     def bp_stop(self):
@@ -223,7 +247,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
         #if self._label.isZone():
         #    self._label.triggerZone()
         self.last_tick=tic
-        return BP_CONTINUE
+        return self.handler.check_counter_stop()
+        
     
     #************************************
     #Start
@@ -237,6 +262,8 @@ class KEP_VictimScanBp(KEP_BaseBp):
         self.handler.irq_bp2=MyAttackHandler.IRQ_BP(self.handler,"*0x30002104",self.victim_th+1)
         PRINT("STARTING")
         goSlow()
+        gdb.execute("anotateMMU 1:0:on")
+        gdb.execute("anotateMMU 1:1:on")
         with open(self._output_file, "w+") as f:
             f.write(f"{str(datetime.datetime.now())}\n")
         self.trigger_kep()
@@ -359,7 +386,7 @@ class SetupBreakpoint (BinIndpBP):
         attack_start=self.ini["attack"]["start"]
         attack_end=self.ini["attack"]["end"]
         extracter_pos=self.ini["attack"]["extract"]
-        self.attack_handler=MyAttackHandler(self.attack_elfi,attack_start,attack_end,extracter_pos,self)
+        self.attack_handler=MyAttackHandler(self.attack_elfi,attack_start,attack_end,extracter_pos,self,"output.gdb")
         self.point_list=gen_label_list(self.label_csv)
         self.kep_bp_list=KEP_VictimScanBp.init_KEP_list(self.point_list,self.victim_elfi,self.attack_handler,"output.gdb")
         self.firstBP=KEP_VictimScanBp.isolateStartBp(self.kep_bp_list)
@@ -369,9 +396,10 @@ class SetupBreakpoint (BinIndpBP):
         self.firstBP.create()
         self.endBP.create()
         self._m5env["disable_attack"]="false"
-       
+
         #self._m5env["attack_args"]=self.attack_args
         self.apply_env()
+
         monitor("flush")
         if (self.ini["general"]("FAST").flag(True)):
             goFast()
@@ -385,5 +413,7 @@ setupBp=SetupBreakpoint("schedule")
 
 
 my_commands.SimpleCommand("extractAllNow",lambda arg: setupBp.attack_handler.extract_all_cmd(arg)) 
+my_commands.SimpleCommand("deployExtractOnFly",lambda arg: setupBp.attack_handler.deploy_extract_on_fly(arg)) 
+my_commands.SimpleCommand("AttackCounterStop",lambda arg: setupBp.attack_handler.register_counter_stop(arg)) 
 #first.main()
 #disabling attack

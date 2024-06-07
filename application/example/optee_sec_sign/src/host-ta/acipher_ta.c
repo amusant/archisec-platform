@@ -64,6 +64,12 @@ TEE_Result TA_InvokeCommandEntryPoint(void *session, uint32_t cmd,
 	return cmd_load_key(session, param_types, params);
 	case TA_ACIPHER_CMD_DEMO_FUNC:
 		return cmd_demo_func(session, param_types, params);
+	case TA_SECURE_STORAGE_CMD_WRITE_RAW:
+		return create_raw_object(param_types, params);
+	case TA_SECURE_STORAGE_CMD_READ_RAW:
+		return read_raw_object(param_types, params);
+	case TA_SECURE_STORAGE_CMD_DELETE:
+		return delete_object(param_types, params);
 	default:
 		EMSG("Command ID %#" PRIx32 " is not supported", cmd);
 		return TEE_ERROR_NOT_SUPPORTED;

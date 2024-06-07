@@ -21,6 +21,7 @@ class FullPoint(DataPoint):
     ABNORMAL_DELTA=500
     ABNORMAL_AVERAGE=1000
     DYNAMIC_THRE="mean"
+    UNIFIED_NAME=False
     Y_FUNCTION=lambda self: self.value()
     @staticmethod
     def fromJSON(_dict):
@@ -121,6 +122,10 @@ class FullPoint(DataPoint):
         p._thre=self._thre
         return p
     def name(self):
+        if FullPoint.UNIFIED_NAME:
+            m=re.search(r"(0x[a-fA-F\d]+)",self.id)
+            if m:
+                return m.group(1)#first hex number
         return self.id
     def isTiming(self):
             return True

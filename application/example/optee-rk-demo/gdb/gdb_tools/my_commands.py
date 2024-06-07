@@ -110,9 +110,11 @@ class DumpL1CacheToFile(gdb.Command):
         args=arg.split(",")
         cluster=args[0]
         cpu=args[1]
-        with open(args[2],"w") as f:
+        d_i=args[2]
+        file=args[3]
+        with open(file,"w") as f:
             #thread=gdb.selected_thread().num-1
-            out=gdb.execute(f"monitor dumpCacheRaw:{cluster},{cpu},dcache",to_string=True)
+            out=gdb.execute(f"monitor dumpCacheRaw:{cluster},{cpu},{d_i}cache",to_string=True)
             f.write(out)
 
 DumpL1CacheToFile()

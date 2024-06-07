@@ -92,14 +92,19 @@ class RK3399_A72_MMU(ArmMMU):
 class A72_Simple_Int(FUDesc):
     opList = [OpDesc(opClass="IntAlu", opLat=1)]
     count = 2
-
+class A72_System_Reg(FUDesc):
+    opList = [
+        OpDesc(opClass="MiscReg", opLat=4,),
+        OpDesc(opClass="IprAccess", opLat=4),
+    ]
+    count = 1
 
 # Complex ALU instructions have a variable latencies
 class A72_Complex_Int(FUDesc):
     opList = [
         OpDesc(opClass="IntMult", opLat=4, pipelined=True),
         OpDesc(opClass="IntDiv", opLat=4, pipelined=False),
-        OpDesc(opClass="IprAccess", opLat=4, pipelined=True),
+        
     ]
     count = 1
 
@@ -156,6 +161,7 @@ class A72_FUP(FUPool):
         A72_Load(),
         A72_Store(),
         A72_FP(),
+        A72_System_Reg(),
     ]
 
 
@@ -302,7 +308,7 @@ class RK3399_A72(ArmO3CPU):
     commitToIEWDelay = 1
     
     
-    #128 bit fetch width
+    #128 bit fetch width (not anymore)
     fetchWidth = 4
     fetchBufferSize = 16
     
@@ -311,12 +317,12 @@ class RK3399_A72(ArmO3CPU):
     renameWidth = 3
 
     dispatchWidth = 5
-    issueWidth = 8
-    wbWidth = 8
+    issueWidth = 4
+    wbWidth = 4
     fuPool = A72_FUP()
 
-    commitWidth = 8
-    squashWidth = 8
+    commitWidth = 4
+    squashWidth = 4
     trapLatency = 15
     backComSize = 5
     forwardComSize = 5

@@ -61,11 +61,17 @@ cd /mnt/
 insmod /mnt/attack_mod.ko
 mknod /dev/uncached_ram c 511 0
 #taskset 0x10 echo "1" >/sys/kernel/attack/opti
-taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode autolock
-taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode default
-taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --victim-mode autolock
-taskset 0x10 /mnt/attack --auto-x 56 --victim-thread 5 --assoc 16 --real-time --victim-mode default
+taskset 0x10 /mnt/attack --auto-x 132 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --l1-alias 2 --auto-bit-count 1024 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 166 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
+#
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode default --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --victim-mode victim_3 --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --victim-mode default --rand-shuffle 1>&2
 
+
+#taskset 0x10 /mnt/attack --auto-x 166 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --auto-bit-count 1024 --rand-shuffle
 m5 exit
 while true
 do

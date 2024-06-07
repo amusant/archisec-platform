@@ -140,8 +140,10 @@ def xvec_yvec_matrix(x_vecs,y_vecs):
     for i in range(len(xvecs)):
         dlen=max_len-len(xvecs[i])
         dlen=dlen if dlen>0 else 0
-        xvecs[i]+=[nan]*(dlen)
-        yvecs[i]+=[0]*(dlen)
+        print(dlen)
+        if(dlen>0):
+            xvecs[i]+=[nan]*(dlen)
+            yvecs[i]+=[0]*(dlen)
     xvecs=np.array(xvecs)
     yvecs=np.array(yvecs)
     return xvecs,yvecs,keys

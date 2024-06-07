@@ -4,6 +4,8 @@ This the file that centralizes the key point in the algorithm
 KEP: Key Execution Point
 """
 import re
+import traceback
+import sys
 class KEP:
     _TYPE_NAME={
         0:"Ponctual",
@@ -27,6 +29,7 @@ class KEP:
         18:"TrackerUnknown",
         19:"TrackerRelabel",
         20:"Flush",
+        21:"Message",
     }
     """
     type:
@@ -87,8 +90,71 @@ class KEP:
         self.length=int(m[3])
         self.info=m[4].split(',')
         self.parameters=m[5]
-    def name(self):
+    #Special name: %gdb_var:frame%
+    def resolve_gdb_var(self,coded_var:str):
+        gdb_var,frame=coded_var.split(":")
+        import gdb
+        for i in range(int(frame)):
+            gdb.selected_frame().older()
+        val=gdb.parse_and_eval(gdb_var)
+        for i in range(int(frame)):
+            gdb.selected_frame().newer()
+        return str(val)
+    def resolve_name(self):
+        import gdb
+        try:
+            resolved_n=""
+            c=0
+            in_percent=False
+            for i in range(len(self._name)):
+                if self._name[i]=="%":
+                    if in_percent:
+                        coded_var=self._name[c:i]
+                        resolved_n+=self.resolve_gdb_var(coded_var)
+                        c=i+1#skiping percent
+                        in_percent=False
+                    else:
+                        resolved_n+=self._name[c:i]
+                        c=i+1
+                        in_percent=True
+            if in_percent:#error
+                raise Exception("Never closed percent")
+            resolved_n+=self._name[c:]  
+            return resolved_n
+        except gdb.MemoryError as e:
+            print("GdbMemoryError:",str(e))
+        except gdb.GdbError as e:
+            print("GdbError:",str(e))
+        except gdb.error as e:
+            print("gdb error:",str(e))
+        except BaseException as e:
+            print(type(self),e)
+            traceback.print_exc(file=sys.stdout)
+        except:
+            traceback.print_exc(file=sys.stdout)
+            
         return self._name
+    def name(self):
+        if "%" in self._name:
+            return self.resolve_name()
+        return self._name
+    def trigger_msg(self,tick):
+        id_str=""
+        if  self.isGlobalStart() or self.isGlobalEnd():
+            id_str+="£"
+        elif self.isSpecial():
+            id_str+="#"
+        elif self.isMessage():
+            id_str+="?"
+        elif self.isZone():
+            id_str+="§"
+        elif self.isClassic():
+            id_str+=">"
+        else:
+            id_str+="$"
+        id_str+=f"{tick}:{self.name()}"
+        return id_str
+    
     def isPseudoClassic(self):
         """KEP that are used to help study correlation but that shouldn't be monitored
         by attack monitor"""
@@ -156,6 +222,8 @@ class KEP:
         return self.type==19
     def isFlush(self):
         return self.type==20
+    def isMessage(self):
+        return self.type==21
     
     def isTracker(self):
         return (self.isTrackerEntry() or self.isTrackerExit() or self.isTrackerRotate() or self.isTrackerCancel())

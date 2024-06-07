@@ -20,7 +20,7 @@
 
 
 int DEMO_MODE=0;
-
+int SEC_STORAGE_MODE=0;
 
 
 int main(int argc, char *argv[])
@@ -56,6 +56,8 @@ int main(int argc, char *argv[])
 
 	if(DEMO_MODE){//DEMO function
 		ta_demo(&sess);
+	}else if(SEC_STORAGE_MODE){
+		ta_store(&sess);
 	}else{
 		open_keys(&sess,keyfile);
 		ta_sign(&sess,inbuf,inbuf_len);

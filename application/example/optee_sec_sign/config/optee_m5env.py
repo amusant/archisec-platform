@@ -7,7 +7,7 @@ m5env={
     "victim_th":"0",
     "attack_th":"1",
     "attack_args":"",
-    "victim_args":"-demo message-test",
+    "victim_args":"-sec-store message-test -key /mnt/private.pem",
     "victim_fs_name":"/mnt/main"
 }
 

@@ -36,6 +36,7 @@ VERTICAL=False
 WSPACE=0
 HSPACE=0
 TICK_PER_INCH=1
+Y_LABEL="cache timing (sum over set)"
 def control_group(labels,points,horizon):
     lab_id=1
     point_id=0
@@ -133,9 +134,9 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
     print("\n")
     fig1,axes=None,None
     if VERTICAL:
-        fig1,axes=plt.subplots(fig_count,1)
+        fig1,axes=plt.subplots(fig_count,1,layout='constrained', sharey=True,sharex=True)
     else:
-        fig1,axes=plt.subplots(1,fig_count)
+        fig1,axes=plt.subplots(1,fig_count,layout='constrained', sharey=True,sharex=True)
     
     #sorting point by address
 
@@ -170,23 +171,26 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
                 ax.vlines(up.t,min_y,max_y)
                 ax.vlines(down.t,min_y,max_y)
         ylim=[min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05]
-        ax.vlines(0,ylim[0],ylim[1])
+        ax.vlines(0,ylim[0],ylim[1],"black")
         if i==0:
             ax.legend(loc='upper left')
         else:
             pass#ax.yaxis.set_visible(False)
         print(min_t,max_t)
         tot_tick=round(LENGTH_INCH*TICK_PER_INCH)
-        ticks=list(np.linspace(min_t, 0, (tot_tick+1)//2))
-        ticks+=list(np.linspace(0, max_t, tot_tick//2)[1:])
+        ticks=list(np.linspace(min_t, 0, (tot_tick)//2))
+        ticks+=list(np.linspace(0, max_t, (tot_tick)//2))
+        print(ticks)
         ax.set_xticks(ticks)
+        #if(i>0):
+        #    ax.get_yaxis().set_ticks([])
         ax.set_xlim([min_t,max_t])
         ax.set_ylim(ylim)
         #ax.set_xlabel("time relative to KEP")
         #ax.set_ylabel("")
         ax.set_title(l)
         i+=1
-    fig1.supylabel("cache timing (average over set)")
+    fig1.supylabel(Y_LABEL)
     fig1.supxlabel("time relative to KEP")
     fig1.subplots_adjust(wspace=WSPACE, hspace=HSPACE)
     fig1.patch.set_facecolor('white')

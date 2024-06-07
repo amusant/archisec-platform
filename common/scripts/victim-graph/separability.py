@@ -15,7 +15,7 @@ SMALL_FONT_SIZE = 8
 MEDIUM_FONT_SIZE = 10
 BIGGER_FONT_SIZE = 12
 VERTICAL_SUBPLOT=True
-    
+Y_LABEL="cache timing (sum over set)"
   
  
 
@@ -180,7 +180,7 @@ def draw(all_p,path="res/",double_sided=True,filename="sep_wnd.jpg"):
         ax.set_xlim([min_t,max_t])
         ax.set_ylim([min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05])
         ax.set_xlabel("time relative to KEP")
-        ax.set_ylabel("cache timing (average over set)")
+        ax.set_ylabel(Y_LABEL)
         ax.set_title(l)
         i+=1
         

@@ -1,0 +1,98 @@
+import gdb
+
+import os
+import shutil
+import re
+from .kep import KEP,gen_label_list,get_GlobalStart
+from binary_inv import BinIndpBP,BP_CONTINUE,BP_STOP
+from elf_bp import ElfBp
+from elf_info import ElfInfo
+from random_bp import StepBp
+from TA_bp import TABreakpoint,TAElfInfo
+from linux_bp import LinuxBreakpoint,LinuxElfInfo
+from tools import tick,monitor
+import traceback
+import sys
+class AttackHandler:
+    class _AttackHandlerBP():
+        def __init__(self,handler,pos,func,*args, **kwargs):
+            self.handler=handler
+            self.func=func
+            self.args=args
+            self.kwargs=kwargs
+            super(AttackHandler._AttackHandlerBP,self).__init__(
+                pos,
+                self.handler.attack_elfi(),
+                True,
+            )
+        def stop(self):
+            try:
+                return self.func(*self.args,**self.kwargs)
+            except BaseException as e:
+                print(type(self),e)
+                traceback.print_exc(file=sys.stdout)
+            except:
+                traceback.print_exc(file=sys.stdout)
+            return BP_STOP
+
+
+    #class AttackBreakpoint(_AttackHandlerBP):
+    #    def __init__(self,handler,pos,func,*args, **kwargs):
+    #        super(AttackHandler.AttackBreakpoint,self).__init__(
+    #            pos,
+    #            handler,
+    #            func,*args, **kwargs
+    #        )
+
+    
+    #LINUX
+    class AttackLinuxBp(_AttackHandlerBP,LinuxBreakpoint):
+        def __init__(self,handler,pos,func,*args, **kwargs):
+            super(AttackHandler.AttackLinuxBp,self).__init__(handler,pos,func,*args, **kwargs)
+    #Trusted Application
+   
+    class AttackTABp(_AttackHandlerBP,TABreakpoint):
+        def __init__(self,handler,pos,func,*args, **kwargs):
+            super(AttackHandler.AttackTABp,self).__init__(handler,pos,func,*args, **kwargs)
+    #ELFI
+    class AttackElfBp(_AttackHandlerBP,ElfBp):
+        def __init__(self,handler,pos,func,*args, **kwargs):
+            super(AttackHandler.AttackElfBp,self).__init__(handler,pos,func,*args, **kwargs)
+       
+    def __init__(self,elfi:ElfInfo,start_pos,end_pos):
+        self.elfi=elfi
+        self.start=start_pos
+        self.end=end_pos
+        self.attack_thread=None
+        self.extracter=None
+    def attack_elfi(self):
+        return self.elfi
+    def getCNT(self):
+        if self.attack_thread!=None:
+            pmc=monitor("PMCCNTR:0,"+str(self.attack_thread),to_string=True)
+            return pmc
+        
+    def create_handler_bps(self):
+        self.start_bp=self.create_bp(self.start,self.start_stop)
+        self.end_bp=self.create_bp(self.end,self.end_stop)
+            
+    def create_bp(self,pos,func,*args, **kwargs):
+        elfi=self.attack_elfi()
+        if type(elfi)==TAElfInfo:
+            return AttackHandler.AttackTABp(self,pos,func,*args, **kwargs)
+        elif type(elfi)==LinuxElfInfo:
+            return AttackHandler.AttackLinuxBp(self,pos,func,*args, **kwargs)
+        else:
+            return AttackHandler.AttackElfBp(self,pos,func,*args, **kwargs)
+    def create_extracter(self):
+        if self.extracter:
+                self.extracter_bp=self.create_bp(self.extracter,self.extracter_stop,)
+    def start_stop(self):
+        print("default start stop")
+        return BP_CONTINUE
+    def end_stop(self):
+        print("default end stop")
+        return BP_CONTINUE
+    def extracter_stop(self):
+        print("default extracter stop")
+        return BP_CONTINUE
