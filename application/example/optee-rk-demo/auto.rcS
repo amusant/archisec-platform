@@ -95,7 +95,7 @@ if [ "$disable_attack" != true ] ; then
     else
         echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
         #echo "1" > /sys/kernel/attack/block_vopti
-        sleep 0.3
+        #sleep 0.1
     fi
 fi
 echo "Launching Victim"

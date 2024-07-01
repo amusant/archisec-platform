@@ -155,15 +155,17 @@ class MyAttackHandler(AttackHandler):
     def extract_all(self,res_table,last_i):
         clear_line="\033[K"
         print(f"extract:{0}/{last_i}",end='\n')
+        all_out=""
         for i in range(last_i):
             res_it=res_table+i
             res_id=self.res_id(i)
-            out=self.generate_out_str(res_it, i,res_id)
+            out=self.generate_out_str(res_it, i,res_id)+"\n"
+            all_out+=out
             print(f"{clear_line}extract:{i}/{last_i}",end=f'\r')
             if(i%1000==0):
                 print("",end="\n")
-            with open(self.extract_file,"a") as f:
-                f.write(out+"\n")
+        with open(self.extract_file,"a") as f:
+            f.write(all_out)
     def write_to_outfile(self,l):
         if(self._label_output==None):
             return
