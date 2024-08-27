@@ -11,7 +11,7 @@ class RK_LPDDR4_800(DRAMInterface):
     device_bus_width = 16
 
     # Programmable and on-the-fly burst lengths (BL = 16,32)
-    burst_length = 16
+    burst_length = 32 #burstsize: 0b01: 32
 
     # Each device has a page (row buffer) size of 1 Kbyte (1K columns x8)
     device_rowbuffer_size = "1KiB"

@@ -78,7 +78,7 @@ class IniFile:
                 self._comment="[hex value]"
             return self.get()
         def int(self,default=None)->int:
-            #confiure and extract property as a hex int
+            #confiure and extract property as a decimal int
             if default!=None:
                 self._default=str(default="0")
             self._translate_func=_int_translate
@@ -148,6 +148,8 @@ class IniFile:
             return [(k,self.prop_dict[k]._value) for k in self.prop_dict.keys()]
         def keys(self):
             return self.prop_dict.keys()
+        def __dict__(self):
+            return{k:self.prop_dict[k]._value for k in self.prop_dict.keys()}
     def __init__(self,name=None):
         self.prop_map={None:IniFile.IniGroup()}
         if name!=None:

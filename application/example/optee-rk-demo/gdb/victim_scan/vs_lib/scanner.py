@@ -289,7 +289,8 @@ class DynamicVScan:
         least_noisy_set=list(noise_d.items())[-m:]
         lab_c_d={n:self.label_count[n] for n in self.noneLabels()}
         print(f"Noisy sets ({lab_c_d})",noisy_set)
-        print("\t",[list(noise_addr_s[s[0]].items())[0] for s in noisy_set])
+        noisy_addr_list=[list(noise_addr_s[s[0]].items()) for s in noisy_set]
+        print("\t",[l[0] for l in noisy_addr_list if len(l)>0])
         print("lest noisy:",least_noisy_set)
         print("attack full hit :",self.attack_full_hit)
     def export_info(self,stream,n,addr_n,top_setn=4,noisy_n=4,noisy_addr_n=2):
@@ -301,9 +302,11 @@ class DynamicVScan:
 
         for k in self.label_list():
             self.sort_hit_count(k)
-            stream.write(f">>>>{k}->max_hit:{list(self.hit_count[k].items())[0]}\n")
-            l=list(self.generate_score_ranking(k).items())
             l_hitcount=list(self.hit_count[k].items())
+            stream.write(
+                f">>>>{k}->max_hit:{l_hitcount[0] if len(l_hitcount)>0 else None}\n")
+            l=list(self.generate_score_ranking(k).items())
+           
             for i in range(0,l_bound_or_max(n,l)):
                 s=l[i]
                 score=s[1]

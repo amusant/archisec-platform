@@ -118,8 +118,8 @@ class A53_RK3399_L2(Cache,CacheHelper):
 
 class A72_RK3399_L1(Cache,CacheHelper):
     clusivity = "mostly_incl"
-    tag_latency = 16#2
-    data_latency = 16#2
+    tag_latency = 15#2
+    data_latency = 15#2
     response_latency = 5#2
     tgts_per_mshr = 8
     # Consider the L2 a victim cache also for clean lines
@@ -130,8 +130,8 @@ class A72_RK3399_L1(Cache,CacheHelper):
     
 
 class A72_RK3399_L1I(A72_RK3399_L1):
-    size = '32kB'
-    assoc = 2
+    size = '48kB'
+    assoc = 3
     mshrs = 2
     is_read_only = True
 
@@ -157,11 +157,12 @@ class A72_RK3399_L2(Cache,CacheHelper):
     assoc = 16
     tag_latency = 2#15
     data_latency = 2#15
-    response_latency =30#15
-    mshrs = 8
-    tgts_per_mshr = 8
-    write_buffers = 8
+    response_latency =94#15
+    mshrs = 4
+    tgts_per_mshr = 4
+    write_buffers = 4
     prefetch_on_access = True
+    wb_invalidate_above = False
     clusivity = "mostly_incl"#,mostly_incl,"mostly_excl"
     # Simple stride prefetcher
     prefetcher = StridePrefetcher(degree=8, latency=1)
@@ -173,5 +174,13 @@ class A72_RK3399_L2(Cache,CacheHelper):
 
 class A72_RK3399_L2_LRU(A72_RK3399_L2):
     replacement_policy=LRURP()
+class A72_RK3399_L2_LRU_NO_PREF(A72_RK3399_L2_LRU):
+    prefetcher = NULL
 
-
+class A72_RK3399_L2_NO_PREF(A72_RK3399_L2):
+    prefetcher = NULL
+    
+class A72_RK3399_L2_NO_L1(A72_RK3399_L2_LRU):
+    prefetcher = NULL
+    tag_latency = 20#15
+    data_latency = 20#15

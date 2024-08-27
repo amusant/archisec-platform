@@ -39,6 +39,7 @@ fi
 ulimit -c unlimited
 cd /mnt/
 
+
 #for irq in /proc/irq/*
 #do
 #    if test -f $irq/smp_affinity
@@ -55,8 +56,13 @@ cd /mnt/
 #Loading kernel module
 insmod /mnt/attack_mod.ko
 mknod /dev/uncached_ram c 511 0
+
+if [ "$test_cmd_line" != "" ] ; then
+eval $test_cmd_line
+fi
 #taskset 0x10 echo "1" >/sys/kernel/attack/opti
-taskset 0x10 /mnt/attack --auto-x 132 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --l1-alias 2 --auto-bit-count 1024 1>&2
+taskset 0x10 /mnt/attack --m5 --demo 400 --res-uncached --res-size 30000 --victim-thread 5 --assoc 16 --real-time --reverse --l1-alias 2 1>&2
+#taskset 0x10 /mnt/attack --auto-x 132 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --l1-alias 2 --auto-bit-count 1024 1>&2
 #taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
 #taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
 #taskset 0x10 /mnt/attack --auto-x 166 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2

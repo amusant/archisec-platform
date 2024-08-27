@@ -267,6 +267,10 @@ class KEP_BaseBp:
         self.changeBin()
         print("GLOBAL END", self.kep)
         pass
+    def random_stop(self):
+        self.changeBin()
+        print("GLOBAL END", self.kep)
+        pass
     
     
     

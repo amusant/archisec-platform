@@ -97,6 +97,7 @@ Most of the configuration has to be done in ``Makefile`` they are however other 
 # Testing attack
 
 You can test attack on the real board with ths command
+    insmod /mnt/attack_mod.ko
     mknod /dev/uncached_ram c 511 0
     taskset 0x10 /mnt/attack --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
 # Contact

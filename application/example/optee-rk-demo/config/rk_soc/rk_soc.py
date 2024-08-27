@@ -49,7 +49,7 @@ class RKSocClass:
 
 class AtomicSocConf(RKSocClass):
 
-    fastCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
     A72_slowCPU_type=RK3399_A72_Atomic
     A53_slowCPU_type=RK3399_A53_Atomic
     A72_icache_type=None
@@ -60,13 +60,13 @@ class AtomicSocConf(RKSocClass):
     A53_l2cache_type=None
     #l3cache_type=None
 class TimingSocConf(RKSocClass):
-    fastCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
     A72_slowCPU_type=RK3399_A72_Timing
     A53_slowCPU_type=RK3399_A53_Timing
     #l3cache_type=None
     
 class CachesSocConf(RKSocClass):
-    fastCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
     A72_slowCPU_type=RK3399_A72_Atomic
     A53_slowCPU_type=RK3399_A53_Atomic
     #l3cache_type=None
@@ -77,33 +77,41 @@ class CachesSocConf(RKSocClass):
 
 class SlowSocConf(RKSocClass):
 
-    fastCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
 
     #l3cache_type=RK3399_L3
 
 class A72SlowSocConf(RKSocClass):
 
-    fastCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
     A53_slowCPU_type=RK3399_A53_Timing
 class A53SlowSocConf(RKSocClass):
 
-    fastCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
     A72_slowCPU_type=RK3399_A72_Timing
     
 class A72SlowSocNOAUTOConf(A72SlowSocConf):
     autolock_enabled=False
+    A72_l2cache_type=A72_RK3399_L2_LRU
 class A72SlowSocLRUConf(A72SlowSocConf):
     A72_l2cache_type=A72_RK3399_L2_LRU
-class A72SlowSocNOL1Conf(A72SlowSocConf):
 
+class A72SlowSocNOPREFConf(A72SlowSocConf):
+    A72_l2cache_type=A72_RK3399_L2_LRU_NO_PREF
+
+
+
+class A72SlowSocNOL1DConf(A72SlowSocConf):
+    A72_l2cache_type=A72_RK3399_L2_NO_L1
     autolock_enabled=False
-    A72_icache_type=None
     A72_dcache_type=None
+class A72SlowSocNOL1Conf(A72SlowSocNOL1DConf):
+    A72_icache_type=None
 
 class DebugSocConf(RKSocClass):
-    fastCPU_type=AtomicSimpleCPU
-    A72_slowCPU_type=AtomicSimpleCPU
-    A53_slowCPU_type=AtomicSimpleCPU
+    fastCPU_type=RK3399_AXX_Atomic
+    A72_slowCPU_type=RK3399_AXX_Atomic
+    A53_slowCPU_type=RK3399_AXX_Atomic
     A72_icache_type=None
     A72_dcache_type=None
     A53_icache_type=None
@@ -124,7 +132,9 @@ soc_conf = {
     "a53" :A53SlowSocConf,
     "a72" :A72SlowSocConf,
     "a72_noautolock" :A72SlowSocNOAUTOConf,
+    "a72_nopref" :A72SlowSocNOPREFConf,
     "a72_nol1" :A72SlowSocNOL1Conf,
+    "a72_nol1d" :A72SlowSocNOL1DConf,
     "a72_lru":A72SlowSocLRUConf,
     "timing":TimingSocConf,
     "atomic" : AtomicSocConf,   

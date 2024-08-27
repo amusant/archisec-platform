@@ -21,7 +21,7 @@ import time
 
 gdb.execute("set pagination off")
 
-
+from attack_helper.res_extract import AttackResExtracter
 
 
 
@@ -39,19 +39,22 @@ class SetupBreakpoint (BinIndpBP):
         if is_systemcall():
             self.stop()
     def auto_executable_offset(self,uart_file,help_str="attack"):
-        with open(uart_file,"r") as f:
-            for l in f.readlines():
-                if help_str in l:
-                    #print(l)
-                    m=re.search(r"__executable_start=([a-fA-F\d]+)",l)
-                    if m:
-                        #print(m.group(1))
-                        try:
-                            off=int(m.group(1),16)
-                            return off
-                        except:
-                            pass
-        return 0
+        try:
+            with open(uart_file,"r") as f:
+                for l in f.readlines():
+                    if help_str in l:
+                        #print(l)
+                        m=re.search(r"__executable_start=([a-fA-F\d]+)",l)
+                        if m:
+                            #print(m.group(1))
+                            try:
+                                off=int(m.group(1),16)
+                                return off
+                            except:
+                                pass
+        except:
+            pass
+        return 0xaaaaaaaaa000
     def stop(self):
         try:
             self.main()
@@ -95,6 +98,7 @@ class SetupBreakpoint (BinIndpBP):
             
         self._m5env["disable_attack"]="false"
         self.main_attack_bp=SetupBreakpoint.AttackStartBP("main",self.attack_elfi)
+        self.res_extract=AttackResExtracter("extract.res",[100])
         #self._m5env["attack_args"]=self.attack_args
         self.apply_env()
         monitor("flush")

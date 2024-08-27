@@ -136,8 +136,8 @@ class KEP:
         return self._name
     def name(self):
         if "%" in self._name:
-            return self.resolve_name()
-        return self._name
+            return KEP.taintName(self.resolve_name())
+        return KEP.taintName(self._name)
     def trigger_msg(self,tick):
         id_str=""
         if  self.isGlobalStart() or self.isGlobalEnd():

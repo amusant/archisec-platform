@@ -102,7 +102,13 @@
         "prime.h": "c",
         "define.h": "c",
         "log2.h": "c",
-        "module.h": "c"
+        "module.h": "c",
+        "acipher_ta.h": "c",
+        "stdlib.h": "c",
+        "fast.h": "c",
+        "cache.h": "c",
+        "timing.h": "c",
+        "pem.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

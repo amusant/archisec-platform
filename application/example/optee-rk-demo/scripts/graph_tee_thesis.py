@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[10]:
+# In[1]:
 
 
 import sys
@@ -26,7 +26,7 @@ print(extract.Point.all_subclasses())
 
 # 
 
-# In[11]:
+# In[2]:
 
 
 reload_module(extract)
@@ -51,7 +51,7 @@ tlru_rec=extract.do_from(FOLDER_TLRU,"extract.res",gdbfile="output.gdb")
 real_rec=extract.do_from(FOLDER_REAL,"output.res",gdbfile=None)
 
 
-# In[ ]:
+# In[3]:
 
 
 #dic={'3a':("_timing_14","_timing_0"), '346':("_timing_14","_timing_0")}
@@ -60,7 +60,7 @@ extract.FullPoint.Y_FUNCTION=lambda self: sum(self.timing_averages)
 
 # 
 
-# In[ ]:
+# In[4]:
 
 
 for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
@@ -71,7 +71,7 @@ for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
         extract.FullPoint.compute_local_averages(data_rec.all_p,horizon)
 
 
-# In[ ]:
+# In[5]:
 
 
 for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
@@ -84,13 +84,13 @@ for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
         raw.draw(data_rec,filename="raw.full.png")
 
 
-# In[ ]:
+# In[29]:
 
 
 roi=[0.05,0.16] 
-speed_cor=[1.0,1.0,0.98]
-offset_cor=[0,0,-0.004]
-down_sample=[2,2,1]
+speed_cor=[1.0,1.0,0.98,1.0]
+offset_cor=[0,0,-0.004,0.0]
+down_sample=[2,2,1,2]
 i=0
 
 reload_module(raw)
@@ -115,7 +115,7 @@ for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
         i+=1
 
 
-# In[ ]:
+# In[9]:
 
 
 import separability
@@ -134,31 +134,34 @@ for data_rec in [lru_rec,tlru_rec]:
         
 
 
-# In[ ]:
+# In[30]:
 
 
 reload_module(correlate)
-for data_rec in [lru_rec,tlru_rec]:
+for data_rec in [lru_rec]:
     if data_rec!=None:
         correlate.HORIZON_FACTOR=500
         correlate.HEIGHT_INCH=4
         correlate.LENGTH_INCH=12
         correlate.PT_SIZE=800
+        correlate.WSPACE=0.1
+        correlate.HSPACE=1
         correlate.SMALL_FONT_SIZE=12
         correlate.MEDIUM_FONT_SIZE=12
         correlate.BIGGER_FONT_SIZE=20
+        correlate.TICK_PER_INCH=0.5
         correlate.REVERSE_CURV_ZORDER=True
         correlate.window_draw(data_rec.all_p,no_control_group=True,path=data_rec.path(),filename="corr.wnd.svg")
 
 
-# In[ ]:
+# In[32]:
 
 
 #ZOOM ON LRU M for window measurement démo
 
 #lru_m_rec (M point are placed at the start of window, instead of inside them)
 
-roi=[0.05,0.08] 
+roi=[0.06,0.09] 
 speed_cor=[1.0,1.0,0.98]
 offset_cor=[0,0,-0.004]
 down_sample=[2,2,1]
@@ -168,7 +171,7 @@ reload_module(raw)
 reload_module(raw.sampling)
 for data_rec in [lru_m_rec]:
     if data_rec!=None:
-        raw.LENGTH_INCH=24
+        raw.LENGTH_INCH=12
         raw.HEIGHT_INCH=2.5
         raw.NO_SPECIAL= True
         raw.PT_SIZE=400
@@ -178,6 +181,7 @@ for data_rec in [lru_m_rec]:
         raw.MEDIUM_FONT_SIZE=12
         raw.BIGGER_FONT_SIZE=20
         raw.REVERSE_CURV_ZORDER=True
+        raw.NO_LEGEND=True
         roi_t=[data_rec.min_t(),data_rec.max_t()]
         scale=(roi_t[1]-roi_t[0])*speed_cor[i]
         min_t,max_t=scale*(roi[0]+offset_cor[i])+roi_t[0],(scale)*roi[1]+roi_t[0]
@@ -186,7 +190,7 @@ for data_rec in [lru_m_rec]:
         i+=1
 
 
-# In[ ]:
+# In[12]:
 
 
 import mbedtls
