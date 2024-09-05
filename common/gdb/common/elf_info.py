@@ -7,13 +7,43 @@ import elftools.dwarf.abbrevtable
 import elftools.dwarf.callframe
 import gdb_mem
 import traceback
+from elf_handler import GlobalElfHandler
+GREEN_FG="\033[92m"
+BLUE_FG="\033[94m"
+RED_FG="\033[91m"
+DEFAULT_FG="\033[39m"
 class ElfInfo:
     """This class hold the information 
         to activate a elf in a context
         It also can also notify other object 
         that the elf has been updated (loaded, activeThread changed,...)
     """
-    def __init__(self,elf,load_offset=0,loaded=True,thread=None):
+    @staticmethod
+    def GLOBAL_HANDLER()->GlobalElfHandler:
+        #can only produce one handler
+        return GlobalElfHandler()
+    def global_handler_id(self):
+        return self._global_handler_id
+    def __new__(cls,_elfi_uuid):
+        elfi_from_h=ElfInfo.GLOBAL_HANDLER().elfInfo_uuid(_elfi_uuid)
+        if elfi_from_h==None:
+            elfi=super().__new__(cls)
+            elfi._elfi_uuid=_elfi_uuid
+            return elfi
+        else:
+            return elfi_from_h
+    def isInitied(self):
+        if not hasattr(self,"_initied"):
+            return False
+        """
+        check if a ElfInfo is initied
+        Returns:
+            bool: is already initied
+        """
+        return self._initied
+    def __init__(self,elf,load_offset=0,loaded=True,thread=None,_flags=[]):
+        if self.isInitied():
+            return
         if not os.path.exists(elf):
             print("Invalid elf file:",elf)
         self._file=elf
@@ -21,11 +51,16 @@ class ElfInfo:
         self._loaded=loaded
         self._add_symbol=False
         self._thread=thread#None=All (-1 no thread)
+        self._flags=set(_flags)
+        self._global_handler_id=ElfInfo.GLOBAL_HANDLER().register(self,self.uuid())
         if self._loaded:
             gdb_mem.add_symbol_file(self._file,self._offset)
         #list of function to call when ElfInfo state is changed
         self._notify_list={}
         self._new_id=0
+        self._initied=True
+    def flags(self):
+        return list(self._flags)
     def is_symbole_active(self):
         return self._add_symbol
     def file(self)-> str:
@@ -84,6 +119,7 @@ class ElfInfo:
     def unregister(self):
         print("not implemented")
     def activate(self):
+        self.GLOBAL_HANDLER()._activate(self.global_handler_id())
         """Activate the elf file for the GDB module
         """
         if self.offset()!=0:
@@ -112,7 +148,7 @@ class ElfInfo:
         which_s=0
         #AddrOf use an extended symbol definition
         if "@" in symbol:
-            #symbol@w+offset
+            #symbol@which+offset
             e=symbol.split("@")
             symbol=e[0]
             if "+" in e[1]:
@@ -140,7 +176,15 @@ class ElfInfo:
     def __str__(self):
         return self.file()
     def descr(self):
-        return f"{self.file()}+{hex(self.offset())}"
+         return f"{GREEN_FG}{self.file()}{DEFAULT_FG} + {BLUE_FG}{hex(self.offset())}{DEFAULT_FG}"
+    def uuid(self):
+        """
+        this is used everywhere to identify elfs
+        different instance of the same elf should have different UUID
+        if they don't share the same address space
+        elf_uuid can not change easily
+        """
+        return self._elfi_uuid
 if __name__ == "__main__":
     e=ElfInfo("bin/main")
     print(e.addrOf("main"))

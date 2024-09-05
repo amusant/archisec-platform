@@ -75,7 +75,45 @@ def none_labels_gen(point,count):
         new_l=KeyExecutionPoint("None",random.randint(min_t,max_t))
         out.append(new_l)
     return out
-    
+def generate_window(temp_p,average_period,no_control_group,horizon_factor):
+
+    def horizon(name):
+        if type(horizon_factor)==dict:
+            if name in horizon_factor:
+                return average_period*horizon_factor[name]
+            print(name,"missing in HORIZON_FACTOR")
+            return average_period*horizon_factor["default"]
+        return average_period*horizon_factor
+    labels=[p for p in temp_p if p.isLabel()]
+    points=[p for p in temp_p if p.isData()]
+    labels=[l for l in labels if not l.isSpecial() and l.name()!="None"]
+    if(not no_control_group):
+        control=control_group(labels,points,horizon("None")*1.2)
+        labels+=control
+    window={}
+    bound={}
+    print("generating datasets")
+    for i in range(len(labels)):
+        try:
+            l=labels[i]
+            if l.name() not in window.keys():
+                window[l.name()]={}
+                bound[l.name()]=[]
+            if i>1 and i+1<len(labels):
+                bound[l.name()].append([labels[i-1],labels[i+1]])
+
+            print("label:",i,"/",len(labels),"keys:",window.keys(),end='\r')
+            for p in points:
+                if abs(p.x-l.x)<horizon(l.name()):
+                    if p.name() not in window[l.name()].keys():
+                        window[l.name()][p.name()]=[]
+                    new_p=p.copy()
+                    new_p.t-=l.t
+                    window[l.name()][p.name()].append(new_p)
+        except KeyboardInterrupt:
+            break
+    return window,bound
+
 def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"):
     
 
@@ -101,42 +139,25 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
     
     temp_p=[p for p in all_p if p.t>p_start.t and p.t<p_end.t]
     print("average_period:",average_period)
-    HORIZON=average_period*HORIZON_FACTOR
-    labels=[p for p in temp_p if p.isLabel()]
-    points=[p for p in temp_p if p.isData()]
-    labels=[l for l in labels if not l.isSpecial() and l.name()!="None"]
-    if(not no_control_group):
-        control=control_group(labels,points,HORIZON*1.2)
-        labels+=control
-    window={}
-    bound={}
-    print("generating datasets")
-    for i in range(len(labels)):
-        try:
-            l=labels[i]
-            if l.name() not in window.keys():
-                window[l.name()]={}
-                bound[l.name()]=[]
-            if i>1 and i+1<len(labels):
-                bound[l.name()].append([labels[i-1],labels[i+1]])
+    #_horizon=average_period*HORIZON_FACTOR
+    def horizon(name):
+        if type(HORIZON_FACTOR)==dict:
+            if name in HORIZON_FACTOR:
+                return average_period*HORIZON_FACTOR[name]
+            print(name,"missing in HORIZON_FACTOR")
+            return average_period*HORIZON_FACTOR["default"]
+        return average_period*HORIZON_FACTOR
 
-            print("label:",i,"/",len(labels),"keys:",window.keys(),end='\r')
-            for p in points:
-                if abs(p.x-l.x)<HORIZON:
-                    if p.name() not in window[l.name()].keys():
-                        window[l.name()][p.name()]=[]
-                    new_p=p.copy()
-                    new_p.t-=l.t
-                    window[l.name()][p.name()].append(new_p)
-        except KeyboardInterrupt:
-            break
+
+    window,bound=generate_window(temp_p,average_period,no_control_group,HORIZON_FACTOR)
+    
     fig_count=len(window.keys())
     print("\n")
     fig1,axes=None,None
     if VERTICAL:
-        fig1,axes=plt.subplots(fig_count,1,layout='constrained', sharey=True,sharex=True)
+        fig1,axes=plt.subplots(fig_count,1,layout='constrained', sharey=False,sharex=True)
     else:
-        fig1,axes=plt.subplots(1,fig_count,layout='constrained', sharey=True,sharex=True)
+        fig1,axes=plt.subplots(1,fig_count,layout='constrained', sharey=True,sharex=False)
     
     #sorting point by address
 
@@ -176,7 +197,7 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
             ax.legend(loc='upper left')
         else:
             pass#ax.yaxis.set_visible(False)
-        print(min_t,max_t)
+        print(l,min_t,max_t,horizon(l))
         tot_tick=round(LENGTH_INCH*TICK_PER_INCH)
         ticks=list(np.linspace(min_t, 0, (tot_tick)//2))
         ticks+=list(np.linspace(0, max_t, (tot_tick)//2))

@@ -6,6 +6,7 @@ KEP: Key Execution Point
 import re
 import traceback
 import sys
+import random
 class KEP:
     _TYPE_NAME={
         0:"Ponctual",
@@ -90,6 +91,8 @@ class KEP:
         self.length=int(m[3])
         self.info=m[4].split(',')
         self.parameters=m[5]
+        if len(m)>5:
+            self._multinames=[m[6].split(',')]
     #Special name: %gdb_var:frame%
     def resolve_gdb_var(self,coded_var:str):
         gdb_var,frame=coded_var.split(":")
@@ -100,26 +103,26 @@ class KEP:
         for i in range(int(frame)):
             gdb.selected_frame().newer()
         return str(val)
-    def resolve_name(self):
+    def resolve_name(self,_name):
         import gdb
         try:
             resolved_n=""
             c=0
             in_percent=False
-            for i in range(len(self._name)):
-                if self._name[i]=="%":
+            for i in range(len(_name)):
+                if _name[i]=="%":
                     if in_percent:
-                        coded_var=self._name[c:i]
+                        coded_var=_name[c:i]
                         resolved_n+=self.resolve_gdb_var(coded_var)
                         c=i+1#skiping percent
                         in_percent=False
                     else:
-                        resolved_n+=self._name[c:i]
+                        resolved_n+=_name[c:i]
                         c=i+1
                         in_percent=True
             if in_percent:#error
                 raise Exception("Never closed percent")
-            resolved_n+=self._name[c:]  
+            resolved_n+=_name[c:]  
             return resolved_n
         except gdb.MemoryError as e:
             print("GdbMemoryError:",str(e))
@@ -133,11 +136,20 @@ class KEP:
         except:
             traceback.print_exc(file=sys.stdout)
             
-        return self._name
+        return _name
+    def _kep_name_resolver(self,_name):
+        out=_name
+        if "%" in out:
+           out=self.resolve_name(out)
+        if self.isZoneEntry():
+            return f"entry[{out}]"
+        elif self.isZoneExit():
+            return f"exit[{out}]"
+        else:
+            out=KEP.taintName(out)
+        return out
     def name(self):
-        if "%" in self._name:
-            return KEP.taintName(self.resolve_name())
-        return KEP.taintName(self._name)
+        return self._kep_name_resolver(self,_name)
     def trigger_msg(self,tick):
         id_str=""
         if  self.isGlobalStart() or self.isGlobalEnd():
@@ -163,7 +175,6 @@ class KEP:
                 self.isFlush())
     def isClassic(self):
         """Classic KEP label are label which we are expected to study correlation with
-            
         Returns:
         """
         return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
@@ -225,6 +236,7 @@ class KEP:
     def isMessage(self):
         return self.type==21
     
+    
     def isTracker(self):
         return (self.isTrackerEntry() or self.isTrackerExit() or self.isTrackerRotate() or self.isTrackerCancel())
     def getDelay(self):
@@ -253,19 +265,28 @@ class KEP:
         if self.isSegmentExit():
             KEP._activeSegment.remove(self.name())
     def getName(self):
-        if self.isZoneEntry():
-            return f"entry[{self.name()}]"
-        elif self.isZoneExit():
-            return f"exit[{self.name()}]"
-        else:
-            return self.name()
+        return self.name()
+    def getNames(self):
+        if hasattr(self,"_multinames"):
+            return [self._kep_name_resolver(n) for n in self._multinames]
+        return [self.name()]
+    def genRandomStep(self)->int:
+        try:
+            if self.parameters[0]=="randint":
+                low_bond=int(self.parameters[1])
+                high_bond=int(self.parameters[2])
+                return random.randint(low_bond,high_bond)
+            else:
+                return -1
+        except:
+            pass
+        return -1
     def getTypeName(self):
         return self._TYPE_NAME[self.type]
     def __str__(self):
         return self.getTypeName()+":"+self.name()
     def __repr__(self):
         return f"{self.type};{self.name()};{self.pos};{self.length};{self.info};{self.parameters}"
-    
 def gen_label_list(csv_file):
     out=[]
     with open(csv_file,"r") as f:

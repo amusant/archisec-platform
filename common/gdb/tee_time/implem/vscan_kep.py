@@ -1,22 +1,10 @@
 #This file have to be imported inside gdb 
 import gdb
-import my_commands
-from tools import*
 import gdb_mem 
 from random_bp import StepBp
 from binary_inv import *
-import sys
-import random
-import datetime
-from auto_elf import *
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-import os
-import shutil
-import re
-from victim_scan.vs_lib import *
-import time
-import asyncio
-from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
+from tee_time.vs_lib import *
+
 from .base.kep import KEP_ScriptBp
 class KEP_VictimScanBp(KEP_ScriptBp):
         _SegmentControl={}
@@ -147,6 +135,21 @@ class KEP_VictimScanBp(KEP_ScriptBp):
             if self.getLength()>0:
                 self.last_tick=tic
             self.resume_message()
+            return BP_CONTINUE
+        def gen_step(self):
+            self.step = self.getKEP()
+        def schedule_next(self):
+            self.gen_step()
+            self.enabled=True
+        def stop(self):
+            self.enabled=False#disabling
+            self.dump()
+            self.scan.print_top_score()
+            self.schedule_next()
+            return False #Continue
+        def step_stop(self):
+            self.changeBin()
+            print("Not implemented")
             return BP_CONTINUE
         def report_state(self):
             self.vs_handler().SCAN().print_top_score(5)

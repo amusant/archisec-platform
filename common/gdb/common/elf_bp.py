@@ -20,7 +20,9 @@ class ElfBp:
             self._spec=elfBp._spec
             self._pc_offset=elfBp._pc_offset
             self._addr=self._elfi.addrOf(self._spec)
-            print(f"Breakpoint: {self._spec}@{hex(self._addr)}")
+
+            print(f"Underlying Bp initied: {self._spec}@{hex(self._addr)}")
+            
             super(ElfBp.UnderlyingBp,self).__init__(
                 f"*{self._addr}"
             )
@@ -35,7 +37,7 @@ class ElfBp:
                 return BP_STOP
         def __del__(self):
             self.enabled=False 
-            print(f"Removing {self._spec}@{hex(self._addr)}")
+            print(f"Removing Underlying Bp {self._spec}@{hex(self._addr)}")
             #super(ElfBp.UnderlyingBp,self).__del__()
     def __init__(self,spec,elf_i:ElfInfo,enabled=True,threads=None) -> None:
         self._elfi=elf_i
@@ -46,7 +48,9 @@ class ElfBp:
         self._thread=threads
         l=lambda : self.notified()
         self._notif_id=self._elfi.register_notify(l)
+        print(f"Breakpoint created with ELF({self._elfi.global_handler_id()}):{self._elfi.descr()}")
         self._update_enable()
+        
     def notified(self):
         self._update_enable()
     def _init_bp(self):

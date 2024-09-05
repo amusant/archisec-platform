@@ -3,7 +3,7 @@ import gdb
 import re
 import os
 import traceback,sys
-from elf_info import ElfInfo
+from elf_info import ElfInfo,GREEN_FG,BLUE_FG,RED_FG,DEFAULT_FG
 from elf_bp import ElfBp
 sys.setrecursionlimit(500)
 
@@ -59,6 +59,10 @@ class TALoadingHander:
             self._executing=val
             self._thread=thread
             self.update_elfinfo()
+        def elfi_uuid(self):
+            return f"ta:{self.uuid}"
+        def descr(self):
+            return f"exec:{self._executing},ta_entry:{self.entry_func}"
     #Handler init
     def __init__(self):
         TEE_ELF=os.environ["TEE_ELF"]
@@ -85,42 +89,49 @@ class TALoadingHander:
         return self._ta_status[uuid]
    
 class TAElfInfo(ElfInfo):
-    HANDLER=None
+    TA_HANDLER=None
     @staticmethod
     def __init_handler():
-        if TAElfInfo.HANDLER==None:
-            TAElfInfo.HANDLER=TALoadingHander()
+        if TAElfInfo.TA_HANDLER==None:
+            TAElfInfo.TA_HANDLER=TALoadingHander()
     def __new__(cls,ta_file):
         res=os.path.basename(ta_file).split(".")
         uuid=res[0]
         #initializing everything
         TAElfInfo.__init_handler()
-        TAElfInfo.HANDLER.update_ta_status(uuid)
-        ta_status=TAElfInfo.HANDLER.get_ta_status(uuid)
+        TAElfInfo.TA_HANDLER.update_ta_status(uuid)
+        ta_status=TAElfInfo.TA_HANDLER.get_ta_status(uuid)
+        elfi_uuid=ta_status.elfi_uuid()
         #Ta status is necessary created
         if ta_status.elfinfo==None:
-            ta_status.elfinfo=super().__new__(cls)
+            ta_status.elfinfo=super().__new__(cls,elfi_uuid)
             ta_status.elfinfo._ta_status=ta_status
         else:
             #skiping initialization
-            ta_status.elfinfo._skip_init=True
+            pass
         return ta_status.elfinfo
     def __init__(self,ta_file):
-        if not hasattr(self,"_skip_init"):
-            path=os.path.abspath(ta_file)
-            #self._ta_status is defined at this point
-            file=path.split(".")[0]+".elf"
-            super(TAElfInfo,self).__init__(file,0,False)
-            self._ta_status.filename=self.ta_file()
+        if self.isInitied():
+            return
+        
+        path=os.path.abspath(ta_file)
+        #self._ta_status is defined at this point
+        file=path.split(".")[0]+".elf"
+        super(TAElfInfo,self).__init__(file,0,False)
+        self._ta_status.filename=self.ta_file()
     def __del__(self):
         self.ta_status.elfinfo=None
         super(TAElfInfo,self).__del__()
     def ta_status(self)->TALoadingHander.TAStatus:
+        #cannot be None
         return self._ta_status
     def uuid(self)->str:
         return self.ta_status().uuid
     def ta_file(self):
         return self.file().split(".")[0]+".ta"
+    def descr(self):
+        return f"{GREEN_FG}{self.file()}{DEFAULT_FG} + {BLUE_FG}{self.ta_status().descr()}{DEFAULT_FG}"
+    
 
 class TABreakpoint(ElfBp):
     """

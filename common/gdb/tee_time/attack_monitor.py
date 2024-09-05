@@ -1,7 +1,7 @@
 #This file have to be imported inside gdb 
 import gdb
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from victim_scan.implem.am_base import AM_HandlerBase
+from tee_time.implem.am_base import AM_HandlerBase
 import os
 #import my_commands
 #from tools import*
@@ -17,20 +17,27 @@ import os
 #import shutil
 #import re
 #from victim_scan.vs_lib import *
-from victim_scan.vs_lib import kep
+from tee_time.vs_lib import kep
 #import time
 #import asyncio
 #
 #from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
 
-from victim_scan.vs_lib.ini_param import IniFile
+from tee_time.vs_lib.ini_param import IniFile
 from attack_helper.res_extract import AttackResExtracter
 
 
 
 
 class AttackMonitorBase(AM_HandlerBase):
-
+    #GENERAL CALLS
+    def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
+        return gdb.execute({f"monitor step:{thread},{inst_count},{reason}"})
+    def GET_GDB_REASON_CALL(self):
+        return gdb.execute("monitor getGdbReason",to_string=True)
+    def GET_SIMULATOR_TICK_CALL(self):
+        return int(gdb.execute("monitor tick",to_string=True))
+    
     def LABEL_CSV_FILE(self):
         return self.INI["general"]["label"]
     def M5_EXIT(self):

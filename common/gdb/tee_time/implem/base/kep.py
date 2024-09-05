@@ -1,17 +1,21 @@
 #This file have to be imported inside gdb 
 
-from tools import*
 import gdb_mem 
 from random_bp import StepBp
 from binary_inv import *
 
 from auto_elf import *
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from victim_scan.vs_lib import *
+from tee_time.vs_lib import *
 
-from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
 from .base import ScriptHandlerBase
+
 class KEP_ScriptBp(KEP_BaseBp):
+        def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
+            return self.handler.SCHEDULE_STEP_CALL(thread,inst_count,reason)
+        def GET_GDB_REASON_CALL(self):
+            return self.handler.GET_GDB_REASON_CALL()
+        def GET_SIMULATOR_TICK_CALL(self):
+            return self.handler.GET_SIMULATOR_TICK_CALL()
         _SegmentControl={}
         kep_bp_list=[]
         def __init__ (self,kep:KEP,elfi,handler:ScriptHandlerBase,*args,**kwargs):
@@ -35,7 +39,9 @@ class KEP_ScriptBp(KEP_BaseBp):
         def bp_stop(self):
             self.changeBin()
             return BP_CONTINUE
-
+        def step_stop(self):
+            self.changeBin()
+            return BP_CONTINUE
 
         #************************************
         #Start

@@ -1,22 +1,12 @@
 import gdb
-import my_commands
-from tools import*
 import gdb_mem 
 from random_bp import StepBp
 from binary_inv import *
 import sys
-import random
-import datetime
-from auto_elf import *
 from raw_elf import RawElfInfo
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
 import os
-import shutil
-import re
-from victim_scan.vs_lib import *
+from tee_time.vs_lib import *
 import time
-import asyncio
-from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
 def PRINT(message):
     stars=['*']*os.get_terminal_size().columns
     s=(len(stars)-len(message))//2
@@ -24,7 +14,30 @@ def PRINT(message):
     print(''.join(stars))
     print(''.join(stars[0:s])+message.upper()+''.join(stars[e:]))
     print(''.join(stars))
+class SimpleCommand(gdb.Command):
+    def __init__ (self,command:str,func):
+        self._command = command
+        self._func = func
+        super (SimpleCommand, self).__init__ (command,gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        self._func(arg)
 class ScriptHandlerBase:
+    def M5_SET_ENV(self,k,var):
+        return
+    def IS_SYSTEMCALL(self):
+        return not self.IS_FULLSYSTEM()
+    def IS_FULLSYSTEM(self):
+        return not self.IS_SYSTEMCALL()
+    def RUN_OUT_DIR(self):
+        return ""
+    def GET_CONNECT_TIME(self):
+       return 0
+    def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
+        return ""
+    def GET_GDB_REASON_CALL(self):
+        return ""
+    def GET_SIMULATOR_TICK_CALL(self):
+        return ""
     def LABEL_CSV_FILE(self):
         return "label.csv"
     def VS_REPORT_FILE(self):
@@ -76,7 +89,7 @@ class ScriptHandlerBase:
         return BP_CONTINUE
     def global_end(self,kep,bp):
         self.clock_end()
-        print("m5out:",M5OUT_DIR())
+        print("m5out:",self.RUN_OUT_DIR())
         if self.M5_EXIT():
             monitor("exit:0")
         return BP_STOP

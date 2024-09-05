@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[1]:
+# In[14]:
 
 
 import sys
@@ -26,14 +26,14 @@ print(extract.Point.all_subclasses())
 
 # 
 
-# In[2]:
+# In[15]:
 
 
 reload_module(extract)
-FOLDER_LRU_M="../m5out/scan-fs-ta-final-lru-m"
-FOLDER_LRU="../m5out/scan-fs-ta-final-lru"
-FOLDER_REAL="../m5out/real-fs-ta-lru"
-FOLDER_TLRU="../m5out/scan-fs-ta-final-tlru"
+FOLDER_LRU_M="../m5out/rk-lru-comp/scan-fs-ta-final-lru-m"
+FOLDER_LRU="../m5out/rk-lru-comp/scan-fs-ta-final-lru"
+FOLDER_REAL="../m5out/rk-lru-comp/real-fs-ta-lru"
+FOLDER_TLRU="../m5out/rk-lru-comp/scan-fs-ta-final-tlru-m"
 lru_rec=None
 tlru_rec=None
 lru_m_rec=None
@@ -51,27 +51,29 @@ tlru_rec=extract.do_from(FOLDER_TLRU,"extract.res",gdbfile="output.gdb")
 real_rec=extract.do_from(FOLDER_REAL,"output.res",gdbfile=None)
 
 
-# In[3]:
+# In[ ]:
 
 
 #dic={'3a':("_timing_14","_timing_0"), '346':("_timing_14","_timing_0")}
-extract.FullPoint.Y_FUNCTION=lambda self: sum(self.timing_averages)
+
+extract.FullPoint.Y_FUNCTION=lambda self: sum(self.ftimings)
 
 
 # 
 
-# In[4]:
+# In[ ]:
 
 
-for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
-    if data_rec!=None:
-        std=data_rec.get_avg_time_sample()
-        horizon=16*std
-        print(std,0.01e7/std,horizon)
-        extract.FullPoint.compute_local_averages(data_rec.all_p,horizon)
+#extract.FullPoint.Y_FUNCTION=lambda self: sum(self.timing_averages)
+#for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
+#    if data_rec!=None:
+#        std=data_rec.get_avg_time_sample()
+#        horizon=16*std
+#        print(std,0.01e7/std,horizon)
+#        extract.FullPoint.compute_local_averages(data_rec.all_p,horizon)
 
 
-# In[5]:
+# In[ ]:
 
 
 for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
@@ -84,7 +86,7 @@ for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
         raw.draw(data_rec,filename="raw.full.png")
 
 
-# In[29]:
+# In[ ]:
 
 
 roi=[0.05,0.16] 
@@ -115,7 +117,7 @@ for data_rec in [lru_rec,tlru_rec,real_rec,lru_m_rec]:
         i+=1
 
 
-# In[9]:
+# In[ ]:
 
 
 import separability
@@ -134,7 +136,7 @@ for data_rec in [lru_rec,tlru_rec]:
         
 
 
-# In[30]:
+# In[ ]:
 
 
 reload_module(correlate)
@@ -154,7 +156,7 @@ for data_rec in [lru_rec]:
         correlate.window_draw(data_rec.all_p,no_control_group=True,path=data_rec.path(),filename="corr.wnd.svg")
 
 
-# In[32]:
+# In[ ]:
 
 
 #ZOOM ON LRU M for window measurement démo
@@ -190,7 +192,7 @@ for data_rec in [lru_m_rec]:
         i+=1
 
 
-# In[12]:
+# In[ ]:
 
 
 import mbedtls

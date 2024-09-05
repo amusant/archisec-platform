@@ -264,24 +264,3 @@ def _resolve_address(addr:GdbAddr):
         return f"stack(0x{fp:x})? + 0x{d:x}"
     else:   
         return out
-
-def dump_cache(target="0,l2"):
-    """dump cache
-
-        return a list [paddr,set,way]
-    Args:
-        cache entry example:
-            Addr: 0x80f80080, Block: state: 6 (E) writable: 1 readable: 1 dirty: 0 prefetched: 0 | tag: 0x80f8 secure: 0 valid: 1 | set: 0x2 way: 0x1
-    """
-    out=gdb.execute("monitor dumpCacheRaw:"+target,to_string=True)
-    time=gdb.execute("monitor tick",to_string=True)
-    
-    blocks=[]
-    for l in out.split("\n"):
-            m=re.search("^\tAddr: (0x[a-f|\d]*).+ set: (0x[a-f|\d]*) way: (0x[a-f|\d]*)",l)
-            if m:
-                blocks.append((m.group(1),m.group(2),m.group(3)))
-            m=re.search("^\tAddr: (0x[a-f|\d]*).+VA=([a-f|\d]*)",l)
-            if m:
-                TRANSLATION_TABLE[m.group(1)]="0x"+m.group(2)
-    return blocks

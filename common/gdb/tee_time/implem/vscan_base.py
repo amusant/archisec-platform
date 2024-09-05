@@ -1,24 +1,18 @@
 #This file have to be imported inside gdb 
 import gdb
-import my_commands
-from tools import*
 import gdb_mem 
 from random_bp import StepBp
 from binary_inv import *
 import sys
 import random
 import datetime
-from auto_elf import *
 from raw_elf import RawElfInfo
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
 import os
 import shutil
 import re
-from victim_scan.vs_lib import *
-import time
-import asyncio
+from tee_time.vs_lib import *
 from .vscan_kep import KEP_VictimScanBp 
-from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
+from tee_time.vs_lib.dump_helper.cache import CacheDumpHelper
 from .vscan_setupbp import VictimScan_SetupBreakpoint
 from .base.base import ScriptHandlerBase,PRINT
 
@@ -33,7 +27,10 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
     DROP_UNSECURE=True
     ATTACK_THREAD=0
     VICTIM_THREAD=1
+
     #You can redefine everything here to change Victim Scan configuration
+    def CREATE_DUMP_HELPER(self):
+        return CacheDumpHelper(self.ASSOC())
     def ASSOC(self):
         #return current assoc
         return self.__asoc
@@ -83,12 +80,13 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
 
     def INIT_POLICY(self):
         ##inti vs policy and dump_heler
-        self.dump_helper=CacheDumpHelper(self.ASSOC())
+        self.dump_helper=self.CREATE_DUMP_HELPER()
         self.vs_policy=VictimScanPolicyBase.match_policy(
         self.TRACKER_MODE,
         dump_helper=self.dump_helper,
         reject_unsecure=self.DROP_UNSECURE)
 
+    #more technical a function (harder to override)
     def caches_flush(self):
         """
         When  to  flush:
@@ -121,7 +119,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         addons=""
         addons+="\n"+about_txt+"\n"
         addons+=f"\n Time in s: \n ROI_time={end_time-self.start_time}\n"
-        addons+=f"Run_time={end_time-GET_CONNECT_TIME()}\n"
+        addons+=f"Run_time={end_time-self.GET_CONNECT_TIME()}\n"
         #addons+=terminal_txt+"\n"
         addons+=f"VICTIM_ELF={self.GET_VICTIM_ELFI().file()}\n"
         for g in globals().items():
@@ -198,7 +196,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         self.m5end=LeaveGem5WhenExit()
         header=self.SCAN().print_top_score()
         self.generateReport()
-        print("m5out:",M5OUT_DIR())
+        print("m5out:",self.RUN_OUT_DIR())
         if self.M5_EXIT():
             monitor("exit:0")
         return BP_STOP

@@ -1,18 +1,37 @@
 
 import gdb
-from tools import *
 import sys,traceback
 
+class Executor:
+    def __init__(self, cmd):
+        self.__cmd = cmd
+
+    def __call__(self):
+        gdb.execute(self.__cmd)
+    def post(self):
+        gdb.post_event(self)
 class StepBpHandler:
+    #command description
+    def _SCHEDULE_STEP_CMD(self,thread,inst_count,reason):
+        return f"monitor step:{thread},{inst_count},{reason}"
+    def _GET_GDB_REASON_CMD(self):
+        return "monitor getGdbReason"
+    def _GET_TICK_CMD(self):
+        return "monitor tick"
+    #excecute command
+    def schedule_step(self,thread,inst_count,reason):
+        gdb.execute(self._SCHEDULE_STEP_CMD(thread,inst_count,reason),to_string=True)
+    def getGdbReason(self):
+        return gdb.execute(self._GET_GDB_REASON_CMD(),to_string=True)
+    def tick(self):
+        return int(gdb.execute(self._GET_TICK_CMD()))
     def __init__(self):
         self.queue={}
         self.register_handler()
-    def getReason(self):
-        return monitor("getGdbReason",to_string=True)
+
     def thread_count(self):
         return len(gdb.selected_inferior().threads())
-    def step_message(self,thread,inst_count,reason):
-        monitor(f"step:{thread},{inst_count},{reason}",to_string=True)
+
     def BP_check(self,bp):#return True if correct
         if bp.__step<=0:
             return False
@@ -20,7 +39,7 @@ class StepBpHandler:
             return False
         return True
     def hup_handler(self):
-        id=self.getReason()
+        id=self.getGdbReason()
         if not id in self.queue.keys():
             print ("unkown StepBp id:",id)
             return False #continue
@@ -35,7 +54,7 @@ class StepBpHandler:
         return r
     
     def updateTick(self):
-        t=tick()
+        t=self.tick()
         if not hasattr(self,"curr_tick") or self.curr_tick!=t:
             self.curr_tick=t
             self.bp_on_curr_tick=0
@@ -54,7 +73,7 @@ class StepBpHandler:
     def schedule_next(self,id):
         bp=self.queue[id]
         bp.__scheduled=True
-        self.step_message(bp.__thread,bp.__step,id)
+        self.schedule_step(bp.__thread,bp.__step,id)
     def deschedule(self,bp):
         if hasattr(bp,"__id"):
             id=bp.__id
@@ -78,13 +97,15 @@ class StepBpHandler:
         gdb.events.stop.connect(stop_handler)
 
 class StepBp:
+    _STEP_HANDLER_TYPE=StepBpHandler
     step=0
     thread=0
     enabled=False
     @classmethod
     def _init_master_handler(self):
         if not hasattr(StepBp,"MASTER_HANDLER"):
-            StepBp.MASTER_HANDLER=StepBpHandler()
+            #Only one master handler is allowed
+            StepBp.MASTER_HANDLER=self._STEP_HANDLER_TYPE()
     def __init__(self,step=-1,thread=-1,enabled=False):
         if thread<0:
             thread=gdb.selected_thread().num-1

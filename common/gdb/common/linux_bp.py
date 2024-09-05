@@ -6,11 +6,11 @@ import traceback
 import sys
 import os
 from elf_bp import ElfBp,ElfInfo
-
+from elf_handler import GlobalElfHandler
 def thread():
     return gdb.selected_thread().num-1
 class LinuxOSBP(ElfBp):
-    OS_ELF=ElfInfo(os.environ["OS_ELF"])
+    OS_ELF=GlobalElfHandler.instance().elfInfo_flag("linux")
     def __init__(self,spec):
         if self.OS_ELF==None:
             print("Error please define environment variable OS_ELF")
@@ -102,12 +102,17 @@ class LinuxHandler:
             if self.elfinfo!=None:
                 if len(self._threads)>1:
                     self._thread=None#All threds
-                    self.load()
+                    self.elfinfo.load()
                 elif len(self._threads)>0:
                     self._thread=self._threads[0]#current thread
                     self.elfinfo.load()
                 else:
                     self.elfinfo.unload()
+        def elfi_uuid(self):
+           if self.elfinfo!=None:
+               return self.elfinfo.uuid()
+           else:
+               return "linux:self.fs_name"
         def name(self):
             return self.fs_name
     def __init__(self):
@@ -159,32 +164,38 @@ class LinuxHandler:
         if not name in self._bin_status.keys():
             return None
         return self._bin_status[name]
+
     
 class LinuxElfInfo(ElfInfo):
-    HANDLER=None
+    _LINUX_HANDLER=None
+    @staticmethod
+    def LINUX_HANDLER()->LinuxHandler:
+        return LinuxElfInfo._LINUX_HANDLER
     @staticmethod
     def __init_handler():
-        if LinuxElfInfo.HANDLER==None:
-            LinuxElfInfo.HANDLER= LinuxHandler()
+        if LinuxElfInfo.LINUX_HANDLER()==None:
+            LinuxElfInfo._LINUX_HANDLER= LinuxHandler()
     def __new__(cls,unix_file,fs_name):
         #initializing everything
         LinuxElfInfo.__init_handler()
-        LinuxElfInfo.HANDLER.update_bin_status(fs_name)
-        bin_status=LinuxElfInfo.HANDLER.get_bin_status(fs_name)
-        #Ta status is necessary created
+        LinuxElfInfo.LINUX_HANDLER().update_bin_status(fs_name)
+        bin_status=LinuxElfInfo.LINUX_HANDLER().get_bin_status(fs_name)
+        elfi_uuid=bin_status.elfi_uuid()
+        #bin status is necessary created
         if bin_status.elfinfo==None:
-            bin_status.elfinfo=super().__new__(cls)
+            bin_status.elfinfo=super().__new__(cls,elfi_uuid)
             bin_status.elfinfo._bin_status=bin_status
         else:
             #skiping initialization
-            bin_status.elfinfo._skip_init=True
+            pass
         return bin_status.elfinfo
     def __init__(self,unix_file,fs_name):
-        if not hasattr(self,"_skip_init"):
-            #self._bin_status is defined at this point
-            super(LinuxElfInfo,self).__init__(unix_file,0,False)
-            self._fs_name=fs_name
-            self.bin_status().filename=unix_file
+        if self.isInitied():
+            return
+        #self._bin_status is defined at this point
+        super(LinuxElfInfo,self).__init__(unix_file,0,False)
+        self._fs_name=fs_name
+        self.bin_status().filename=unix_file
     def bin_status(self)->LinuxHandler.BinStatus:
         return self._bin_status
     def pids(self):
@@ -208,9 +219,9 @@ class linuxBpHandlerCmd (gdb.Command):
             "linuxBpHandler",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        if LinuxElfInfo.HANDLER!=None:
+        if LinuxElfInfo.LINUX_HANDLER!=None:
             print("bin status:")
-            for n,b in LinuxElfInfo.HANDLER._bin_status.items():
+            for n,b in LinuxElfInfo.LINUX_HANDLER._bin_status.items():
                 print(n,":",b.pids,b._threads,"|",b.elfinfo)
 linuxBpHandlerCmd()
 
@@ -222,9 +233,9 @@ class linuxBpHandlerSwitchOffCmd (gdb.Command):
             "linuxBpHandlerOff",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        if LinuxElfInfo.HANDLER!=None:
-            LinuxElfInfo.HANDLER.switch_ExecveatBP(False)
-            LinuxElfInfo.HANDLER.switch_ResumeBP(False)
+        if LinuxElfInfo.LINUX_HANDLER()!=None:
+            LinuxElfInfo.LINUX_HANDLER().switch_ExecveatBP(False)
+            LinuxElfInfo.LINUX_HANDLER().switch_ResumeBP(False)
 class linuxBpHandlerSwitchOnCmd (gdb.Command):
     """ Handler Information"""
     def __init__ (self):
@@ -232,9 +243,9 @@ class linuxBpHandlerSwitchOnCmd (gdb.Command):
             "linuxBpHandlerOn",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        if LinuxElfInfo.HANDLER!=None:
-            LinuxElfInfo.HANDLER.switch_ExecveatBP(True)
-            LinuxElfInfo.HANDLER.update_resumeBP()
+        if LinuxElfInfo.LINUX_HANDLER()!=None:
+            LinuxElfInfo.LINUX_HANDLER().switch_ExecveatBP(True)
+            LinuxElfInfo.LINUX_HANDLER().update_resumeBP()
 
 linuxBpHandlerSwitchOnCmd()
 linuxBpHandlerSwitchOffCmd()

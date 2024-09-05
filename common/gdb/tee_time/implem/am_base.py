@@ -1,13 +1,11 @@
 #This file have to be imported inside gdb 
 import gdb
-from tools import *
 from binary_inv import *
-import my_commands
 import datetime
-from victim_scan.vs_lib import *
+from tee_time.vs_lib import *
 from raw_elf import RawElfInfo
 
-from .base.base import ScriptHandlerBase
+from .base.base import ScriptHandlerBase,SimpleCommand
 from .am_attack import AM_AttackHandlerBase
 from .am_setupbp import AM_SetupBreakpointBase
 from .am_kep import KEP_AttackMonitorBp
@@ -76,8 +74,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.endBP=self.AM_KEP_Bp.isolateEndBp(self.kep_bp_list)
         self.firstBP.create()
         self.endBP.create()
-        my_commands.SimpleCommand("deployExtractOnFly",lambda arg: self.attack_handler.deploy_extract_on_fly(arg)) 
-        my_commands.SimpleCommand("AttackCounterStop",lambda arg: self.attack_handler.register_counter_stop(arg)) 
+        SimpleCommand("deployExtractOnFly",lambda arg: self.attack_handler.deploy_extract_on_fly(arg)) 
+        SimpleCommand("AttackCounterStop",lambda arg: self.attack_handler.register_counter_stop(arg)) 
     def __init__(self,setup_spec,m5env):
         super().__init__(m5env)
         self.m5env()["disable_attack"]="false"

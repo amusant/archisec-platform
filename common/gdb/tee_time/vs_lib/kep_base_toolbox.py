@@ -4,13 +4,13 @@ import os
 import shutil
 import re
 from .kep import KEP,gen_label_list,get_GlobalStart
-from binary_inv import BinIndpBP,BP_CONTINUE,BP_STOP
+from binary_inv import BP_CONTINUE,BP_STOP
 from elf_bp import ElfBp
 from elf_info import ElfInfo
-from random_bp import StepBp
+from random_bp import StepBp,StepBpHandler
 from TA_bp import TABreakpoint,TAElfInfo
 from linux_bp import LinuxBreakpoint,LinuxElfInfo
-from tools import tick,monitor
+
 import traceback
 import sys
 class KEPElfBp(ElfBp):
@@ -58,7 +58,17 @@ class KEPLinuxBp(LinuxBreakpoint):
         except:
             traceback.print_exc(file=sys.stdout)
         return BP_STOP
+class KEPStepBpHandler(KEPStepBp):
+    def schedule_step(self,thread,inst_count,reason):
+        return
+    def getGdbReason(self):
+        return ""
+    def tick(self):
+        return ""
+
 class KEPStepBp(StepBp):
+    _STEP_HANDLER_TYPE=KEPStepBpHandler
+    #Passing function arround
     def __init__(self, step, thread,KEPbp,fun):
         #default: thread=-1, step=-1
         self.KEPbp=KEPbp
@@ -110,6 +120,10 @@ class KEP_BaseBp:
     """This class doesn't create any Breakpoint when inited 
     but provide basic tools to handle breakpoint based on KEPs
     """
+    #GDB API COMMAND
+    def GET_SIMULATOR_TICK_CALL(self):
+        return ""
+    
     ELFINFO_CLASS=ElfInfo
     BP_CLASS=KEPElfBp#pos,bin,KEP,fun
     STEP_BP_CLASS=KEPStepBp#step,thread,KEP,fun
@@ -156,12 +170,14 @@ class KEP_BaseBp:
     def new_scope_exit_bp(self,stop_fun,frame=0):
         return self.SCOPE_BP_CLASS(frame,self.elfi,
                 self,stop_fun)
+    def getKEP(self)->KEP:
+        return self.kep
     def name(self):
         return self.kep.getName()
     def getDelay(self):
         return self.kep.getDelay()
     def getTick(self):
-        return tick()
+        return self.GET_SIMULATOR_TICK_CALL()
     def getLength(self):
         return self.kep.getLength()
     def getCurrentThread(self):
@@ -204,13 +220,22 @@ class KEP_BaseBp:
         elif self.kep.isSpecial() or self.kep.isMessage():
             self.bp=self.new_bp(self.kep.pos,self.message_stop)
         elif self.kep.isRandom():
-            print("not implemented")
+            self.step_create(self.kep.genRandomStep())
         else:
-            print("type not implemented")
+            print("kep type:",self.kep.getTypeName()," not implemented")
     def remove(self):
         if hasattr(self,"bp"):
             self.bp.__del__()
             del self.bp
+        if hasattr(self,"delay_bp"):
+            self.delay_bp.__del__()
+            del self.delay_bp
+        if hasattr(self,"scope_bp"):
+            self.scope_bp.__del__()
+            del self.scope_bp
+        if hasattr(self,"step_bp"):
+            self.step_bp.__del__()
+            del self.step_bp
     def delay_create(self):
         if (self.kep.isDelayed() or self.kep.isRestricted() or self.kep.isScoped()
         or self.kep.isScopedTracker()):
@@ -224,6 +249,17 @@ class KEP_BaseBp:
                     self.delay_bp.enabled=True
             else:
                 self.delay_bp=self.new_step_bp(delay,self.delay_stop)
+    def step_create(self,step_count):
+        if(self.kep.isRandom()):
+            if hasattr(self,"step_bp"):
+                if self.step_bp.isEnabled():
+                    self.step_bp.__del__()
+                    self.step_bp=self.new_step_bp(delay,step_count)
+                else:
+                    self.step_bp.step=step_count
+                    self.delay_bp.enabled=True
+            else:
+                self.step_count=self.new_step_bp(step_count,self.step_stop)
     def scope_create(self):
         if self.kep.isScoped() or self.kep.isScopedTracker():
             if hasattr(self,"scope_bp"):
@@ -257,6 +293,11 @@ class KEP_BaseBp:
     def scope_stop(self):
         self.changeBin()
         print("SCOPE EXIT STOP", self.kep)
+        return BP_CONTINUE
+        pass
+    def step_stop(self):
+        self.changeBin()
+        print("STEP STOP", self.kep)
         return BP_CONTINUE
         pass
     def global_start(self):

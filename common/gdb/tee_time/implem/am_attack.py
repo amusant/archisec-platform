@@ -1,25 +1,14 @@
 
 #This file have to be imported inside gdb 
 import gdb
-import my_commands
-from tools import*
 import gdb_mem 
 from random_bp import StepBp
 from binary_inv import *
 import sys
-import random
-import datetime
-from auto_elf import *
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from victim_scan.vs_lib import *
+from tee_time.vs_lib import *
 from raw_elf import RawElfInfo
-import os
-import shutil
-import re
 import ast
 
-import time
-from attack_helper.res_extract import AttackResExtracter
 
 class AM_AttackHandlerBase(AttackHandler):
     class IRQ_BP(gdb.Breakpoint):

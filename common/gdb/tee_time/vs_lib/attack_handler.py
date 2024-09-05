@@ -67,12 +67,12 @@ class AttackHandler:
         self.extracter=None
     def attack_elfi(self):
         return self.elfi
-    def getCNT(self):
-        if self.attack_thread!=None:
-            pmc=monitor("PMCCNTR:0,"+str(self.attack_thread),to_string=True)
-            return pmc
+    def getCNT(self)->int:
+        return 0
         
     def create_handler_bps(self):
+        """Create start and stop Bp
+        """
         self.start_bp=self.create_bp(self.start,self.start_stop)
         self.end_bp=self.create_bp(self.end,self.end_stop)
             

@@ -1,4 +1,4 @@
-from .victim_scan_lib import *
+from .kep_base_toolbox import *
 from .attack_handler import AttackHandler
 from .scanner import *
 from .ini_param import *

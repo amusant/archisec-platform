@@ -77,7 +77,7 @@ class FullPoint(DataPoint):
         """
         match=re.match(FullPoint.REGEX,line)
         if match:
-            id=match.group(2)
+            id=str(match.group(2))
             start=int(match.group(3))
             end=int(match.group(4))
             count=int(match.group(5))
@@ -125,7 +125,9 @@ class FullPoint(DataPoint):
         if FullPoint.UNIFIED_NAME:
             m=re.search(r"(0x[a-fA-F\d]+)",self.id)
             if m:
-                return m.group(1)#first hex number
+                out=m.group(1)
+                
+                return out.replace("'","")#first hex number
         return self.id
     def isTiming(self):
             return True

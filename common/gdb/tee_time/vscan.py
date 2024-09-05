@@ -1,8 +1,9 @@
 #This file have to be imported inside gdb 
 import gdb
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from victim_scan.implem.vscan_base import VictimScanHandlerBase
+from tee_time.implem.vscan_base import VictimScanHandlerBase
 import os
+from tools import is_systemcall,is_fullsystem,m5setenv
 #import my_commands
 #from tools import*
 #import gdb_mem 
@@ -17,13 +18,12 @@ import os
 #import shutil
 #import re
 #from victim_scan.vs_lib import *
-from victim_scan.vs_lib import kep
+from tee_time.vs_lib import kep
 #import time
 #import asyncio
 #
-#from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
 
-from victim_scan.vs_lib.ini_param import IniFile
+from tee_time.vs_lib.ini_param import IniFile
 
 
 
@@ -37,6 +37,24 @@ class VictimScanBase(VictimScanHandlerBase):
     DROP_UNSECURE=True
     ATTACK_THREAD=0
     VICTIM_THREAD=1
+    #GENERAL CALLS for simulator 
+    def RUN_OUT_DIR(self):
+        return M5OUT_DIR()
+    def GET_CONNECT_TIME(self):
+       return GET_CONNECT_TIME()
+    def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
+        return gdb.execute({f"monitor step:{thread},{inst_count},{reason}"})
+    def GET_GDB_REASON_CALL(self):
+        return gdb.execute("monitor getGdbReason",to_string=True)
+    def GET_SIMULATOR_TICK_CALL(self):
+        return int(gdb.execute("monitor tick",to_string=True))
+    def IS_SYSTEMCALL(self):
+        return is_systemcall()
+    def IS_FULLSYSTEM(self):
+        return is_fullsystem()
+    def M5_SET_ENV(self,k,var):
+        return m5setenv(k,var)
+    
     def LABEL_CSV(self):
         return self.INI["general"]["label"]
     def VS_REPORT_FILE(self):
@@ -58,11 +76,12 @@ class VictimScanBase(VictimScanHandlerBase):
         return "l2"
     def THREAD_TO_CPU(self,thread):
         return thread-4
+    def FLUSH_VICTIM(self):
+        return False
     #Cache FLUSH CMD
     def FLUSH_L2_CMDS(self):
         return [f"monitor exec:{self.L2_SIMOBJECT()}.memEvict()"]
-    def FLUSH_VICTIM(self):
-        return False
+
     def FLUSH_L1_CMDS(self):
         if self.FLUSH_VICTIM():
             return [
@@ -76,7 +95,7 @@ class VictimScanBase(VictimScanHandlerBase):
             f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.ATTACK_THREAD),'dcache')}.memEvict()",
             f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.ATTACK_THREAD),'icache')}.memEvict()",
             ]
-    #Command for VSCAn
+    #Command for VSCAN
     def DUMP_TARGET(self):
         return f"{self.CACHE_TARGET()},{self.DUMP_TARGET()}"
     def DUMP_CACHE_CMD(self):
@@ -85,6 +104,8 @@ class VictimScanBase(VictimScanHandlerBase):
        return f"monitor exec:print(system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.tags.finishTracking())"
     def TRACK_CMD(self):
         return f"monitor exec:system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.tags.startTracking()"
+    
+
     
     def _GET_VICTIM_ELFI(self):
         _elf_file=self.INI["general"]["VICTIM_ELF"]
