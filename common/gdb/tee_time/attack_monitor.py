@@ -1,6 +1,7 @@
 #This file have to be imported inside gdb 
 import gdb
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
+from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
 from tee_time.implem.am_base import AM_HandlerBase
 import os
 #import my_commands
@@ -37,7 +38,8 @@ class AttackMonitorBase(AM_HandlerBase):
         return gdb.execute("monitor getGdbReason",to_string=True)
     def GET_SIMULATOR_TICK_CALL(self):
         return int(gdb.execute("monitor tick",to_string=True))
-    
+    def THREAD_TO_CPU(self,thread):
+        return thread-4
     def LABEL_CSV_FILE(self):
         return self.INI["general"]["label"]
     def M5_EXIT(self):
@@ -58,13 +60,26 @@ class AttackMonitorBase(AM_HandlerBase):
         return "monitor PMCCNTR:1,"+str(self.attack_thread()-4)
     def IRQ_DEBUG(self):
         return self.INI["attack"]("IRQ_DEBUG").flag(False)
-    def GO_FAST(self):
+    def IS_SYSTEMCALL(self):
+        return is_systemcall()
+    def IS_FULLSYSTEM(self):
+        return is_fullsystem()
+    def M5_SET_ENV(self,k,var):
+        return m5setenv(k,var)
+    def GO_FAST_ENABLED(self):
         return self.INI["general"]("FAST").flag(True)
+    def GO_FAST(self):
+        goFast()
+    def GO_SLOW(self):
+        goSlow()
+        gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{1}:on")
+        gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{0}:on")
     def OUTPUT_GDB(self):
         return "output.gdb"
     def EXTRACT_RES_OUT(self):
         return "extract.res"
-    
+    def CLUSTER_TARGET(self):
+        return "1"
     def GET_EXTRACTER(self):
         return AttackResExtracter(self.EXTRACT_RES_OUT(),self.KD_states)
     def _GET_VICTIM_ELFI(self):

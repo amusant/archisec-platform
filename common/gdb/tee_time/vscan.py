@@ -3,8 +3,8 @@ import gdb
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
 from tee_time.implem.vscan_base import VictimScanHandlerBase
 import os
-from tools import is_systemcall,is_fullsystem,m5setenv
-#import my_commands
+from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
+import my_commands
 #from tools import*
 #import gdb_mem 
 #from random_bp import StepBp
@@ -64,10 +64,18 @@ class VictimScanBase(VictimScanHandlerBase):
             self.__asoc=int(gdb.execute(f"monitor exec:print(str({self.L2_SIMOBJECT()}.assoc))",to_string=True))
         return self.__asoc
     #General settings.
-    def GO_FAST(self):
+    def GO_FAST_ENABLED(self):
         return self.INI["general"]("FAST").flag(True)
-    def M5_EXIT(self):
+    def GO_FAST(self):
+        goFast()
+    def GO_SLOW(self):
+        goSlow()
+        gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{self.THREAD_TO_CPU(self.ATTACK_THREAD)}:on")
+        gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{self.THREAD_TO_CPU(self.VICTIM_THREAD)}:on")
+    def M5_EXIT_ENABLED(self):
         return self.INI["general"]("M5_EXIT").flag(False)
+    def M5_EXIT(self):
+        gdb.execute("monitor exit:0")
     def ATTACK_OUTPUT(self):
         return "system.platform.uart2.terminal"
     def CLUSTER_TARGET(self):

@@ -6,6 +6,7 @@ from binary_inv import *
 import sys
 import random
 import datetime
+import time
 from raw_elf import RawElfInfo
 import os
 import shutil
@@ -34,8 +35,6 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
     def ASSOC(self):
         #return current assoc
         return self.__asoc
-    def GO_FAST(self):
-        return True
     def ATTACK_OUTPUT(self):
         return "system.platform.uart2.terminal"
     def CLUSTER_TARGET(self):
@@ -162,9 +161,8 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         self.ATTACK_THREAD=5 if self.victim_th==4 else 4
         self.THREAD_NUM=len(gdb.selected_inferior().threads())
         PRINT("STARTING")
-        goSlow()
-        gdb.execute("anotateMMU 1:1:on")
-        gdb.execute("anotateMMU 1:0:on")
+        self.GO_SLOW()
+
         for p in self.kep_bp_list:
             print(p.kep)
             p.create()
@@ -193,12 +191,11 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         bp.enabled=False
         self.finishTrackingCurr(True)
         PRINT("FINISHED")
-        self.m5end=LeaveGem5WhenExit()
         header=self.SCAN().print_top_score()
         self.generateReport()
         print("m5out:",self.RUN_OUT_DIR())
-        if self.M5_EXIT():
-            monitor("exit:0")
+        if self.M5_EXIT_ENABLED():
+            self.M5_EXIT()
         return BP_STOP
      
 

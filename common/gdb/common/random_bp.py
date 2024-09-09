@@ -93,7 +93,7 @@ class StepBpHandler:
                 print(type(event),event,event.stop_signal)
                 print(type(self),e)
                 traceback.print_exc(file=sys.stdout)
-        print("registering StepBpHandler")
+        print("registering stepBpHandler:",type(self))
         gdb.events.stop.connect(stop_handler)
 
 class StepBp:

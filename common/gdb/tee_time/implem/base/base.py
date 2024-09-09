@@ -38,10 +38,23 @@ class ScriptHandlerBase:
         return ""
     def GET_SIMULATOR_TICK_CALL(self):
         return ""
-    def LABEL_CSV_FILE(self):
+    #Simulator fast mode
+    def GO_FAST_ENABLED(self):
+        return True
+    def GO_FAST(self):
+        return True
+    def GO_SLOW(self):
+        return True
+    def M5_EXIT(self):
+        return 
+    def M5_EXIT_ENABLED(self):
+        return False
+    #KEP/KDS communication
+    def LABEL_CSV_FILE(self):#contains KEPS
         return "label.csv"
-    def VS_REPORT_FILE(self):
+    def VS_REPORT_FILE(self):#VictimScan result
         return "report.txt"
+    
     def _GET_VICTIM_ELFI(self):
         _elf_file="example.elf"
         _elf_file_system_name=""
@@ -52,8 +65,7 @@ class ScriptHandlerBase:
         _elf_file_system_name=""
         _elf_type="ta"
         return self._get_elfi(_elf_file,_elf_type,_elf_file_system_name)
-    def M5_EXIT(self):
-        return False
+
     def GET_VICTIM_ELFI(self):
         if not hasattr(self,"_victim_elfi"):
             self._victim_elfi=self._GET_VICTIM_ELFI()
@@ -64,7 +76,7 @@ class ScriptHandlerBase:
         return self._attack_elfi
     def _get_elfi(self,_elf_file,_elf_type="elf",_elf_system_name=None,
         _load_offset=0,_threads=None):
-        if is_fullsystem():
+        if self.IS_FULLSYSTEM():
             if _elf_type=="elf":
                 return RawElfInfo(_elf_file,load_offset=_load_offset,thread=_threads)
             elif _elf_type=="ta":
@@ -96,5 +108,6 @@ class ScriptHandlerBase:
     def m5env(self):
         return self._m5env
     def __init__(self,m5env={}):
+        KEPStepBp._init_master_handler()
         self._m5env=m5env
         pass

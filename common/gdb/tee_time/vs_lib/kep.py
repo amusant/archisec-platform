@@ -92,7 +92,8 @@ class KEP:
         self.info=m[4].split(',')
         self.parameters=m[5]
         if len(m)>5:
-            self._multinames=[m[6].split(',')]
+            if "," in m:
+                self._multinames=[m[6].split(',')]
     #Special name: %gdb_var:frame%
     def resolve_gdb_var(self,coded_var:str):
         gdb_var,frame=coded_var.split(":")
@@ -149,7 +150,7 @@ class KEP:
             out=KEP.taintName(out)
         return out
     def name(self):
-        return self._kep_name_resolver(self,_name)
+        return self._kep_name_resolver(self._name)
     def trigger_msg(self,tick):
         id_str=""
         if  self.isGlobalStart() or self.isGlobalEnd():

@@ -155,8 +155,6 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.victim_th=gdb.selected_thread().num-1
         self.init_vic_irq_breakpoint()
         PRINT("STARTING")
-        gdb.execute("anotateMMU 1:0:on")
-        gdb.execute("anotateMMU 1:1:on")
         with open(self.OUTPUT_GDB(), "w+") as f:
             f.write(f"{str(datetime.datetime.now())}\n")
         bp.trigger_kep()

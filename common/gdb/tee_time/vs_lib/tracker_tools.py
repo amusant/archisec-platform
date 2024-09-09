@@ -1,5 +1,4 @@
 import gdb
-from .dump_format import *
 from .policy.policy import VictimScanPolicyBase
 from .policy.nhit import N_Hit_VSPolicy
 from .policy.onehit import One_Hit_VSPolicy

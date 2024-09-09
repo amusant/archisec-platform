@@ -58,7 +58,7 @@ class KEPLinuxBp(LinuxBreakpoint):
         except:
             traceback.print_exc(file=sys.stdout)
         return BP_STOP
-class KEPStepBpHandler(KEPStepBp):
+class KEPStepBpHandler(StepBpHandler):
     def schedule_step(self,thread,inst_count,reason):
         return
     def getGdbReason(self):

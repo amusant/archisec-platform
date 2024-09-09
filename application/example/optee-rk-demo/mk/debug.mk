@@ -60,8 +60,8 @@ gdb-m5env:
 gdb-attack:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
 gdb-vscan:
-	$(GDB) $(GDB_FLAGS) -ex 'source gdb/victim_scan/vscan.py'
+	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/vscan.py'
 
 gdb-monitor:
-	$(GDB) $(GDB_FLAGS) -ex 'source gdb/victim_scan/attack_monitor.py'
+	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/attack_monitor.py'
 	

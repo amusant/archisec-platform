@@ -4,9 +4,10 @@ import traceback
 from auto_elf import *
 from raw_elf import RawElfInfo,RawElfBp
 from elf_handler import GlobalElfHandler
-from victim_scan.vs_lib import *
+from tee_time.vs_lib import *
+from .base import ScriptHandlerBase
 class KEPScript_SetupBreakpoint (RawElfBp):  
-        def __init__(self,spec,handler,m5env):
+        def __init__(self,spec,handler:ScriptHandlerBase,m5env):
             elfi=GlobalElfHandler.instance().elfInfo_flag("linux")
             self.handler=handler
             self._m5env=m5env
@@ -30,6 +31,6 @@ class KEPScript_SetupBreakpoint (RawElfBp):
 
             #self.handler.l2_flush()
             if self.handler.IS_FULLSYSTEM():
-                if self.handler.GO_FAST():
-                    goFast()
+                if self.handler.GO_FAST_ENABLED():
+                    self.handler.GO_FAST()
             return False #continue

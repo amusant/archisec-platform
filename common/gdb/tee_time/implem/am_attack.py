@@ -8,7 +8,7 @@ import sys
 from tee_time.vs_lib import *
 from raw_elf import RawElfInfo
 import ast
-
+from .base.base import ScriptHandlerBase
 
 class AM_AttackHandlerBase(AttackHandler):
     class IRQ_BP(gdb.Breakpoint):
@@ -25,7 +25,7 @@ class AM_AttackHandlerBase(AttackHandler):
             return self.global_handler.IRQ_DEBUG()
     def thread(self):
         return self._thread
-    def __init__(self,global_handler,start_pos,end_pos,extracter_pos,output_gdb):
+    def __init__(self,global_handler:ScriptHandlerBase,start_pos,end_pos,extracter_pos,output_gdb):
         self.global_handler=global_handler
         self.res_extracter=global_handler.GET_EXTRACTER()
         self.finished=False
@@ -68,7 +68,7 @@ class AM_AttackHandlerBase(AttackHandler):
         self.global_handler.init_atk_irq_breakpoint()
         self.create_extracter()
         #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
-        goSlow()
+        self.global_handler.GO_SLOW()
 
         return BP_CONTINUE
     def end_stop(self):
@@ -77,7 +77,8 @@ class AM_AttackHandlerBase(AttackHandler):
         self.global_handler.disable_atk_irq_breakpoint()
         self.end_bp.enabled=False
         self.finished=True
-        goFast()
+        if self.global_handler.GO_FAST_ENABLED():
+            self.global_handler.GO_FAST()
         return BP_CONTINUE
     def getCNT(self):
         if self.thread()!=None:
@@ -99,7 +100,7 @@ class AM_AttackHandlerBase(AttackHandler):
         self.elfi.activate()
         if self.finished:
             return self.res_extracter.extracter_from_output_message(
-                self.extracter_bp,self.global_handler.M5_EXIT())
+                self.extracter_bp,self.global_handler.M5_EXIT_ENABLED())
         else:
             return self.res_extracter.extract_on_fly()
         
