@@ -58,6 +58,7 @@ class TimingSocConf(RK3399_SocClass):
     fastCPU_type=RK3399_AXX_Atomic
     A72_slowCPU_type=RK3399_A72_Timing
     A53_slowCPU_type=RK3399_A53_Timing
+    A72_l2cache_type=RK3399_A72_L2_LRU
     #l3cache_type=None
     
 class CachesSocConf(RK3399_SocClass):

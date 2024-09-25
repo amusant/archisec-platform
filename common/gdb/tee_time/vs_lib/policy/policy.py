@@ -16,6 +16,9 @@ class _VictimScanPolicyBase:
          return [[]],[[]]
     def dump(self,dump_data:str):
         return [],[]
+class KDS_Base:
+    def __config__(self):#report the attak unique config/id
+        return "EMPTY_KDS_ID"
 class VictimScanPolicyBase(_VictimScanPolicyBase):
     @staticmethod
     def match(code,*args, **kwargs)->_VictimScanPolicyBase:
@@ -37,12 +40,13 @@ class VictimScanPolicyBase(_VictimScanPolicyBase):
         return None
     def descr(self):
         return "BasePolicy: incomplete"
-    def __init__(self,dump_helper:DumpHelper,reject_unsecure) -> None:
+    def __init__(self,dump_helper:DumpHelper,reject_unsecure,add_orig_state=False) -> None:
         self.kep_out=[]
         self.dump_helper=dump_helper
         self.reject_unsecure=reject_unsecure
         self.continuous=False
         self.noisy_out=[]
+        self.add_orig_state=add_orig_state
     def init_kds_output(self):
         self.kep_out=[]
         self.noisy_out=[]
@@ -89,7 +93,17 @@ class VictimScanPolicyBase(_VictimScanPolicyBase):
         if self.continuous:
             kep_out=[]
             noise_out=[]
-            
+        if self.add_orig_state:
+            kds_list,noise_kds_list=self.emit_kds_for_state(state)
+            if self.continuous:
+                 kep_out.append(kds_list)
+                 noise_out.append(noise_kds_list)
+            else:
+                for kds,addrs in kds_list:
+                    self.output_dict_add(kep_out,kds,addrs)
+                for kds,addrs in noise_kds_list:
+                    self.output_dict_add(noise_out,kds,addrs)
+                    
         for e in tracker_entries:
             self.dump_helper.update_state(state,e)
             ukds_list,noise_ukds_list=self.emit_kds_for_update(state,e)

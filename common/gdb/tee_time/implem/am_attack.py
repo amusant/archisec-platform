@@ -96,6 +96,8 @@ class AM_AttackHandlerBase(AttackHandler):
 
     def deploy_extract_on_fly(self,args):
         pass
+    def deploy_extract_all_now(self,args):
+        pass
     def extracter_stop(self):
         self.elfi.activate()
         if self.finished:

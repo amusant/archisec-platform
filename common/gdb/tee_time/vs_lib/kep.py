@@ -7,6 +7,26 @@ import re
 import traceback
 import sys
 import random
+def nested_split(string):
+    temp=""
+    nested=0
+    out=[]
+    for c in string:
+       if c=="(":
+            nested+=1
+       if nested>0:
+           if c==")":
+               nested-=1
+           temp+=c 
+       elif c==",":
+          out.append(temp)
+          temp=""
+       else:
+        temp+=c
+    if temp!="":
+        out.append(temp)
+    #remove leading and trailing spaces
+    return [t.strip() for t in out]
 class KEP:
     _TYPE_NAME={
         0:"Ponctual",
@@ -31,6 +51,9 @@ class KEP:
         19:"TrackerRelabel",
         20:"Flush",
         21:"Message",
+        22:"Debug",
+        23:"ScopeExitGlobal",
+        24:"TrackerAddLabel",
     }
     """
     type:
@@ -90,10 +113,11 @@ class KEP:
         self.pos=str(m[2])
         self.length=int(m[3])
         self.info=m[4].split(',')
-        self.parameters=m[5]
-        if len(m)>5:
-            if "," in m:
-                self._multinames=[m[6].split(',')]
+        self.parameters=nested_split(m[5])
+
+        if len(m)>6:
+            if "," in m[6]:
+                self._multinames=m[6].split(',')
     #Special name: %gdb_var:frame%
     def resolve_gdb_var(self,coded_var:str):
         gdb_var,frame=coded_var.split(":")
@@ -138,7 +162,7 @@ class KEP:
             traceback.print_exc(file=sys.stdout)
             
         return _name
-    def _kep_name_resolver(self,_name):
+    def _kep_name_resolver(self,_name)->str:
         out=_name
         if "%" in out:
            out=self.resolve_name(out)
@@ -169,11 +193,14 @@ class KEP:
         return id_str
     
     def isPseudoClassic(self):
-        """KEP that are used to help study correlation but that shouldn't be monitored
-        by attack monitor"""
+        """
+        KEP that are used to help study correlation but that shouldn't be monitored
+        by attack monitor.
+        They deploy breakpoint only in VictimScan not Attack monitor.
+        """
         
         return (self.isTrackerExit() or self.isTrackerCancel() or self.isTrackerUnknown() or
-                self.isFlush())
+                self.isFlush() or self.isDebug())
     def isClassic(self):
         """Classic KEP label are label which we are expected to study correlation with
         Returns:
@@ -181,16 +208,20 @@ class KEP:
         return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
              or self.isRestricted()  or self.isScoped()or self.isSegmentEntry()
              or self.isSegmentExit() or self.isScopedTracker() or self.isTrackerEntry()
-             or self.isTrackerRotate() or self.isTrackerRelabel())
+             or self.isTrackerRotate() or self.isTrackerRelabel() or self.isTrackerAddLabel())
 
     def isPonctual(self):#assess all correlation before the label
         return self.type==0
     def isInfo(self):
         return self.type==1
+    def isGlobal(self):
+        return self.type==2
+    def isScopeExitGlobal(self):
+        return self.type==23
     def isGlobalStart(self):
-        return self.type==2 and self.name()=="start"
+        return (self.isGlobal() or self.isScopeExitGlobal())and self.name()=="start"
     def isGlobalEnd(self):
-        return self.type==2 and self.name()=="end"
+        return (self.isGlobal() or self.isScopeExitGlobal())and self.name()=="end"
     def isSpecial(self):
         return self.type==3
     def isZone(self):
@@ -236,16 +267,24 @@ class KEP:
         return self.type==20
     def isMessage(self):
         return self.type==21
-    
-    
+    def isDebug(self):
+        return self.type==22
+    def isTrackerAddLabel(self):
+        return self.type==24
     def isTracker(self):
-        return (self.isTrackerEntry() or self.isTrackerExit() or self.isTrackerRotate() or self.isTrackerCancel())
+        return (self.isTrackerEntry() or self.isTrackerExit() or 
+                self.isTrackerRotate() or self.isTrackerCancel()
+                or self.isTrackerRelabel or self.isTrackerUnknown()
+                or self.isTrackerAddLabel())
+    #has**** are parameters
+    def hasNoflush(self):
+        return "noflush" in self.parameters
     def getDelay(self):
         """
         return delay if defined for current BreakPoint
         """
         if self.isRestricted() or self.isDelayed() or self.isScoped() or self.isScopedTracker():
-            return int(self.parameters)
+            return int(self.parameters[0])
         else:
             return 0
     def getLength(self):
@@ -253,7 +292,7 @@ class KEP:
             or self.isTrackerEntry() or self.isTrackerEntry()):
             return int(self.length)
         elif self.isRestricted() or self.isDelayed():
-            return max(int(self.parameters),int(self.length))
+            return max(int(self.parameters[0]),int(self.length))
         return 0
     def triggerZone(self):
         if self.isZoneEntry():

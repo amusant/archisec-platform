@@ -108,6 +108,8 @@ class ScriptHandlerBase:
     def m5env(self):
         return self._m5env
     def __init__(self,m5env={}):
-        KEPStepBp._init_master_handler()
+        KEPStepBp._init_master_handler(
+            self.SCHEDULE_STEP_CALL, self.GET_GDB_REASON_CALL,self.GET_SIMULATOR_TICK_CALL)
         self._m5env=m5env
+        self._global_started=False
         pass

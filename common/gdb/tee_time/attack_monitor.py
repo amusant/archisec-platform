@@ -81,7 +81,7 @@ class AttackMonitorBase(AM_HandlerBase):
     def CLUSTER_TARGET(self):
         return "1"
     def GET_EXTRACTER(self):
-        return AttackResExtracter(self.EXTRACT_RES_OUT(),self.KD_states)
+        return AttackResExtracter(self.EXTRACT_RES_OUT(),[conf.config_id for conf in self.kds_config.values()])
     def _GET_VICTIM_ELFI(self):
         _elf_file=self.INI["general"]["VICTIM_ELF"]
         _elf_file_system_name=self.INI["general"]["VICTIM_FS_NAME"]

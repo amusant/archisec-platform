@@ -143,7 +143,23 @@ class ElfInfo:
             self._elfFile_file=open(self._file, 'rb')
             self._elfFile_=elftools.elf.elffile.ELFFile(self._elfFile_file)
         return self._elfFile_
-    def addrOf(self,symbol):
+    def addrOfVar(self,_symbol):
+        v_off=0
+        if "+" in _symbol:
+            #spec+offset
+            e=_symbol.split("+")
+            _symbol=e[0]
+            v_off=int(e[1]) 
+        
+        #decoding
+        self.activate()
+        symbol=_symbol.replace("#","")
+        dec_value=gdb.parse_and_eval(symbol)
+        sizeof=dec_value.type.sizeof
+        addr=int(dec_value.address)
+        return f"(*((char[{sizeof}]*)(0x{addr+v_off:x})))"
+    def addrOf(self,_symbol:str):
+        symbol=_symbol.replace("#","")
         i_off=0
         which_s=0
         #AddrOf use an extended symbol definition
@@ -173,6 +189,8 @@ class ElfInfo:
             return pc+i_off*i_size
         else:
             return None
+    def is_spec_watchpoint(self,spec):
+        return "#" in spec
     def __str__(self):
         return self.file()
     def descr(self):

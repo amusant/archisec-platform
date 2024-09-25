@@ -39,6 +39,8 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         return "system.platform.uart2.terminal"
     def CLUSTER_TARGET(self):
         return "1"
+    def VS_LOG_FILE(self):
+        return "victim_scan.log"
     def CLUSTER_SIMOBJECT(self):
         return f'system.cpu_cluster[{self.CLUSTER_TARGET()}]'
     def L2_SIMOBJECT(self):
@@ -83,7 +85,8 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         self.vs_policy=VictimScanPolicyBase.match_policy(
         self.TRACKER_MODE,
         dump_helper=self.dump_helper,
-        reject_unsecure=self.DROP_UNSECURE)
+        reject_unsecure=self.DROP_UNSECURE,
+        add_orig_state=self.TRACKER_ADD_ORIGIN)
 
     #more technical a function (harder to override)
     def caches_flush(self):
@@ -91,7 +94,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         When  to  flush:
             -When the next BP is ponctual
             -When dumping (for None it generally not needed)
-        AUTOLOCK flush is special 
+            for AUTOLOCK, flush has to be limited
             (it only simulate an attacker eviction power)
         """
         if self.L1_FLUSH:
@@ -153,8 +156,13 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         self.endBP=self.KEP_VS_Bp.isolateEndBp(self.kep_bp_list)
         self.firstBP.create()
         self.endBP.create()
-        
-    def global_start(self,kep,bp):
+    def vs_print(self,msg):
+        print(msg)
+        if not hasattr(self,"_log_file"):
+            self._log_file=open(self.VS_LOG_FILE(),"w+")
+
+        self._log_file.write(msg+"\n")
+    def global_start(self,kep:KEP,bp:KEP_VictimScanBp):
         self.victim_th=gdb.selected_thread().num-1
         self.init_cache_tracker()
         self.VICTIM_THREAD=self.victim_th
@@ -165,6 +173,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
 
         for p in self.kep_bp_list:
             print(p.kep)
+            print("\tnames:",p.kep.getNames())
             p.create()
         #None Breakpoint
         #are not supported and should be rewritten
@@ -184,18 +193,23 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
                     tab.append(phy)
         self.SCAN().register_attack_addr(tab)
         self.caches_flush()
+        bp.stop_message(bp.getTick())
         #threads[self.victim_th].switch()
         return BP_CONTINUE
-    def global_end(self,kep,bp):
+    def global_end(self,kep:KEP,bp:KEP_VictimScanBp):
+        
         self.clock_end()
         bp.enabled=False
-        self.finishTrackingCurr(True)
+        self.finishTracking(kep,True)
         PRINT("FINISHED")
         header=self.SCAN().print_top_score()
         self.generateReport()
         print("m5out:",self.RUN_OUT_DIR())
         if self.M5_EXIT_ENABLED():
             self.M5_EXIT()
+        bp.stop_message(bp.getTick())
+        self._log_file.close()
+        self._log_file=open(self.VS_LOG_FILE(),"a")
         return BP_STOP
      
 
@@ -223,8 +237,9 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
     #function that setup tyhe first and the last BP (BP around the victim function)
 
 
-    def __init__(self,setup_spec,_m5env):
+    def __init__(self,setup_spec,_m5env,disable_on_fly_report=False):
         super().__init__(_m5env)
+        self.disable_on_fly_report=disable_on_fly_report
         StepBp._init_master_handler()
         self.scan=DynamicVScan()
         self.INIT_POLICY()

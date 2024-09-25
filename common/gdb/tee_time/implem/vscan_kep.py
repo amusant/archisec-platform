@@ -30,19 +30,25 @@ class KEP_VictimScanBp(KEP_ScriptBp):
         def l2_flush(self):
             self.vs_handler().l2_flush()
         
-        def stop_message(self):
-            print(self.kep.getTypeName(),"Stoping Execution")
+        def stop_message(self,tic,keyword="KEP"):
+            curr_pos=f"{self.currExecPos()} [{tic}]"
+            self.handler.vs_print(f">>>{keyword}:{self.kep.getTypeName()}:{self.name()}@{curr_pos}")
+            self.handler.vs_print(f"\tnames:{self.kep.getNames()}")
         def resume_message(self):
             print(">>>>",self.kep.getTypeName(),self.name(),"Resuming Execution @",self.currExecPos())
 
         def delay_stop(self):
             self.changeBin()
+            tic=self.getTick()
+            self.stop_message(tic,"DelayKEP")
             if self.kep.isRestricted():
                 self.vs_handler().dump_diff(self.kep)
-                self.caches_flush()
+                if not self.kep.hasNoflush():
+                    self.caches_flush()
             elif self.kep.isDelayed():
                 self.vs_handler().dump(self.kep)
-                self.caches_flush()
+                if not self.kep.hasNoflush():
+                    self.caches_flush()
             elif self.kep.isScoped() or self.kep.isScopedTracker():
                 #self.dump()
                 #self.caches_flush()
@@ -56,17 +62,21 @@ class KEP_VictimScanBp(KEP_ScriptBp):
             pass
         def scope_stop(self):
             self.changeBin()
+            tic=self.getTick()
+            self.stop_message(tic,"ScopeKEP")
             if self.kep.isScoped():
                 self.vs_handler().dump(self.kep)
-                self.caches_flush()
+                if not self.kep.hasNoflush():
+                    self.caches_flush()
                 self.resume_message()
                 return BP_CONTINUE
             elif self.kep.isScopedTracker():
                 self.vs_handler().finishTracking(self.kep)
                 #self.dump_none()
-                self.caches_flush()
+                if not self.kep.hasNoflush():
+                    self.caches_flush()
                 self.resume_message()
-                return BP_CONTINUE
+                return BP_CONTINUE 
             else:
                 return BP_STOP
         def bp_stop(self):
@@ -77,18 +87,19 @@ class KEP_VictimScanBp(KEP_ScriptBp):
                     if (tic-self.last_tick) <self.getLength():
                         print("double trigger")
                         return BP_STOP
-            curr_pos=f"{self.currExecPos()} [{tic}]"
-            print(">>>KEP:",self.kep.getTypeName(),self.name(), "@",curr_pos)
+            self.stop_message(tic)
             if self.kep.isPonctualFlush() or self.kep.isPonctual():
                 if self.name()=="None":
                     #if None classical dump
                     self.vs_handler().dump(self.kep)
                     if self.kep.isPonctualFlush():
-                        self.caches_flush()
+                        if not self.kep.hasNoflush():
+                            self.caches_flush()
                 else:
                     self.vs_handler().dump(self.kep)
                     if self.kep.isPonctualFlush():
-                        self.caches_flush()
+                        if not self.kep.hasNoflush():
+                            self.caches_flush()
             elif self.kep.isFlush():
                 self.caches_flush()
             elif self.kep.isRestricted():
@@ -103,7 +114,8 @@ class KEP_VictimScanBp(KEP_ScriptBp):
             elif self.kep.isScopedTracker():
                 #self.dump_none()
                 #Don't delete (this is needed to have cache content updated)
-                self.caches_flush()#needed
+                if not self.kep.hasNoflush():
+                    self.caches_flush()#needed
                 if not self.vs_handler().isTracking():
                     self.vs_handler().startTracking(self.kep)
                 self.delay_create()
@@ -111,48 +123,61 @@ class KEP_VictimScanBp(KEP_ScriptBp):
                 #if not self.isTracking():
                 #    self.dump_none()
                 #Don't delete (this is needed to have cache content updated)
-                self.caches_flush()#needed
+                if not self.kep.hasNoflush():
+                    self.caches_flush()#needed
                 self.vs_handler().startTracking(self.kep)
             elif self.kep.isTrackerExit():
-                self.vs_handler().finishTrackingCurr(self.kep)
+                self.vs_handler().finishTracking(self.kep)
                 #self.dump_none()
-                self.caches_flush()
+                if not self.kep.hasNoflush():
+                    self.caches_flush()
             elif self.kep.isTrackerRotate():
-                self.vs_handler().finishTrackingCurr(self.kep)
-                self.caches_flush()#needed
+                self.vs_handler().finishTracking(self.kep)
+                if not self.kep.hasNoflush():
+                    self.caches_flush()#needed
                 self.vs_handler().startTracking(self.kep,True)
             elif self.kep.isTrackerCancel():
-                self.vs_handler().finishTrackingCurr(self.kep,True)
+                self.vs_handler().finishTracking(self.kep,cancel=True)
                 #self.dump_none()
-                self.caches_flush()
+                if not self.kep.hasNoflush():
+                    self.caches_flush()
             elif self.kep.isTrackerUnknown():
-                self.caches_flush()#needed
+                if not self.kep.hasNoflush():
+                    self.caches_flush()#needed
                 self.vs_handler().startTracking(self.kep,True)
             elif self.kep.isTrackerRelabel():
-                self.vs_handler().trackerRename(self.name())
+                self.vs_handler().trackerRename(self.kep)
+            elif self.kep.isDebug():
+                pass
+            elif self.kep.isTrackerAddLabel():
+                self.vs_handler().trackerAddName(self.kep)
+            else:
+                pass
             gdb_mem.add_current_frame()
-            self.report_state()
+            if not self.vs_handler().disable_on_fly_report:
+                self.report_state()
             if self.getLength()>0:
                 self.last_tick=tic
             self.resume_message()
-            return BP_CONTINUE
+            if self.kep.isDebug():
+                return BP_STOP
+            else:
+                return BP_CONTINUE
         def gen_step(self):
             self.step = self.getKEP()
         def schedule_next(self):
             self.gen_step()
             self.enabled=True
-        def stop(self):
-            self.enabled=False#disabling
-            self.dump()
-            self.scan.print_top_score()
-            self.schedule_next()
-            return False #Continue
         def step_stop(self):
             self.changeBin()
             print("Not implemented")
             return BP_CONTINUE
+        def message_stop(self):
+            msg=self.kep.trigger_msg(self.getTick())
+            self.handler.vs_print(msg)
+            return BP_CONTINUE
         def report_state(self):
-            self.vs_handler().SCAN().print_top_score(5)
+            self.vs_handler().SCAN().print_top_score(3)
             #self.async_state_report()
 
         def async_state_report(self):

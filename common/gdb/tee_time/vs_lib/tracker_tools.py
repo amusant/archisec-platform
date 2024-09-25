@@ -4,10 +4,10 @@ from .policy.nhit import N_Hit_VSPolicy
 from .policy.onehit import One_Hit_VSPolicy
 from .dump_helper.cache import CacheDumpHelper
 from .scanner import  DynamicVScan
-
+from .kep import KEP
 _tracker_original_state={}
 class CacheTracker:
-    _tracker_original_state={}
+    
     def CLUSTER_TARGET(self):
         return "1"
     def CACHE_TARGET(self):
@@ -26,110 +26,130 @@ class CacheTracker:
         return None
     def init_cache_tracker(self):
         self.SCAN().register_none("dump_noise")
-  #SCAN DATA
-
-    def scan_add_dump(self,name,dump):
+        self._is_tracking=False
+        self._tracker_original_state=None
+        self._tracker_label_kep=None
+    #SCAN DATA
+    def scan_add_kds(self,names:list,kds_list):
+        for name in names:
+            self.SCAN().add_kep_state_list(name,kds_list)
+    def scan_add_dump(self,names:list,dump):
         #scan.add_dump_info(dump)
         state_list=None
         print(self.VS_POLICY().descr())
         kep_kds,noise_kds=self.VS_POLICY().dump(dump)
-        self.SCAN().add_kep_state_list(name,kep_kds)
-        self.SCAN().add_kep_state_list("dump_noise",noise_kds)
-        
-    def scan_add_track(self,name,dump,orig_state):
+        for kds_list in kep_kds:
+            self.scan_add_kds(names,kds_list)
+        for noise_kds_list in noise_kds:
+            self.scan_add_kds(["dump_noise"],noise_kds_list)
+    def scan_add_diff_dump(self,names,dump,pre_dump):
+        #scan.add_dump_info(dump)
+        state_list=None
+        print(self.VS_POLICY().descr())
+        pre_kep_kds,pre_noise_kds=self.VS_POLICY().dump(pre_dump)
+        kep_kds,noise_kds=self.VS_POLICY().dump(dump)
+        for i in range(min(len(kep_kds),len(pre_kep_kds))):
+            post_kds=kep_kds[i]
+            pre_kds=pre_kep_kds[i]
+            diff_kep_kds=[kds for kds in post_kds if kds not in pre_kds]
+            self.scan_add_kds(names,diff_kep_kds)
+        self.scan_add_kds(["dump_noise"],noise_kds)
+        self.scan_add_kds(["dump_noise"],pre_noise_kds)
+    def scan_add_track(self,names,dump,orig_state):
         state_list=None
         print(self.VS_POLICY().descr())
         kep_kds,noise_kds=self.VS_POLICY().tracker(dump,orig_state)
         for kds_list in kep_kds:
-            self.SCAN().add_kep_state_list(name,kds_list)
+            self.scan_add_kds(names,kds_list)
         for noise_kds_list in noise_kds:
-            self.SCAN().add_kep_state_list("dump_noise",noise_kds_list)
+            self.scan_add_kds(["dump_noise"],noise_kds_list)
     #Tracking
     def isTracking(self):
-        for k in self._tracker_original_state:
-            if self._tracker_original_state[k]!=None:
-                return True
-        return False 
-    def startTracking(self,kep,unknown=False):
+        return self._is_tracking
+    def startTracking(self,kep:KEP,unknown=False):
         
         #Finishing all the tracker
-        self.finishTrackingCurr(kep,fill_unknown=False)
+        self.finishTracking(kep,fill_unknown=False)
         
         name =kep.name()
         if unknown:
-            name=""#using an empty name
-        self._tracker_original_state[name]=self.__call_dump()
+            self._tracker_label_kep=None
+        else:
+            self._tracker_label_kep=kep
+        self._tracker_original_state=self.__call_dump()
         self.__call_start_tracker()
-    def finishTrackingName(self,kep,name,cancel=False,fill_unknown=True):
+        self._is_tracking=True
+    def getTrackerKEPNames(self,end_kep):
+         #if label_kep is not define we have
+        #to try with the end_kep
         
-        if name in self._tracker_original_state:
+        label_kep=self._tracker_label_kep
+        if type(label_kep) is list:#Special behavior where label kep is a list of name
+            return label_kep
+        #labelling KEP is label_kep if defined and a type KEP
+        labeling_kep=end_kep if label_kep is None else label_kep
+        return labeling_kep.getNames()
+    def finishTracking(self,end_kep:KEP,cancel=False,fill_unknown=True):
+        if self.isTracking():
             dump=self.__call_close_tracker()
             if not cancel:
-                #if name="" it is a special name that mean that the exit name 
-                # will determine to which class it belongs
-                kep_name=kep.name() if name=="" else name
-                if name=="" and not fill_unknown:
+                names=self.getTrackerKEPNames(end_kep)
+                if self._tracker_label_kep is None and not fill_unknown:
                     #in this cases we are not autorized to fill unknown name
                     print("Automatically canceling pending unkownTracker")
-                elif kep_name!="":
-                    print("adding tracker with name",kep_name)
-                    self.scan_add_track(kep_name,dump,self._tracker_original_state[name])
+                elif (len(names)>0):
+                    #effecitvely one name is at least present
+                    print("adding tracker with names",names)
+                    self.scan_add_track(names,dump,self._tracker_original_state)
                 else:
                     print("ILLEGAL UNKNOWTRACKER is finishing another unkownTracker")
-            self._tracker_original_state[name]=None
-    def finishTrackingCurr(self,kep,cancel=False,fill_unknown=True):
-        for k in self._tracker_original_state:
-            if self._tracker_original_state[k]!=None:
-                self.finishTrackingName(kep,k,cancel,fill_unknown)
-    def finishTracking(self,kep):
-        self.finishTrackingName(kep,kep.name())
-    def trackerRename(self,name):
-        if name in self._tracker_original_state:
-            if self._tracker_original_state[name]!=None:
-                #Prevent orriding an existing scan with the same name
-                return
-        #we can thus rename 
-        l=list(self._tracker_original_state.keys())
-        for k in l:
-            if self._tracker_original_state[k]!=None:
-                if k!=name:
-                    print("renaming",k ,"to",name)
-                    self._tracker_original_state[name]=self._tracker_original_state[k]
-                    self._tracker_original_state[k]=None
-                
+            self._tracker_original_state=None
+            self._tracker_label_kep=None
+            self._is_tracking=False
+
+    def trackerRename(self,kep:KEP):
+        if self.isTracking():
+            self._tracker_label_kep=kep
+    def trackerAddName(self,kep:KEP):
+        if self.isTracking():
+            if self._tracker_label_kep is None:
+                self._tracker_label_kep=kep
+            elif type(self._tracker_label_kep) is list:
+                self._tracker_label_kep+=kep.getNames()
+            else:
+                self._tracker_label_kep=self._tracker_label_kep.getNames()+kep.getNames()
     #DUMP
     def dump_name(self,name):
         print("dumping cache :",name)
         data=self.__call_dump()
-        self.scan_add_dump(name,data)
-    def dump(self,kep):
-        self.dump_name(kep.name())
+        self.scan_add_dump([name],data)
+    def dump(self,kep:KEP):
+        names=kep.getNames()
+        print("dumping cache :",names)
+        data=self.__call_dump()
+        self.scan_add_dump(names,data)
         
-
     def dump_none(self):
         self.dump_name("None")
 
     #OLD DUMP FUNCTION NOT UPDATED:    
-    def dump_diff(self,kep):
+    def dump_diff(self,kep:KEP):
         diff_block=[]
-        if hasattr(self,"_dump_blocks"):
-            blocks=gdb_mem.dump_cache(self.DUMP_TARGET())
-            for b in blocks:
-                if not b in self._dump_blocks:
-                    diff_block.append(b)
+        if hasattr(self,"_pre_dump_data"):
+            blocks=self.__call_dump()
             #Not processing differential dump
             self.scan_add_dump(kep.name(),diff_block)
     def dump_accumulate(self,kep):
         #avoid delay label influence
         if hasattr(self,"_dump_blocks"):
-            blocks=gdb_mem.dump_cache(self.DUMP_TARGET())
+            blocks=self.__call_dump()
             for b in self._dump_blocks:
                 if not b in blocks:
                     blocks.append(b)
             self.scan_add_dump(kep.name(),blocks)
     def pre_dump(self,kep):
         print("pre_dumping cache :",kep.name())
-        self._dump_blocks=gdb_mem.dump_cache(self.DUMP_TARGET())
+        self._pre_dump_data=self.__call_dump()
     ##INTERFACE WITH GEM5
     def __call_dump(self):
         return gdb.execute(self.DUMP_CACHE_CMD(), to_string=True)

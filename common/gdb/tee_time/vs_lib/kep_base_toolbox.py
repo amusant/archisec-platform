@@ -59,12 +59,17 @@ class KEPLinuxBp(LinuxBreakpoint):
             traceback.print_exc(file=sys.stdout)
         return BP_STOP
 class KEPStepBpHandler(StepBpHandler):
+    def __init__(self,_schedule_step_fun,_gdb_reason_fun,_tick_fun):
+        self._schedule_step_fun=_schedule_step_fun
+        self._gdb_reason_fun=_gdb_reason_fun
+        self._tick_fun=_tick_fun
+        super().__init__()
     def schedule_step(self,thread,inst_count,reason):
-        return
+        return self._schedule_step_fun(thread,inst_count,reason)
     def getGdbReason(self):
-        return ""
+        return self._gdb_reason_fun()
     def tick(self):
-        return ""
+        return self._tick_fun()
 
 class KEPStepBp(StepBp):
     _STEP_HANDLER_TYPE=KEPStepBpHandler
@@ -205,7 +210,10 @@ class KEP_BaseBp:
         if hasattr(self,"bp"):
             print("already has bp")
             return
-        if self.kep.isGlobalStart():
+        if self.kep.isScopeExitGlobal():#obscur other global implementation
+            self.bp=self.new_bp(self.kep.pos,self.global_scope_exit_bp_stop)
+            return
+        elif self.kep.isGlobalStart():
             self.bp=self.new_bp(self.kep.pos,self.global_start)
             return
         elif self.kep.isGlobalEnd():
@@ -223,6 +231,8 @@ class KEP_BaseBp:
             self.step_create(self.kep.genRandomStep())
         else:
             print("kep type:",self.kep.getTypeName()," not implemented")
+
+        
     def remove(self):
         if hasattr(self,"bp"):
             self.bp.__del__()
@@ -254,19 +264,30 @@ class KEP_BaseBp:
             if hasattr(self,"step_bp"):
                 if self.step_bp.isEnabled():
                     self.step_bp.__del__()
-                    self.step_bp=self.new_step_bp(delay,step_count)
+                    self.step_bp=self.new_step_bp(step_count,self.step_stop)
                 else:
                     self.step_bp.step=step_count
                     self.delay_bp.enabled=True
             else:
                 self.step_count=self.new_step_bp(step_count,self.step_stop)
-    def scope_create(self):
+    def _scope_create(self,_fn,frame=0):
         if self.kep.isScoped() or self.kep.isScopedTracker():
             if hasattr(self,"scope_bp"):
                 if self.scope_bp.is_valid():
                     self.scope_bp.delete()
-            self.scope_bp=self.new_scope_exit_bp(self.scope_stop,0)
-            
+            self.scope_bp=self.new_scope_exit_bp(_fn,frame)
+    def scope_create(self):
+        self._scope_create(self.scope_stop,0)
+    def global_scope_exit_bp_stop(self): 
+        if self.kep.isGlobalStart():
+            self._scope_create(self.global_start)   
+            return BP_CONTINUE               
+        elif self.kep.isGlobalEnd():
+            self._scope_create(self.global_end)
+            return BP_CONTINUE
+        else:
+            print("unknow global BP function:",self.kep.name())
+            return BP_STOP   
     #user function
     def info_print(self):
         info=self.kep.info

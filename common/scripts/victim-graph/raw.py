@@ -30,6 +30,7 @@ KEP_SYM="|"
 KEP_TICK_SIZE=1.0
 NO_LEGEND=False
 KEP_COLOR_LIST=list(matplotlib.colormaps["tab10"].colors)
+DATA_DRAW_MODE="scatter"
 SUB_AXIS_LABEL=True
 Y_LABEL="cache timing (sum over set)"
 X_LABEL="time (measured by PMCCNTR)"
@@ -57,8 +58,10 @@ def point_list_to_dict(point_list):
         point_dict[p.name()].append(p)
     return point_dict
 
+def get_kep_color(i):
+    return KEP_COLOR_LIST[i%len(KEP_COLOR_LIST)]
 def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y=None,
-              ROI_start=None,ROI_end=None,ROI_focus_factor=0.01,
+              ROI_start=None,ROI_end=None,ROI_focus_factor=0.01,data_draw_mode="scatter",
               length_inch=LENGTH_INCH,tick_factor=TICK_FACTOR,
             has_legend=True,legend_kwarg={'loc':'upper left'},
              _y=_y_dflt,y_label=lambda name,i:name,y_attr="y",down_sample=1):
@@ -86,11 +89,11 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
     for k in label_dict:
         print("key:",k)
         lab="KEP:"+k
-        l=[p for p in label_dict[k] and p.t>=min_t and p.t<=max_t] 
+        l=[p for p in label_dict[k] if p.t>=min_t and p.t<=max_t] 
         if KEP_TICK:
-            ax.plot([p.x for p in l],[label_plot_offset(max_y)]*len(l),KEP_SYM,color=KEP_COLOR_LIST[i],label=lab)
+            ax.plot([p.x for p in l],[label_plot_offset(max_y)]*len(l),KEP_SYM,color=get_kep_color(i),label=lab)
         else:
-            ax.vlines([p.x for p in l],_min_y,_max_y,label=lab,color=KEP_COLOR_LIST[i],lw=KEP_TICK_SIZE)
+            ax.vlines([p.x for p in l],_min_y,_max_y,label=lab,color=get_kep_color(i),lw=KEP_TICK_SIZE)
         offset-=0.05*_max_y
         i+=1
 
@@ -134,7 +137,10 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
                 yvecs=[yvec]
                 if down_sample>1:
                     xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
-                ax.scatter(xvec,yvecs[0],label=y_label(k,i),s=(PT_SIZE/200)**2,zorder=z)
+                if(data_draw_mode=="scatter"):
+                    ax.scatter(xvec,yvecs[0],label=y_label(k,i),s=(PT_SIZE/200)**2,zorder=z)
+                else:
+                    ax.plot(xvec,yvecs[0],data_draw_mode,label=y_label(k,i),zorder=z)
                 z+=z_inc
                 ax.margins(0)
         else:
@@ -143,7 +149,10 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
             yvecs=[yvec]
             if down_sample>1:
                 xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
-            ax.scatter(xvec,yvecs[0],label=y_label(k,0),s=(PT_SIZE/200)**2,zorder=z)
+            if(data_draw_mode=="scatter"):
+                ax.scatter(xvec,yvecs[0],label=y_label(k,0),s=(PT_SIZE/200)**2,zorder=z)
+            else:
+                ax.plot(xvec,yvecs[0],data_draw_mode,label=y_label(k,0),zorder=z)
             z+=z_inc
             ax.margins(0)
     if(has_legend):
@@ -194,82 +203,15 @@ def sub_draw(axes:list,datarec:DataRecord,min_t=None,max_t=None,max_y=None,min_y
         ax=axes[j]
         offset=0
         i=0
-        for k in datarec.labels_keys(True):
-            print("key:",k)
-            lab="KEP:"+k
-            l=[p for p in datarec[k] if p.t>=min_t and p.t<=max_t] 
-            if KEP_TICK:
-                ax.plot([p.x for p in l],[label_plot_offset(max_y)]*len(l),KEP_SYM,color=KEP_COLOR_LIST[i],label=lab)
-            else:
-                ax.vlines([p.x for p in l],min_y,max_y,label=lab,color=KEP_COLOR_LIST[i],lw=KEP_TICK_SIZE)
-            offset-=0.05*max_y
-            i+=1
- 
-        #mm=datarec["montmul"]
-        #sw=datarec["start_window"]
-        #ew=datarec["end_window"]
-        #
-        #ax.plot([p.t for p in mm],[310]*len(mm),'|',label='mont mul')
-        #ax.plot([p.t for p in ew],[300]*len(ew),'<',label='window_end')
-        #ax.plot([p.t for p in sw],[300]*len(sw),'>',label='window_start')
-        if not NO_SPECIAL:
-            spe=datarec.special_p()
-            print("special:",len(spe))
-            spe_dict={}
-            for p in spe:
-                if p.name() not in spe_dict:
-                    spe_dict[p.name()]=[]
-                spe_dict[p.name()].append(p)
-            for k in spe_dict:
-                spe_tab=spe_dict[k]
-                vecx=[p.x for p in spe_tab]
-                vecy=[label_plot_offset(max_y)]*len(spe_tab)
-                ax.plot(vecx,vecy,'o')
-                for i in range(len(vecx)):
-                    ax.annotate(k, (vecx[i], vecy[i]))
-        if(SUB_AXIS_LABEL):
-            ax.set_ylabel(Y_LABEL,fontsize=XLABEL_FONTSIZE)
-            ax.set_xlabel(X_LABEL,fontsize=XLABEL_FONTSIZE)
-        z_inc=(-1)**(int(REVERSE_CURV_ZORDER))
-        z=0
-        for k in datarec.data_keys():
-            print("key:",k)
-            all_r_k=[p for p in datarec[k] if p.t>=min_t and p.t<=max_t]
-            y_r_k=np.array([_y(r_k,list_y[j]) for r_k in  all_r_k ])
-            x_r_k=[r_k.t for r_k in  all_r_k]
-            if y_r_k.ndim>1:
-                for i in range(y_r_k.shape[1]):
-                    yvec=y_r_k[:,i]
-                    xvec=x_r_k
-                    yvecs=[yvec]
-                    if down_sample>1:
-                        xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
-                    ax.scatter(xvec,yvecs[0],label=y_label(k,i),s=(PT_SIZE/200)**2,zorder=z)
-                    z+=z_inc
-                    ax.margins(0)
-            else:
-                yvec=y_r_k
-                xvec=x_r_k
-                yvecs=[yvec]
-                if down_sample>1:
-                    xvec,yvecs=sampling.resample_spline({0:xvec},{0:yvec},delta_avg_factor=down_sample)
-                ax.scatter(xvec,yvecs[0],label=y_label(k,0),s=(PT_SIZE/200)**2,zorder=z)
-                z+=z_inc
-                ax.margins(0)
-        if(not NO_LEGEND):
-            ax.legend(**legend_kwarg)
-        if(ROI_FOCUS):
-            x_start=ROI_start-(ROI_end-ROI_start)*ROI_FOCUS_FACTOR
-            x_end=ROI_end+(ROI_end-ROI_start)*ROI_FOCUS_FACTOR
-            ax.set_xlim([x_start, x_end])
-            ax.set_ylim([min_y, max_y])
-            ax.set_xticks(np.linspace(x_start, x_end, round(LENGTH_INCH*TICK_FACTOR)))
-            print("x_lim(ROI):",[x_start, x_end])
-        else:
-            ax.set_xlim([min_t, max_t])
-            ax.set_ylim([min_y, max_y])
-            ax.set_xticks(np.linspace(min_t, max_t+1, round(LENGTH_INCH*TICK_FACTOR)))
-            print("x_lim:",[min_t, max_t])
+        data_p=datarec.data_p()
+        label_p=datarec.label_p()
+        special_p=datarec.special_p()
+        axis_draw(ax,data_p,label_p,special_p,min_t,max_t,max_y,min_y,
+              ROI_start,ROI_end,ROI_focus_factor=0.01,
+              length_inch=LENGTH_INCH,tick_factor=TICK_FACTOR,
+              data_draw_mode=DATA_DRAW_MODE,
+            has_legend=True,legend_kwarg=legend_kwarg,
+             _y=_y,y_label=y_label,y_attr=list_y[j],down_sample=down_sample)
         #ax.set_ylim(0,600)
         #ax.set_yticks(np.linspace(0, 200, 4))
 

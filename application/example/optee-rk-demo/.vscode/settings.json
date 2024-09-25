@@ -7,7 +7,8 @@
         "include/","../../../../include/",
         "../../lib/optee-rk/linux/include",
         "../../lib/optee-rk/linux/arch/arm64/include",
-        
+        "src/attack/ppc",
+        "src/attack_mod"
     ],
     "files.associations": {
         "random": "c",
@@ -108,7 +109,13 @@
         "fast.h": "c",
         "cache.h": "c",
         "timing.h": "c",
-        "pem.h": "c"
+        "pem.h": "c",
+        "config.h": "c",
+        "arm-gic-v3.h": "c",
+        "interrupt.h": "c",
+        "kstrtox.h": "c",
+        "pp_module.h": "c",
+        "task.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

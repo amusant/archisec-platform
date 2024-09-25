@@ -42,7 +42,7 @@ class StepBpHandler:
         id=self.getGdbReason()
         if not id in self.queue.keys():
             print ("unkown StepBp id:",id)
-            return False #continue
+            return True #stop
         bp=self.queue[id]
         bp.__scheduled=False
         del self.queue[id]
@@ -102,10 +102,10 @@ class StepBp:
     thread=0
     enabled=False
     @classmethod
-    def _init_master_handler(self):
+    def _init_master_handler(self,*args, **kwargs):
         if not hasattr(StepBp,"MASTER_HANDLER"):
             #Only one master handler is allowed
-            StepBp.MASTER_HANDLER=self._STEP_HANDLER_TYPE()
+            StepBp.MASTER_HANDLER=self._STEP_HANDLER_TYPE(*args, **kwargs)
     def __init__(self,step=-1,thread=-1,enabled=False):
         if thread<0:
             thread=gdb.selected_thread().num-1

@@ -36,7 +36,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         return "output.gdb"
     def EXTRACT_RES_OUT(self):
         return "extract.res"
-
+    def IS_TERMINATE_WITH_VICTIM(self):
+        return False
     def GET_EXTRACTER(self)->AM_AttackResExtracter:
         return None
     def write_to_outfile(self,l):
@@ -80,12 +81,6 @@ class AM_HandlerBase(ScriptHandlerBase):
         super().__init__(m5env)
         self.m5env()["disable_attack"]="false"
         self.setupBp=self.AM_SetupBreakpoint(setup_spec,self,self.m5env())
-    def process_dectable_states(self,st):
-        #removing [ and ]
-        st=st[1:-1]
-        #split while account for parentesis (not removed)
-        s=re.split(r',\s*(?=[^)]*(?:\(|$))', st) 
-        self.KD_states=s
     def configure_attack_victims(self):
         #Loading victims
         self.m5env()["attack_victims"]=self.attack_victims
@@ -96,16 +91,17 @@ class AM_HandlerBase(ScriptHandlerBase):
         Args:
             filepath (str): report filepath
         """
-        with open(filepath,"r") as f:
-            for l in f.readlines():
-                m=re.search("top_victims=(.+)",l)
-                if m:
-                    self.top_victims=re.sub("\'|\[|\]| ","",str(m.group(1))).split(',')
-                    self.attack_victims=" ".join(self.top_victims)
-                m=re.search("detectable_states=(.+)",l)
-                if m:
-                    self.process_dectable_states(str(m.group(1)))
-
+        self.kds_config=DynamicVScan.extract_kds_from_report(filepath)
+        self.KD_states=[]
+        self.attack_addr=[]
+        if len(self.kds_config)==0:
+            PRINT("NO KDS CONFIG FOUND FOR ATTACK")
+        for id in self.kds_config:
+            config=self.kds_config[id]
+            kdses=config.kds#list of kds
+            self.KD_states+=kdses
+            self.attack_addr.append(config.addr)
+        self.attack_victims=" ".join(self.attack_addr)
     def extract_label_from_report(self,filepath):
         label_found=False
         with open(filepath,"r") as f:
@@ -175,5 +171,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.disable_vic_irq_breakpoint()
         bp.trigger_kep()
         self.disable_all_victim_bp()
-        #self.setupBp.attack_handler.goToFinish()
-        return BP_CONTINUE
+        if self.IS_TERMINATE_WITH_VICTIM():
+            return BP_CONTINUE
+        else:
+            #self.setupBp.attack_handler.goToFinish()
+            return BP_CONTINUE

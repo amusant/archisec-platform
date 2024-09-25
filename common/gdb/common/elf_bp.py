@@ -39,6 +39,34 @@ class ElfBp:
             self.enabled=False 
             print(f"Removing Underlying Bp {self._spec}@{hex(self._addr)}")
             #super(ElfBp.UnderlyingBp,self).__del__()
+    class UnderlyingAW(gdb.Breakpoint):
+        def __init__(self,elfBp):
+            self._elfBP=elfBp
+            self._offset=elfBp._elfi.offset()
+            self._elfi=elfBp._elfi
+            self._spec=elfBp._spec
+            self._pc_offset=elfBp._pc_offset
+            self._addr=self._elfi.addrOfVar(self._spec)
+
+            print(f"Underlying AW initied: {self._spec}@({self._addr})")
+            
+            super(ElfBp.UnderlyingAW,self).__init__(
+                self._addr,type=gdb.BP_WATCHPOINT,
+                wp_class=gdb.WP_ACCESS
+            )
+            self.thread
+            self.enabled=False 
+        def stop(self):
+            try:
+                return self._elfBP._stop()
+            except BaseException as e:
+                print(e)
+                traceback.print_exc(file=sys.stdout)
+                return BP_STOP
+        def __del__(self):
+            self.enabled=False 
+            print(f"Removing Underlying AW {self._spec}@({self._addr})")
+            #super(ElfBp.UnderlyingBp,self).__del__()
     def __init__(self,spec,elf_i:ElfInfo,enabled=True,threads=None) -> None:
         self._elfi=elf_i
         self._spec=spec
@@ -53,9 +81,14 @@ class ElfBp:
         
     def notified(self):
         self._update_enable()
+    def _create_bp(self):
+        if self._elfi.is_spec_watchpoint(self._spec):
+            self._bp=ElfBp.UnderlyingAW(self)
+        else:
+            self._bp=ElfBp.UnderlyingBp(self)
     def _init_bp(self):
         if self._bp==None:
-            self._bp=ElfBp.UnderlyingBp(self)
+            self._create_bp()
         else:
             if self._bp._offset!=self._elfi.offset():
                 self._remove_bp()

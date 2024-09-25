@@ -1,11 +1,11 @@
-from .policy import VictimScanPolicyBase
+from .policy import VictimScanPolicyBase,KDS_Base
 #from dump_helper.cache import CacheDumpHelper
 #CacheEntry=CacheDumpHelper.CacheEntry
 
 class One_Hit_VSPolicy(VictimScanPolicyBase):
     def descr(self):
         return "1hit"
-    class One_Hit_KDS:
+    class One_Hit_KDS(KDS_Base):
         def __init__(self,cset):
             self.cset=cset
         def __eq__(self,other):
@@ -20,6 +20,8 @@ class One_Hit_VSPolicy(VictimScanPolicyBase):
             return f"(0x{self.cset:x})"
         def __repr__(self) -> str:
             return self.__str__()
+        def __config__(self):
+            return hex(self.cset)
     @staticmethod
     def match(code,*args, **kwargs):
         if(not "1hit" in code):

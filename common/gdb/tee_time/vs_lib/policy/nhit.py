@@ -1,5 +1,5 @@
 import re
-from .policy import VictimScanPolicyBase
+from .policy import VictimScanPolicyBase,KDS_Base
 #from dump_helper.cache import CacheDumpHelper
 #CacheEntry=CacheDumpHelper.CacheEntry
 
@@ -26,7 +26,7 @@ class N_Hit_VSPolicy(VictimScanPolicyBase):
         if m:
             rej_assoc=int(m.group(1))
         return N_Hit_VSPolicy(incl_excl,rej_assoc,*args,**kwargs)
-    class N_Hit_KDS:
+    class N_Hit_KDS (KDS_Base):
         def __init__(self,cset,cway):
             self.cset=cset
             self.cway=cway
@@ -42,6 +42,8 @@ class N_Hit_VSPolicy(VictimScanPolicyBase):
             return f"(0x{self.cset:x},{self.cway})"
         def __repr__(self) -> str:
             return self.__str__()
+        def __config__(self):
+            return hex(self.cset)
     def incl(self):
         return self.incl_excl=="incl"
     def excl(self):

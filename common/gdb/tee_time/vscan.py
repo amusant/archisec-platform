@@ -43,22 +43,35 @@ class VictimScanBase(VictimScanHandlerBase):
     def GET_CONNECT_TIME(self):
        return GET_CONNECT_TIME()
     def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
-        return gdb.execute({f"monitor step:{thread},{inst_count},{reason}"})
+        return gdb.execute(f"monitor step:{thread},{inst_count},{reason}")
     def GET_GDB_REASON_CALL(self):
-        return gdb.execute("monitor getGdbReason",to_string=True)
+        out=""
+        for i in range(3):
+            out=gdb.execute("monitor getGdbReason",to_string=True)
+            if out!="":
+                return out
+            return out
+        return out
     def GET_SIMULATOR_TICK_CALL(self):
-        return int(gdb.execute("monitor tick",to_string=True))
+        gdb.execute("",to_string=True)
+        for i in range(3):
+            try:
+                return int(gdb.execute("monitor tick",to_string=True))
+            except:
+                raise Exception("gem5 tick error")
+        return 0
     def IS_SYSTEMCALL(self):
         return is_systemcall()
     def IS_FULLSYSTEM(self):
         return is_fullsystem()
     def M5_SET_ENV(self,k,var):
         return m5setenv(k,var)
-    
     def LABEL_CSV(self):
         return self.INI["general"]["label"]
     def VS_REPORT_FILE(self):
         return "report.txt"
+    def VS_LOG_FILE(self):
+        return "victim_scan.log"
     def ASSOC(self):
         if not hasattr(self,"__assoc"):
             self.__asoc=int(gdb.execute(f"monitor exec:print(str({self.L2_SIMOBJECT()}.assoc))",to_string=True))
@@ -85,7 +98,7 @@ class VictimScanBase(VictimScanHandlerBase):
     def THREAD_TO_CPU(self,thread):
         return thread-4
     def FLUSH_VICTIM(self):
-        return False
+        return self.INI["victim_scan"]("flush_victim").flag(False)
     #Cache FLUSH CMD
     def FLUSH_L2_CMDS(self):
         return [f"monitor exec:{self.L2_SIMOBJECT()}.memEvict()"]
@@ -174,7 +187,8 @@ class VictimScanBase(VictimScanHandlerBase):
 
         #normal init
         m5env=self.INI["m5env"].__dict__()
-        super().__init__("schedule",m5env)
+        disable_on_fly_report=not(self.INI["victim_scan"]("on_fly_report").flag(True))
+        super().__init__("schedule",m5env,disable_on_fly_report=disable_on_fly_report)
         
         #configuring scan
         self.SCAN().score_value["none"]=complex(self.INI["victim_scan"]["SCORE_NONE"])

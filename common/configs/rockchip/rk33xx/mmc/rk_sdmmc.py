@@ -4,7 +4,7 @@ import _m5
 import m5
 import os
 from m5.util.fdthelper import *
-from rockchip.rk33xx.rk_device import *
+from ..rk_device import *
 import queue
 from .rk_sd_idmac import IDMAC_desc
 from .rk_sd_cmd import RK_SD_cmdHandler
