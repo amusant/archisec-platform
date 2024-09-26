@@ -10,8 +10,8 @@ import random
 import datetime
 from auto_elf import *
 from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
-from victim_scan.vs_lib import *
-from elf_handler import RawElfInfo,RawElfBp
+from tee_time.vs_lib import *
+from raw_elf import RawElfInfo,RawElfBp
 import os
 import shutil
 import re

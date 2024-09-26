@@ -133,4 +133,10 @@
     ],
     "C_Cpp.default.configurationProvider": "ms-vscode.makefile-tools",
     "python.analysis.typeCheckingMode": "basic",
+    "C_Cpp.default.cppStandard": "c++17",
+    "C_Cpp.default.cStandard": "c11",
+    "C_Cpp.default.defines": [
+        "__cplusplus= 201704",
+        "_GLIBCXX_USE_CXX11_ABI"
+    ],
 }
