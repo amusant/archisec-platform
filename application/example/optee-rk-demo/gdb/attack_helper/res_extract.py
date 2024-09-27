@@ -46,7 +46,13 @@ class AttackResExtracter():
         #gdb.selected_frame().newer().select()
     def extracter_from_output_message(self,bp,m5_exit):
         #Output_to_file function
-        gdb.selected_frame().older().select()
+        for i in range(5):
+            try:
+                gdb.parse_and_eval("res_array")
+                gdb.parse_and_eval("last_i")
+                break
+            except:
+                gdb.selected_frame().older().select()
         return self.extract_all_and_stop(bp,m5_exit)
     def extract_all_cmd(self,args):
         _args=args.split(",")

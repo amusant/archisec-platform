@@ -115,7 +115,8 @@
         "interrupt.h": "c",
         "kstrtox.h": "c",
         "pp_module.h": "c",
-        "task.h": "c"
+        "task.h": "c",
+        "tee_drv.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",
