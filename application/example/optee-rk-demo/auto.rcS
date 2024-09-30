@@ -48,10 +48,8 @@ for i in $(seq 0 1 2); do
     echo "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable")
     echo "1" > "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable"
 done
-for i in $(seq 0 1 2); do
-    echo "/sys/devices/system/cpu/cpu5/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable")
-    echo "1" > "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable"
-done
+
+
 #
 #for i in $(seq 4 1 5); do
 #    echo "1" > "/sys/devices/system/cpu/cpu$i/online"
@@ -67,10 +65,16 @@ if [ "$running_on_m5" != true ] ; then
     attack_victims=$default_attack_victims #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0346)"
     attack_args=$DEFAULT_ATTACK_ARGS
     victim_args="-key-size 1024 message-test -key /mnt/private.pem"
+    victim_cpu=5
 else
     attack_th=$attack_thread
     victim_th=$victim_thread
 fi
+for i in $(seq 0 1 2); do
+    echo "1" > "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable"
+    echo "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable")
+done
+
 
 #running attack
 if [ "$disable_attack" != true ] ; then
@@ -99,7 +103,7 @@ if [ "$disable_attack" != true ] ; then
     fi
 fi
 echo "Launching Victim"
-echo "0" > /sys/kernel/attack/block_vopti
+echo "1" > /sys/kernel/attack/block_vopti
 echo taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
 #running victim
 #taskset $victim_th echo "1" >/sys/kernel/attack/vopti

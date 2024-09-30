@@ -116,7 +116,10 @@
         "kstrtox.h": "c",
         "pp_module.h": "c",
         "task.h": "c",
-        "tee_drv.h": "c"
+        "tee_drv.h": "c",
+        "delay.h": "c",
+        "kthread.h": "c",
+        "arm-smccc.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",
