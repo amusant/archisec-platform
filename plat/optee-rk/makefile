@@ -76,6 +76,8 @@ toolchains_openssl:|toolchains
 	make -f build/openssl.mk
 
 toolchains_pip:
+	make -f build/python.mk pip-install 
+toolchains_pip_install_default:
 	make -f build/python.mk pip-install install="telnetlib3 matplotlib pyelftools"
 local_dep:toolchains_python toolchains_openssl
 SIMPLE_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -148,11 +150,12 @@ clean_linux:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux-clean  
 
 
-clean_sources:
+clean_all:
 	rm -rf .repo
 	rm -rf buildroot
 	rm -rf dl
 	rm -rf linux
+	rm -rf out
 	rm -rf optee_benchmark
 	rm -rf optee_client
 	rm -rf optee_examples

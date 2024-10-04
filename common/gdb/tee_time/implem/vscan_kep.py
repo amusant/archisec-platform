@@ -159,7 +159,7 @@ class KEP_VictimScanBp(KEP_ScriptBp):
             if self.getLength()>0:
                 self.last_tick=tic
             self.resume_message()
-            if self.kep.isDebug():
+            if self.kep.isDebug() or self.kep.hasDebug():
                 return BP_STOP
             else:
                 return BP_CONTINUE

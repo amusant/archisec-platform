@@ -279,6 +279,8 @@ class KEP:
     #has**** are parameters
     def hasNoflush(self):
         return "noflush" in self.parameters
+    def hasDebug(self):
+        return "debug" in self.parameters
     def getDelay(self):
         """
         return delay if defined for current BreakPoint

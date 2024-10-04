@@ -27,7 +27,7 @@ class RkPi4FsWorkload(ArmFsWorkload):
         self._disk_image=None
         super().__init__(**kwargs)
         #binary("rk3399_ddr_800MHz_v"),binary("rk3399_ddr_800MHz_v"),
-        self.extras = [ binary("bootrom.bin"),
+        self.extras = [ binary("rk3399_bootrom.bin"),
                        #binary("tee_0x30000000.bin"),
                        #binary("bl31_0x00040000.bin"),
                        #binary("bl31_0xff8c0000.bin"),

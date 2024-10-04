@@ -53,9 +53,9 @@ class AttackMonitorBase(AM_HandlerBase):
     def EXTRACTER_POS(self):
         return self.INI["attack"]["extract"]
     def IRQ_POS_VICTIM(self):
-        return "*0xfffffbfffdbf9c84","*0x30002104"
+        return "*0xfffffbfffdbf9c84","*0x300046e4"
     def IRQ_POS_ATTACK(self):
-        return "*0xfffffbfffdbf9c84","*0x30002104"
+        return "*0xfffffbfffdbf9c84","*0x300046e4"
     def GET_CNT_CMD(self):
         return "monitor PMCCNTR:1,"+str(self.attack_thread()-4)
     def IRQ_DEBUG(self):

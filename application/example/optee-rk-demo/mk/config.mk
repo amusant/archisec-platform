@@ -34,8 +34,8 @@ CONFIG_OPTIONS= --fast_mode --readfile=m5.rcS  \
 				$(CONFIG_ALL_SYSTEM_OPTIONS)
 				
 BOOTPOINT=m5out/boot/bootpoint/m5.cpt
-BOOTROM_SRC=rk3399_src/bootrom.bin
-BOOTROM=system/binaries/bootrom.bin
+BOOTROM_SRC=$(BOOTLOADER)
+BOOTROM=system/binaries/rk3399_bootrom.bin
 #******************************************************
 #Export for gem5.mk
 #******************************************************

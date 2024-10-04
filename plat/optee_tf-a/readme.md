@@ -16,6 +16,8 @@ You can use the default make commands to build this example :
     
     make all
 
+
+
 # Dependencies on Ubuntu
 You can use make to apt install dependencies on ubuntu:
 
@@ -61,10 +63,10 @@ out_br:
 Checkout a more recent version (2022.11.)
 
 ## Linux
-    linux.config
-
+To access the linux menuconfig, you can use:
 
     make linux-config
+
 ## env.sh
 Source it to use the kernel compilation environment:
 

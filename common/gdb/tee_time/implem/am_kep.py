@@ -57,6 +57,8 @@ class KEP_AttackMonitorBp(KEP_ScriptBp):
         #if self._label.isZone():
         #    self._label.triggerZone()
         self.last_tick=tic
+        if self.kep.hasDebug():
+            return BP_STOP
         return self.handler.check_counter_stop()
         
     

@@ -75,6 +75,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.endBP=self.AM_KEP_Bp.isolateEndBp(self.kep_bp_list)
         self.firstBP.create()
         self.endBP.create()
+        with open(self.OUTPUT_GDB(), "w+") as f:
+            f.write(f"setup:{str(datetime.datetime.now())}\n")
         SimpleCommand("deployExtractOnFly",lambda arg: self.attack_handler.deploy_extract_on_fly(arg)) 
         SimpleCommand("AttackCounterStop",lambda arg: self.attack_handler.register_counter_stop(arg)) 
     def __init__(self,setup_spec,m5env):
@@ -151,7 +153,7 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.victim_th=gdb.selected_thread().num-1
         self.init_vic_irq_breakpoint()
         PRINT("STARTING")
-        with open(self.OUTPUT_GDB(), "w+") as f:
+        with open(self.OUTPUT_GDB(), "a+") as f:
             f.write(f"{str(datetime.datetime.now())}\n")
         bp.trigger_kep()
         print("auto attack process")

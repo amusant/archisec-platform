@@ -1,29 +1,46 @@
 
 # Demo of thz Optee-rk platform
-It emulates a rockpi4b with a RK3399.
+It emulates a rockpi4 from RADXA with a RK3399.
 
 It uses pydevices from gem5 to load device description at runtimes.
 This descriptions are provided in the ``config`` folder as ``.py``.
 the demo uses an attack  against a sign  application as a test.
 
+The disk image produced in ``system/mmc/rockpi4.img`` can be
+loaded on a SD-card to run the same example on a real rockpi4.
+
 # Building 
+To build this example you must first build:
+- ``gem5``
+- ``plat/optee-rk``
 
 You can use the default make commands to build this example(it build the disk image):
     make disk
-# Makefile : 
+
 
 # Folders:
 
 The example is composed of the following folders:
-
 - ``config``: contains the gem5 configuration files that are split in different parts
-- ``obj`` : contains object files for building binaries
-- ``obj`` : contains library files for building binaries
+- ``gdb`` : contains script for GDB to be use in dynamic debug session
 - ``mk`` : contains makefile for building and running example.
-- ``bin`` : contains the target binaries
 - ``system`` : this is the system folder need by gem5 (it contains the ``semihosting`` folder used by u-boot)
 - ``ta_mk`` : makefile dir for the Trusted Application (contains specific sources for making the TA)
 - ``mnt`` : folder that will become the root of the secondary disk (which is mounted on ``/mnt`` in the simulation)
+- ``src`` and ``include``: contain the source code for the program that are run in the simulation.
+- ``scripts`` contains python3 program that are used to process the data produced
+by simulation runs and real hardware runs.
+
+It creates this temporary folder:
+- ``obj`` : contains object files for building binaries
+- ``bin`` : contains the target binaries
+- ``lib`` :
+
+# Makefiles : 
+The main makefile, called ``Makefile``, is present in this folder.
+Secondary makefiles are located in the ``mk`` folder:*
+- ``attack_mod.mk``
+
 
 
 # Sources
@@ -32,6 +49,7 @@ Sources are located in ``src/`` or ``include/`` :
 
 - ``src/host `` : Source for building Host on Linux
 - ``src/attack `` : Source for building the Attack
+- ``src/attack_mod `` : Source for building the Attack
 - ``src/host-ta `` : Source for building the host Trusted application
 - ``src/host-se `` : Source for building the host on SystemCall Emulation
 - ``include/`` : Common include files (included in the 3 targets)
@@ -83,7 +101,7 @@ You can also debug everything that is not dynamically loaded: Trusted firmware, 
 
     make gdb-boot
 
-To debug the attack binary you can use, :
+To debug the attack binary you can use :
 
     make gdb-attack
 
@@ -95,10 +113,11 @@ Most of the configuration has to be done in ``Makefile`` they are however other 
 
 
 # Testing attack
-
-You can test attack on the real board with ths command
+You can test attack on the real board with ths command:
     insmod /mnt/attack_mod.ko
     mknod /dev/uncached_ram c 511 0
     taskset 0x10 /mnt/attack --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
+
+
 # Contact
 > Quentin Forcioli : <quentin.forcioli@telecom-paris.fr>

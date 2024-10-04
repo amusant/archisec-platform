@@ -126,7 +126,13 @@ class ElfInfo:
             gdb.execute("symbol-file -o "+str(self.offset())+" "+self.file())
         else:
             gdb.execute("symbol-file "+self.file())
-    def add_symbole_file(self):
+    def _add_symbol_file(self):
+        print("adding symbol from ",self.descr())
+        if self.offset()!=0:
+            gdb.execute("add-symbol-file -o "+str(self.offset())+" "+self.file())
+        else:
+            gdb.execute("add-symbol-file "+self.file())
+    def add_symbol_file(self):
         """
         register the Symbole file for GDB module (postponed if not loaded)
         """
@@ -134,10 +140,7 @@ class ElfInfo:
         if self.isLoaded()==False:
             print(f"{self} is not loaded")
             return
-        if self.offset()!=0:
-            gdb.execute("add-symbol-file -o "+str(self.offset())+" "+self.file())
-        else:
-            gdb.execute("add-symbol-file "+self.file())
+        self._add_symbol_file()
     def _elfFile(self)-> elftools.elf.elffile.ELFFile:
         if not hasattr(self,"_elfFile_"):
             self._elfFile_file=open(self._file, 'rb')

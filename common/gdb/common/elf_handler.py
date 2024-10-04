@@ -31,6 +31,10 @@ class GlobalElfHandler:
         if self.active_id!=id:
             if id in self.elfs:
                 self.elfInfo_id(id).activate()
+    def add_symbol(self,id):
+        if self.active_id!=id:
+            if id in self.elfs:
+                self.elfInfo_id(id)._add_symbol_file()
     def _activate(self,id):
         #internal activation routine
         if id in self.elfs:
@@ -117,6 +121,16 @@ class ElfI_ActivateElfI(gdb.Command):
     def invoke (self, arg, from_tty):
         GlobalElfHandler().activate(int(arg))
 
+class ElfI_AddSymbolElfI(gdb.Command):
+    """ list all register ElfI"""
+    def __init__ (self):
+        super ().__init__ (
+            "addSymbolElfI",gdb.COMMAND_USER
+            )
+    def invoke (self, arg, from_tty):
+        GlobalElfHandler().add_symbol(int(arg))
+
 
 ElfI_ListElfI()
 ElfI_ActivateElfI()
+ElfI_AddSymbolElfI()

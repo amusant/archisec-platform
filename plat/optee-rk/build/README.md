@@ -11,3 +11,11 @@ specific information] at he new location for the OP-TEE documentation.
 
 [build]: https://optee.readthedocs.io/en/latest/building/index.html
 [Device specific information]: https://optee.readthedocs.io/en/latest/building/devices/index.html
+
+
+# Modifications
+
+We modified and purge unecessary component from this git to create a bootrom that can use gem5 tools
+and that is suitaible for our security envrionement needs.
+
+If you don't need these feature you can rebuild a compatible bootrom with optee defaut buiding scripts.
