@@ -9,7 +9,7 @@ SCONS?= scons
 PWD=$(shell pwd)
 GEM5?=build/ARM/gem5.opt
 GEM5_DBG_CL:=$(GEM5_PATH)/$(GEM5)
-GEM5_PATH?=$(realpath $(PWD)/../../../../)
+GEM5_PATH?=$(realpath $(PWD)/../../../gem5)
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
 #M5_PATH
 COMMON_SYSTEM=$(realpath $(PWD)/../../../common/system/arm/)
@@ -19,6 +19,7 @@ JOBS?= 8
 
 
 ARM_TOOLCHAIN=$(realpath ../arm-toolchain/local)
+LOCAL_TOOLCHAIN=$(realpath toolchains/local)
 TOOLCHAIN_LIB_PATH=$(ARM_TOOLCHAIN)/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/libc/usr/lib64
 default:all
 
@@ -72,24 +73,25 @@ toolchains:
 #make toolchains_python
 toolchains_python:|toolchains
 	make -f build/python.mk
+
 toolchains_openssl:|toolchains
 	make -f build/openssl.mk
-
+	make toolchains_pip_install_default
 toolchains_pip:
 	make -f build/python.mk pip-install 
 toolchains_pip_install_default:
-	make -f build/python.mk pip-install install="telnetlib3 matplotlib pyelftools"
+	CRYPTOGRAPHY_DONT_BUILD_RUST=1 make -f build/python.mk pip-install install="telnetlib3 matplotlib pyelftools scons cryptography==3.4"
 local_dep:toolchains_python toolchains_openssl
 SIMPLE_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 all:|$(REPOS) toolchains 
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
-	make install-m5
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(LOCAL_TOOLCHAIN)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(LOCAL_TOOLCHAIN)/bin:$(PATH) make install-m5
+	PATH=$(LOCAL_TOOLCHAIN)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:toolchains
-	PATH=$(SIMPLE_PATH) make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
-	PATH=$(SIMPLE_PATH) make install-m5
-	PATH=$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(LOCAL_TOOLCHAIN)/bin:$(SIMPLE_PATH) make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(LOCAL_TOOLCHAIN)/bin:$(SIMPLE_PATH) make install-m5
+	PATH=$(LOCAL_TOOLCHAIN)/bin:$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 boot-img:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
 
@@ -135,7 +137,7 @@ clean_buildroot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot-clean
 
 install-m5:
-	make -f build/m5.mk m5  
+	make -f build/m5.mk m5 GEM5_PATH=$(GEM5_PATH)
 #******************************
 #linux
 #*****************************

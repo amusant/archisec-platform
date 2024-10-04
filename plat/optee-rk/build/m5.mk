@@ -1,5 +1,5 @@
 
-GEM5_PATH?=$(realpath $(PWD)/../../../)
+#GEM5_PATH?=$(realpath $(PWD)/../../../)
 OUT_BR=out-br
 target=$(OUT_BR)/target/
 SCONS?= scons
