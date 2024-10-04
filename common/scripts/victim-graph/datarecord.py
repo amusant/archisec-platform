@@ -72,6 +72,24 @@ class DataRecord:
             self.add_labelpoint(p)
         else:
             self.add_p.append(p)
+    def remove_p(self,p:Point):
+        if p in self.all_p:
+            if p.isData():
+                self.data_list.remove(p)
+                self.data_dic[p.name()].remove(p)
+            if p.isLabel():
+                self.label_list.remove(p)
+                if p.unique_property:
+                    self.unique_label[p.name()].remove(p)
+            self.all_p.remove(p)
+    def remove_p_name(self,name):
+        to_remove=[]
+        for p in self.all_p:
+            if p.name()==name:
+                to_remove.append(p)
+        for p in to_remove:
+            self.remove_p(p)
+        return to_remove
     def all_t(self):
         return [p.t for p in self.all_p]
     def min_t(self):

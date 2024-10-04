@@ -38,6 +38,7 @@ REVERSE_CURV_ZORDER=True
 TICK_FACTOR=1
 WSPACE=0
 HSPACE=0
+LEGEND_FOR_KEP="in_legend"#"in_plot","none"
 def _y_dflt(p,y):
         try:
             prop=y
@@ -62,7 +63,7 @@ def get_kep_color(i):
     return KEP_COLOR_LIST[i%len(KEP_COLOR_LIST)]
 def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y=None,
               ROI_start=None,ROI_end=None,ROI_focus_factor=0.01,data_draw_mode="scatter",
-              length_inch=LENGTH_INCH,tick_factor=TICK_FACTOR,
+              length_inch=LENGTH_INCH,tick_factor=TICK_FACTOR,kep_legend_mode="in_legend",
             has_legend=True,legend_kwarg={'loc':'upper left'},
              _y=_y_dflt,y_label=lambda name,i:name,y_attr="y",down_sample=1):
     
@@ -90,10 +91,18 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
         print("key:",k)
         lab="KEP:"+k
         l=[p for p in label_dict[k] if p.t>=min_t and p.t<=max_t] 
+        vecx=[p.x for p in l]
+        vecy=[label_plot_offset(_max_y)]*len(l)
+        kwargs={}
+        if kep_legend_mode=="in_legend":
+            kwargs["label"]=lab
         if KEP_TICK:
-            ax.plot([p.x for p in l],[label_plot_offset(max_y)]*len(l),KEP_SYM,color=get_kep_color(i),label=lab)
+            ax.plot(vecx,vecy,KEP_SYM,color=get_kep_color(i), **kwargs)
         else:
-            ax.vlines([p.x for p in l],_min_y,_max_y,label=lab,color=get_kep_color(i),lw=KEP_TICK_SIZE)
+            ax.vlines(vecx,_min_y,_max_y,color=get_kep_color(i),lw=KEP_TICK_SIZE,**kwargs)
+        if kep_legend_mode=="in_plot":
+            for i in range(len(vecx)):
+                ax.annotate(lab, (vecx[i], vecy[i]))
         offset-=0.05*_max_y
         i+=1
 
@@ -115,7 +124,7 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
         for k in spe_dict:
             spe_tab=spe_dict[k]
             vecx=[p.x for p in spe_tab]
-            vecy=[label_plot_offset(max_y)]*len(spe_tab)
+            vecy=[label_plot_offset(_max_y)]*len(spe_tab)
             ax.plot(vecx,vecy,'o')
             for i in range(len(vecx)):
                 ax.annotate(k, (vecx[i], vecy[i]))
@@ -161,12 +170,12 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
         x_start=ROI_start-(ROI_end-ROI_start)*ROI_focus_factor
         x_end=ROI_end+(ROI_end-ROI_start)*ROI_focus_factor
         ax.set_xlim([x_start, x_end])
-        ax.set_ylim([min_y, max_y])
+        ax.set_ylim([_min_y, _max_y])
         ax.set_xticks(np.linspace(x_start, x_end, round(LENGTH_INCH*TICK_FACTOR)))
         print("x_lim(ROI):",[x_start, x_end])
     else:
         ax.set_xlim([min_t, max_t])
-        ax.set_ylim([min_y, max_y])
+        ax.set_ylim([_min_y, _max_y])
         ax.set_xticks(np.linspace(min_t, max_t+1, round(LENGTH_INCH*TICK_FACTOR)))
         print("x_lim:",[min_t, max_t])
     #ax.set_ylim(0,600)
@@ -209,7 +218,7 @@ def sub_draw(axes:list,datarec:DataRecord,min_t=None,max_t=None,max_y=None,min_y
         axis_draw(ax,data_p,label_p,special_p,min_t,max_t,max_y,min_y,
               ROI_start,ROI_end,ROI_focus_factor=0.01,
               length_inch=LENGTH_INCH,tick_factor=TICK_FACTOR,
-              data_draw_mode=DATA_DRAW_MODE,
+              data_draw_mode=DATA_DRAW_MODE,kep_legend_mode=LEGEND_FOR_KEP,
             has_legend=True,legend_kwarg=legend_kwarg,
              _y=_y,y_label=y_label,y_attr=list_y[j],down_sample=down_sample)
         #ax.set_ylim(0,600)
