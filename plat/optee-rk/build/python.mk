@@ -20,6 +20,8 @@ $(SRC_DIR):
 	mkdir -p $@
 $(INSTALL_DIR):
 	mkdir -p $@
+	mkdir -p $@/lib
+	ln -s lib $@/lib64
 
 install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	cd $< && ./configure $(PYTHON_CONFIGURE_CMD) --enable-shared --with-suffix=d

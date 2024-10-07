@@ -15,15 +15,12 @@ m5:$(target)/usr/bin/m5
 #************************************************
 #TOOLCHAIN 
 #************************************************
-arm-toolchain:=$(realpath ../arm-toolchain)
+arm-toolchain:=$(realpath toolchains)
 arm-toolchain-local:=$(arm-toolchain)/local
-export toolchain_ld:= $(arm-toolchain-local)/aarch64-none-linux-gnu/lib64/:$(arm-toolchain-local)/arm-none-linux-gnueabihf/lib/:$(arm-toolchain-local)/lib/
-TOOLCHAIN_SET= PATH=$(realpath $(arm-toolchain-local)/bin):$$PATH \
+export toolchain_ld:= $(arm-toolchain-local)/lib64/:$(arm-toolchain)/aarch64/aarch64-none-linux-gnu/lib64:$(arm-toolchain)/aarch64/aarch64-none-linux-gnu/libc/lib64
+TOOLCHAIN_SET= PATH=$(realpath $(arm-toolchain)/aarch64/bin):$$PATH \
 	LD_LIBRARY_PATH=$$toolchain_ld
-TOOLCHAIN_ENV=$(arm-toolchain)/env.sh
-$(TOOLCHAIN_ENV):$(arm-toolchain)
-	make -C $< all
-	make -C $< env.sh
+
 
 #************************************************
 #M5

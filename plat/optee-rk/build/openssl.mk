@@ -16,7 +16,8 @@ $(SRC_DIR):
 	mkdir -p $@
 $(INSTALL_DIR):
 	mkdir -p $@
-	ln -s lib $(INSTALL_DIR)/lib64
+	mkdir -p $@/lib
+	ln -s lib $@/lib64
 
 $(SRC_DIR):
 	mkdir -p $(SRC_DIR)

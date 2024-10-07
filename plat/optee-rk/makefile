@@ -19,8 +19,9 @@ JOBS?= 8
 
 
 ARM_TOOLCHAIN=$(realpath ../arm-toolchain/local)
-LOCAL_TOOLCHAIN=$(realpath toolchains/local)
-TOOLCHAIN_LIB_PATH=$(ARM_TOOLCHAIN)/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/lib64/:$(ARM_TOOLCHAIN)/aarch64-none-linux-gnu/libc/usr/lib64
+RK_TOOLCHAIN=$(realpath toolchains/)
+RK_TOOLCHAIN_LOCAL=$(realpath toolchains/local)
+TOOLCHAIN_LIB_PATH=$(RK_TOOLCHAIN)/local/lib64/:$(RK_TOOLCHAIN)/aarch64/aarch64-none-linux-gnu/lib64/:$(RK_TOOLCHAIN)/aarch32/arm-none-linux-gnueabihf/lib/
 default:all
 
 #export AARCH32_PATH = $(ARM_TOOLCHAIN)
@@ -29,11 +30,11 @@ default:all
 #export AARCH64_CROSS_COMPILE= $(AARCH64_PATH)/bin/aarch64-none-linux-gnu-
 #
 #
-#ifdef LD_LIBRARY_PATH
-#export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
-#else
-#export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
-#endif
+ifdef LD_LIBRARY_PATH
+export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
+else
+export LD_LIBRARY_PATH:=$(TOOLCHAIN_LIB_PATH)
+endif
 
 #VERSIONS
 OPTEE_VERSION=3.21.0
@@ -81,17 +82,21 @@ toolchains_pip:
 	make -f build/python.mk pip-install 
 toolchains_pip_install_default:
 	CRYPTOGRAPHY_DONT_BUILD_RUST=1 make -f build/python.mk pip-install install="telnetlib3 matplotlib pyelftools scons cryptography==3.4"
+
+toolchains_clean:
+	rm -rf toolchains
+
 local_dep:toolchains_python toolchains_openssl
 SIMPLE_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 all:|$(REPOS) toolchains 
-	PATH=$(LOCAL_TOOLCHAIN)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
-	PATH=$(LOCAL_TOOLCHAIN)/bin:$(PATH) make install-m5
-	PATH=$(LOCAL_TOOLCHAIN)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make install-m5
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 all_wsl:toolchains
-	PATH=$(LOCAL_TOOLCHAIN)/bin:$(SIMPLE_PATH) make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
-	PATH=$(LOCAL_TOOLCHAIN)/bin:$(SIMPLE_PATH) make install-m5
-	PATH=$(LOCAL_TOOLCHAIN)/bin:$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make install-m5
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
 boot-img:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
 
@@ -137,7 +142,7 @@ clean_buildroot:
 	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot-clean
 
 install-m5:
-	make -f build/m5.mk m5 GEM5_PATH=$(GEM5_PATH)
+	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH)  make -f build/m5.mk m5 GEM5_PATH=$(GEM5_PATH) 
 #******************************
 #linux
 #*****************************
