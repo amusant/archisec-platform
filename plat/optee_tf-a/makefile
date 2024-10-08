@@ -15,7 +15,7 @@ CROSS_COMPILE_64?= aarch64-none-linux-gnu-
 PWD=$(shell pwd)
 GEM5?=build/ARM/gem5.opt
 GEM5_DBG_CL:=$(GEM5_PATH)/$(GEM5)
-GEM5_PATH?=$(realpath $(PWD)/../../../)
+GEM5_PATH?=$(realpath $(PWD)/../../../gem5/)
 GEM5_CL=$(GEM5_PATH)/$(GEM5)
 
 JOB_COUNT= 10

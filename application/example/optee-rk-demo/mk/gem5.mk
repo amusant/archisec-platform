@@ -8,7 +8,7 @@ MKDIR= mkdir
 PWD=$(realpath $(shell pwd))
 #*************************************************************
 GEM5_PYTHONPATH = $(realpath $(GEM5_PATH)/configs/)
-GEM5_PATH?=$(realpath $(PWD)/../../../../)
+GEM5_PATH?=$(realpath $(PWD)/../../../../gem5)
 
 
 GEM5_OPT = build/ARM/gem5.opt

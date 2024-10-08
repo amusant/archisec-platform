@@ -52,14 +52,15 @@ BOOTPOINT=m5out/boot/bootpoint/m5.cpt
 export M5OUT_DIR:=$(M5OUT_DIR)
 export CONFIG:=$(CONFIG_FILE)
 $(info m5out $(M5OUT_DIR))
--include mk/gem5.mk
 export DEBUG_FLAGS:=$(DEBUG_FLAGS)
 #*******************************************************
 #PREREQUISITES (FULL SYSTEM)
 #*******************************************************
+$(TARGET_DISK):
+	make -f mk/disk.mk
 system/semihosting/devtree.dtb: $(TFA_PRODUCTS) $(GEM5_CL) #mk/config.mk
 	$(MKDIR) -p system/semihosting
-	$(GEM5_CL) -v --outdir=m5out/tmp/ $(CONFIG_FILE) $(CONFIG_ALL_SYSTEM_OPTIONS) --dtb-gen 
+	make -f mk/gem5.mk opt FLAGS="--outdir=m5out/tmp/" CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --dtb-gen"
 	$(MV) m5out/tmp/system.dtb system/semihosting/devtree.dtb
 system/semihosting/Image: $(TFA_PRODUCTS)
 	$(MKDIR) -p system/semihosting
@@ -68,8 +69,8 @@ system/semihosting/Image: $(TFA_PRODUCTS)
 #***********************************************
 #BOOTPOINT (quiet boot)
 #***********************************************
-bootpoint :$(BOOTPOINT) 
-$(BOOTPOINT): system/semihosting/Image |system/semihosting/devtree.dtb 
+bootpoint :$(BOOTPOINT)  
+$(BOOTPOINT):  system/semihosting/Image  |system/semihosting/devtree.dtb $(TARGET_DISK)
 	make -f mk/gem5.mk opt CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
 #*******************************************************
 #RULE (w8gdb=Wait GDB)
