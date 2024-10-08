@@ -16,7 +16,7 @@ from rk_system import *
 from optee_tools import *
 import optee_gdbmon
 from contextlib import redirect_stderr
-
+import optee_m5out
 root=None
 
 def run(args):
@@ -52,7 +52,11 @@ def run(args):
 def main():
     global root
     args = main_args()
-    
+    #backup mode (updating backup if needed)
+    if args.backup_all_m5out:
+        optee_m5out.backup_all_m5out(args)
+        sys.exit(0)
+        return
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
         args.cpu="atomic"
@@ -64,10 +68,8 @@ def main():
         args.readfile="m5out/boot/readfile"
         m5.options.outdir="m5out/boot"
         m5.core.setOutputDir(m5.options.outdir)
-    elif os.path.exists(args.readfile):
-        #readfile copy phase
-        shutil.copy(args.readfile,m5.options.outdir+"/readfile")
-        args.readfile=m5.options.outdir+"/readfile"
+    else:
+        optee_m5out.init_m5out(args)
     
     root = Root(full_system=True,sim_quantum=1)
     root.system = RkSystem(args)

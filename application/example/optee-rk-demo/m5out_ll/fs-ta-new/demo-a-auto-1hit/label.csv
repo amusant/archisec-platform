@@ -1,0 +1,6 @@
+type;name;pos;length;info;param
+2;start;init;0;();
+2;end;result;0;();
+14;bit_a;bit_a;0;();32;
+14;bit_1;bit_1;0;();32;
+14;None;start_padding;0;();
