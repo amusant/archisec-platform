@@ -8,6 +8,8 @@ RSA_SIZE=1024
 DISK_DEPS= $(HOST_TA) \
 	$(TARGET_HOST) $(TARGET_ATTACK) \
  	$(TARGET_DISKS_DIR)/private.$(RSA_SIZE).pem mk/disk.mk \
+	$(TARGET_DISKS_DIR)/private.2048.pem \
+	$(TARGET_DISKS_DIR)/private.1024.pem \
 	$(TARGET_DISKS_DIR)/auto.rcS \
 	$(ATTACK_MOD) 
 .default:$(TARGET_DISK)
@@ -24,9 +26,9 @@ system/mmc:
 	$(MKDIR) -p $@ 
 $(TARGET_DISKS_DIR)/auto.rcS: auto.rcS
 	$(CP) auto.rcS $(TARGET_DISKS_DIR)/auto.rcS
-$(TARGET_DISKS_DIR)/private.$(RSA_SIZE).pem:
-	openssl genrsa -out $@ $(RSA_SIZE)
-	openssl rsa -in $@ -pubout -out $(TARGET_DISKS_DIR)/public.$(RSA_SIZE).pem
+$(TARGET_DISKS_DIR)/private.%.pem:
+	openssl genrsa -out $@ $*
+	openssl rsa -in $@ -pubout -out $(TARGET_DISKS_DIR)/public.$*.pem
 #***************************************************************************************************
 #Binaries
 #*************************************************************************************************** 
