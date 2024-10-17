@@ -8,7 +8,8 @@
         "../../lib/optee-rk/linux/include",
         "../../lib/optee-rk/linux/arch/arm64/include",
         "src/attack/ppc",
-        "src/attack_mod"
+        "src/attack_mod",
+        "scripts/branch_prune/include"
     ],
     "files.associations": {
         "random": "c",

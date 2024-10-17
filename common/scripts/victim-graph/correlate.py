@@ -170,7 +170,7 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
             x_vec=[p.x for p in window[l][k]]
             y_vec=[p.y for p in window[l][k]]
             max_y=max(max(y_vec),max_y)
-            min_y=min(y_vec)
+            min_y=min(min(y_vec),min_y)
     
     for l in window.keys():
         print("label:",l)

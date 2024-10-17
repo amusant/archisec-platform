@@ -1,0 +1,41 @@
+#!/bin/sh
+trap 'echo SIGINT received, quiting script; exit' SIGINT
+#Script start
+#******************************************
+echo "auto.rcS script"
+
+
+#Allow core dump
+ulimit -c unlimited
+#going to mount point automatically
+cd /mnt/
+
+ls 
+
+
+
+if [ "$running_on_m5" != true ] ; then
+    #Configure value set by m5.rcS
+else
+    #Execute following line only when running on m5
+fi
+
+./stream
+
+#Auto wait
+while true
+do
+	sleep 10
+    if ! pidof attack > /dev/null; then
+        break
+    fi
+    echo "Waiting for attack to finish"
+done
+exit 0
+#Auto reset
+echo "Restarting in 10 sec: CTRL-C to continue bash session"
+sleep 10
+if [ $? = 0 ]
+then
+    devmem 0xff760500 32 0xfdb9
+fi

@@ -140,6 +140,7 @@ class DynamicVScan:
             self.best_addr[kep][kds][addr]=1
         else:
             self.best_addr[kep][kds][addr]+=1
+            
         #adding the address to other names 
         for kep_i in self.best_addr.keys():
             if not kds in self.best_addr[kep_i].keys(): 
@@ -357,7 +358,7 @@ class DynamicVScan:
                     #skipping if empty
                     continue
                 addr_list=list(self.sort_addr_for_kds(kep,kds).items())
-                stream.write(f"({i+1}):{kep}\n")
+                stream.write(f"({i+1}):{kds}\n")
                 stream.write(f"\t hit_count:{hit_total}\n")
                 stream.write(f"\t top_addr:\n")
                 for j in range(l_bound_or_max(addr_n,addr_list)):
