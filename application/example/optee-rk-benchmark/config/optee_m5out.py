@@ -59,6 +59,7 @@ def backup_m5out(args,m5out=m5.options.outdir,update_m5out=True):
     if "m5out_ll" in m5out:
         m5out=m5out.replace("m5out_ll","m5out",1)
         if update_m5out:
+            os.makedirs(m5out,exist_ok=True)
             m5.core.setOutputDir(m5out)
             m5.options.outdir=m5out
     m5out_ll=m5out.replace("m5out","m5out_ll",1)
@@ -75,18 +76,29 @@ def backup_m5out(args,m5out=m5.options.outdir,update_m5out=True):
     if readfile!="":
         tmpfile=f"{m5out}/{readfile}.tmp"
         tmpfile_ll=f"{m5out_ll}/{readfile}.tmp"
-        if os.path.exists(tmpfile):
-            if os.path.getmtime(tmpfile)<os.path.getmtime(args.readfile):
-                #tmpfile is more recent than its original source
-                print(f"{tmpfile} has been modified, it will be renamed and backup")
-                shutil.move(tmpfile,f"{m5out}/{readfile}")
+        #if os.path.exists(tmpfile):
+        #    if os.path.getmtime(tmpfile_ll)<os.path.getmtime(readfile):
+        #        #tmpfile is more recent than its original source
+        #        print(f"{tmpfile} has been modified, it will be renamed and backup")
+        #        shutil.move(tmpfile,f"{m5out_ll}/{readfile}")
+        #        
+        #        os.remove()
         if os.path.exists(f"{m5out}/{readfile}") or os.path.exists(f"{m5out_ll}/{readfile}"):
             backup_m5out_file(readfile,m5out,m5out_ll)
+            args.readfile=f"{m5out}/{readfile}"
             return
-        if not os.path.exists(tmpfile):
+        if os.path.exists(tmpfile_ll):
+            if os.path.getmtime(tmpfile_ll)<=os.path.getmtime(readfile):
+                os.remove(tmpfile_ll)
+                shutil.copy(readfile,tmpfile_ll)
+        else:
             shutil.copy(readfile,tmpfile_ll)
+                #tmpfile is  not more recent than its original source
+        if not os.path.exists(tmpfile):
+            if os.path.islink(tmpfile):
+                os.remove(tmpfile)
             os.symlink(os.path.relpath(tmpfile_ll,m5out),tmpfile)
-
+        args.readfile=tmpfile
     
 def init_m5out(args):
     

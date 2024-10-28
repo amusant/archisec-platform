@@ -62,7 +62,7 @@ class RawElfI_addElfI(gdb.Command):
                 elf=self.resolve_dollar(arg)
             elfi=RawElfInfo(elf,offset)
         elfi.activate()
-        elfi.add_symbole_file()
+        elfi.add_symbol_file()
 
 class  RawElfI_ElfBP(gdb.Command):
     """ Create a basic elf bp"""

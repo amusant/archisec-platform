@@ -1,0 +1,55 @@
+#!/bin/sh
+
+if [ "$SCRIPT_CALLED" != "1" ]; then
+    echo "first script call : loading m5 readfile";
+    #m5 checkpoint ;
+    export SCRIPT_CALLED=1
+    m5 readfile | sh;
+else
+echo "second script call";
+fi
+
+#Attack is running on m5 so we can have special flag
+export attack_on_m5_flag="--m5"
+export victim_on_m5_flag=""
+export running_on_m5=true
+
+#automatically passing m5env export value
+#echo list:$(m5 env "")
+for ev in $(m5 env ""); do
+    tmp=$(m5 env $ev)
+    eval export $ev=\"$tmp\"
+done;
+for ev in $(m5 env ""); do
+    tmp=$(m5 env $ev)
+   
+    eval export $ev=\"$tmp\"
+    eval echo $ev : \$$ev
+done;
+#*********************************************
+echo "mounting /dev/mmcblk0p6 on /mnt"
+mount /dev/mmcblk0p6 /mnt -o sync
+#*********************************************
+#Runnning embedded script (identitcal with real board)
+if [ "$test_attack" != true ] ; then
+sh /mnt/auto.rcS
+m5 exit
+fi
+
+#TEST SECTION
+ulimit -c unlimited
+cd /mnt/
+
+
+if [ "$test_cmd_line" != "" ] ; then
+eval $test_cmd_line
+fi
+
+m5 exit
+while true
+do
+	echo "Press [CTRL+C] to stop.."
+	sleep 1
+
+done
+m5 exit

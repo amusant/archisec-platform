@@ -289,15 +289,26 @@ class PMU_DM():
         pstate=self.power_state()
         #self._wake_request=False
         #self._in_wfi=False
-        
-        if default_on==None:
+        self._default_on=default_on
+        if self._default_on==None:
             #restoring from PWRDN_CON
-            pass
+            if self.isPwrdn():
+                self.pwrdn()
+            else:
+                self.pwrup()
         else:
-            if default_on:
+            if self._default_on:
                 self.pwrup()
             else:
                 self.pwrdn()
+    def startup(self):
+        #update according to restored register
+        pstate=self.power_state()
+        #restoring from PWRDN_CON
+        if self.isPwrdn():
+            self.pwrdn()
+        else:
+            self.pwrup()
     #ASLEEP
     def set_asleep(self):
         mask=self.pwrdn_mask()
@@ -428,12 +439,16 @@ class PMU_DM():
     def power_set(self,val):
         pstate=self.power_state(True)
         if pstate!=None:
+            self.print(self,"power set:",val,output=["file"])
             pstate.set(val)
             return
         #Simulation hasn't start ?
         pstate=self.power_state(False)
         if pstate!=None:
+            self.print(self,"power pre-set:",val,output=["file"])
             pstate.default_state=val
+            return
+        raise Exception("power set failed")
     def update_power_state(self):
         pstate=self.power_state(True)
         if pstate!=None:

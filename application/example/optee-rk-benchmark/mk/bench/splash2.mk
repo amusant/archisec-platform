@@ -4,31 +4,38 @@
 #****************************************************************
 #benchmark name and configuration (should be changed for each benchmark)
 #****************************************************************
-BENCH_NAME?=stream
+BENCH_NAME?=splash2
 BENCH_GIT_LINK?=https://github.com/liuyix/splash2_benchmark.git
-BENCH_FILES?= $(BENCH_SRC_DIR)/stream.c
+BENCH_FILES?=
 BENCH_INCLUDE_DIR?=
 #****************************************************************
-BENCH_TARGET=bin/$(BENCH_NAME)
+BENCH_SRC_DIR=bench_src/$(BENCH_NAME)
+BENCH_TARGETS= bin/FFT bin/FMM bin/LU bin/BARNES\
+	bin/OCEAN bin/RADIOSITY bin/RADIX\
+	bin/WATER-SPATIAL
 #****************************************************************
 #Build Configuration
 #****************************************************************
-BENCH_LIBS = #handle Manually 
+BENCH_LIBS = $(BENCH_SRC_DIR)/codes/apps/radiosity/glibdumb/glib.a\
+	 $(BENCH_SRC_DIR)/codes/apps/radiosity/glibps/glibps.a 
 
 #***************************************************
 #tunable flags
 #***************************************************
-OPTI=-O2
-WARNING = -Wall
-ARCH= -march=armv8-a -fopenmp 
+OPTI=-g -O3 -pthread
+WARNING = -Wall -W -Wmissing-prototypes -Wmissing-declarations\
+	-Wredundant-decls -Wdisabled-optimization\
+	-Wpadded -Winline -Wpointer-arith -Wsign-compare -Wendif-labels
+
+ARCH= -march=armv8.1-a -mtune=cortex-a72.cortex-a53 
 
 #****************************************************************
 #src dir & object
 #****************************************************************
-LIB_DIR:=lib/ $(BUILDROOT_STAGING_ROOT)/usr $(GEM5_PATH)/ $(GEM5_PATH)/util/m5/build/arm64/out/ \
-$(RK_DIR)/out-br/target/usr/lib $(RK_DIR)/out-br/target/usr/lib64
+LIB_DIR:=lib/ $(GCC_LIB_DIRS) $(GEM5_PATH)/ $(GEM5_PATH)/util/m5/build/arm64/out/ \
+	$(RK_DIR)/out-br/target/usr/lib $(RK_DIR)/out-br/target/usr/lib64
 LIB_LIST=$(HOST_LIBS) 
-INCLUDE_DIR=$(BENCH_INCLUDE_DIR) $(addsuffix /include,$(LIB_DIR)) $(addsuffix /inc,$(LIB_DIR))\
+INCLUDE_DIR=$(BENCH_INCLUDE_DIR) $(addsuffix /include,$(LIB_DIR)) $(addsuffix /inc,$(LIB_DIR))
 	
 
 SRC_LIST_C=$(filter %.c,$(BENCH_FILES))
@@ -41,35 +48,53 @@ COMMON_DEP =mk/bench/stream.mk#this file
 #***************************************************************************
 #AUTO FLAGS (HOST)
 #***************************************************************************
-DEFINE=  -D_GNU_SOURCE $(COMMON_DEFINE) $(CC_DEFINE)
-INCLUDES=$(addsuffix ,$(addprefix -I,$(INCLUDE_DIR)))
-CFLAGS       = $(OPTI) $(INCLUDES) $(WARNING) -std=c11 $(ARCH) 
-CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) -fno-exceptions $(ARCH)
+DEFINE=   $(COMMON_DEFINE) $(CC_DEFINE)
+INCLUDES= $(addsuffix ,$(addprefix -I,$(INCLUDE_DIR))) -I./glibdumb -I./glibps
+CFLAGS       = $(OPTI) $(INCLUDES) $(WARNING) $(ARCH) -std=gnu90
+CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) $(ARCH)
 ASFLAGS      = -EL $(INCLUDES) $(WARNING)
 INCLUDE_LIB_DIR =$(addsuffix , $(addprefix -L,$(LIB_DIR))) $(addprefix -L,$(GCC_LIB_DIR)) 	
-INCLUDE_LIB =    $(addprefix -l,$(notdir $(HOST_LIBS))) $(addprefix -l,$(notdir $(ARCHI_LIBS)))
-LD_FLAGS =  $(COMMON_DEFINE) -lc -fopenmp
+LDFLAGS =  $(COMMON_DEFINE) -lc_nonshared  -lm $(INCLUDE_LIB_DIR)
 
-BENCH_SRC_DIR=bench_src/$(BENCH_NAME)
-
+#***************************************************************************
+#TARGET ALIAS
+#***************************************************************************
+bin/FFT:$(BENCH_SRC_DIR)/codes/kernels/fft/FFT
+	$(CP) $< $@
+bin/LU:$(BENCH_SRC_DIR)/codes/kernels/lu/contiguous_blocks/LU
+	$(CP) $< $@
+bin/BARNES: $(BENCH_SRC_DIR)/codes/apps/barnes/BARNES
+	$(CP) $< $@
+bin/FMM:$(BENCH_SRC_DIR)/codes/apps/fmm/FMM
+	$(CP) $< $@
+bin/OCEAN:$(BENCH_SRC_DIR)/codes/apps/ocean/contiguous_partitions/OCEAN
+	$(CP) $< $@
+bin/RADIOSITY:$(BENCH_SRC_DIR)/codes/apps/radiosity/RADIOSITY
+	$(CP) $< $@
+bin/WATER-SPATIAL:$(BENCH_SRC_DIR)/codes/apps/water-spatial/WATER-SPATIAL
+	$(CP) $< $@
+bin/RADIX:$(BENCH_SRC_DIR)/codes/kernels/radix/RADIX 
+	$(CP) $< $@
 #***************************************************************************
 #BENCH Folder & Target
 #***************************************************************************
-.default: $(BENCH_TARGET)
-$(BENCH_TARGET):$(OBJ_LD_LIST)
-	$(MKDIR) -p $(dir $@)
-	$(CC) $(LD_FLAGS) -o $@  $< $(INCLUDE_LIB_DIR) $(INCLUDE_LIB) 
+.DEFAULT_GOAL= default
+default:$(BENCH_TARGETS)
+
+$(BENCH_SRC_DIR)/codes/apps/radiosity/glibdumb/glib.a:$(BENCH_SRC_DIR)
+	make -C $(dir $@) BASEDIR=$(realpath $(BENCH_SRC_DIR)/codes) CC="$(CC)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)"
+
+$(BENCH_SRC_DIR)/codes/apps/radiosity/glibps/glibps.a:$(BENCH_SRC_DIR)
+	make -C $(dir $@) BASEDIR=$(realpath $(BENCH_SRC_DIR)/codes) CC="$(CC)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)"
+
+$(BENCH_SRC_DIR)/codes/%:$(BENCH_SRC_DIR) $(BENCH_LIBS)
+	make -C $(dir $@) BASEDIR=$(realpath $(BENCH_SRC_DIR)/codes) CC="$(CC)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)"
+	
+	
+
 $(BENCH_SRC_DIR):
 	git clone $(BENCH_GIT_LINK) $@
 
-#**********************************************
-#object files
-#**********************************************
 
-obj/bench/%.o: bench_src/%.c $(COMMON_DEP) $(DEP) |$(BENCH_SRC_DIR)
-	$(MKDIR) -p $(dir $@)
-	$(CC) $(DEFINE) $(CFLAGS)  -o $@ -c $< 
-
-obj/bench/%.oxx: bench_src/%.cpp $(COMMON_DEP) $(DEP) |$(BENCH_SRC_DIR)
-	$(MKDIR) -p $(dir $@)
-	$(CXX) $(DEFINE) $(CXXFLAGS)  -o $@ -c $< 
+clean_source:
+	rm -rf $(BENCH_SRC_DIR)

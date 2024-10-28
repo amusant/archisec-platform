@@ -16,11 +16,64 @@ ls
 
 if [ "$running_on_m5" != true ] ; then
     #Configure value set by m5.rcS
+    echo "not running on gem5";
 else
     #Execute following line only when running on m5
+    echo "running on gem5";
 fi
 
-./stream
+for cpu in $(seq 0 0); #seq 0 5
+do
+
+cpu_taskset=$(( 1<<$cpu ))
+
+echo "cpu=$cpu"
+echo "taskset:$cpu_taskset"
+
+echo FMM
+#./FMM -h
+taskset $cpu_taskset ./FMM -s < input.256
+
+echo $cpu_taskset FFT
+#./FFT -h
+taskset $cpu_taskset ./FFT -m10 -p1 -n65536 -l4
+
+echo BARNES
+#./BARNES -h
+taskset $cpu_taskset ./BARNES < input.barnes
+
+echo LU
+#./LU -h
+taskset $cpu_taskset ./LU -n512 -p1 -b16
+
+echo OCEAN
+#./OCEAN -h
+taskset $cpu_taskset ./OCEAN -n258 -p1 -e1e-07 -r20000 -t28800
+
+echo RADIX
+#./RADIX -h
+taskset $cpu_taskset ./RADIX -p1 -n262144 -r1024 -m524288
+
+echo RADIOSITY
+#./RADIOSITY -h
+taskset $cpu_taskset ./RADIOSITY -p 1 -batch -room
+
+echo WATER-SPATIAL
+#./WATER-SPATIAL -h
+taskset $cpu_taskset ./WATER-SPATIAL <input.water-spatial
+
+echo stream
+#./stream -h
+taskset $cpu_taskset ./stream
+done;
+
+if [ "$running_on_m5" != true ] ; then
+    #Configure value set by m5.rcS
+   exit 0;
+else
+    #Execute following line only when running on m5
+    m5 exit
+fi
 
 #Auto wait
 while true

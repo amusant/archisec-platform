@@ -49,7 +49,7 @@ $(info config $(CONFIG))
 #***************************************************************************
 
 default: opt
-
+.PHONY: gdb
 opt: $(GEM5_PATH)/$(GEM5_OPT)
 	-$(GEM5_PATH)/$(GEM5_OPT) $(AUTO_FLAGS) $(FLAGS) $(CONFIG) $(CONFIG_ARGS)
 	mv gmon.out gmon.$@.out || true

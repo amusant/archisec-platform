@@ -44,8 +44,9 @@ class ElfInfo:
     def __init__(self,elf,load_offset=0,loaded=True,thread=None,_flags=[]):
         if self.isInitied():
             return
-        if not os.path.exists(elf):
+        if not os.path.exists(elf) or not os.path.isfile(elf):
             print("Invalid elf file:",elf)
+            return
         self._file=elf
         self._offset=load_offset
         self._loaded=loaded
@@ -76,7 +77,7 @@ class ElfInfo:
         print(f"Loading: {self.file()} @ {hex(self._offset)}")
         self.register()
         if self.is_symbole_active():
-            self.add_symbole_file()
+            self.add_symbol_file()
         self.notify()
     def unload(self):
         self._loaded=False
@@ -127,6 +128,7 @@ class ElfInfo:
         else:
             gdb.execute("symbol-file "+self.file())
     def _add_symbol_file(self):
+        #low level add symbol file
         print("adding symbol from ",self.descr())
         if self.offset()!=0:
             gdb.execute("add-symbol-file -o "+str(self.offset())+" "+self.file())

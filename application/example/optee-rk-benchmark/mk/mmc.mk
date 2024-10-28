@@ -49,7 +49,7 @@ system/mmc/:
 	mkdir -p $@
 system/fixed.dtb:system/fixed.dts
 	dtc $< -o $@
-$(ROOT_EXT2):$(RK_DIR)/out-br/images/rootfs.ext2
+$(ROOT_EXT2):$(BASE_EXT2_IMAGE)
 	cp $< $@
 %.scr:%.utxt
 	$(MKIMAGE) -T script -n 'RK3399 test' -d $< $@

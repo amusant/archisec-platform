@@ -32,7 +32,7 @@ mount /dev/mmcblk0p6 /mnt -o sync
 #*********************************************
 #Runnning embedded script (identitcal with real board)
 if [ "$test_attack" != true ] ; then
-taskset 0x1 sh /mnt/auto.rcS
+sh /mnt/auto.rcS
 m5 exit
 fi
 

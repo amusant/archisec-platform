@@ -258,7 +258,7 @@ class linuxBinariesRegister (gdb.Command):
             )
     def invoke (self, arg, from_tty):
         file,fs_name=arg.split(" ")
-        LinuxElfInfo(file,fs_name).add_symbole_file()
+        LinuxElfInfo(file,fs_name).add_symbol_file()
 linuxBinariesRegister()
 class linuxBasicBreak(gdb.Command):
     """ Create a basic linux bp in"""
@@ -268,7 +268,7 @@ class linuxBasicBreak(gdb.Command):
             )
     def invoke (self, arg, from_tty):
         file,fs_name=arg.split(" ")
-        LinuxElfInfo(file,fs_name).add_symbole_file()
+        LinuxElfInfo(file,fs_name).add_symbol_file()
 class LinuxBasicBP(LinuxBreakpoint):
     def __init__(self,spec,fs_name):
         super(LinuxExample,self).__init__(spec,fs_name)

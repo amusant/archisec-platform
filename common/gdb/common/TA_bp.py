@@ -169,7 +169,7 @@ class register_ta_cmd(gdb.Command):
             "optee_ta",gdb.COMMAND_USER
             )
     def invoke (self, arg, from_tty):
-        TAElfInfo(arg).add_symbole_file()
+        TAElfInfo(arg).add_symbol_file()
 register_ta_cmd()
 
 class breakpoint_ta_cmd(gdb.Command):

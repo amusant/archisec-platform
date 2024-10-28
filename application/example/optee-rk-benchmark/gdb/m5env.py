@@ -34,27 +34,9 @@ class SetupBreakpoint (BinIndpBP):
     def __init__(self,spec):
         self.ini=IniFile("gdb.ini")
         self._m5env=self.ini["m5env"]
-        self.ATTACK_ELF_OFFSET=self.auto_executable_offset("system.platform.uart2.terminal")
         super(SetupBreakpoint,self).__init__(spec,"")
         if is_systemcall():
             self.stop()
-    def auto_executable_offset(self,uart_file,help_str="attack"):
-        try:
-            with open(uart_file,"r") as f:
-                for l in f.readlines():
-                    if help_str in l:
-                        #print(l)
-                        m=re.search(r"__executable_start=([a-fA-F\d]+)",l)
-                        if m:
-                            #print(m.group(1))
-                            try:
-                                off=int(m.group(1),16)
-                                return off
-                            except:
-                                pass
-        except:
-            pass
-        return 0xaaaaaaaaa000
     def stop(self):
         try:
             self.main()
@@ -75,35 +57,14 @@ class SetupBreakpoint (BinIndpBP):
         self.changeBin()
         
         self.enabled=False
-        if is_fullsystem():
-            vtype=self.ini["general"]["VICTIM_TYPE"]
-            if vtype=="elf":
-                self.victim_elfi=RawElfInfo(self.ini["general"]["VICTIM_ELF"])
-            elif vtype=="ta":
-                self.victim_elfi=TAElfInfo(self.ini["general"]["VICTIM_ELF"])
-            elif vtype=="linux":
-                self.victim_elfi=LinuxElfInfo(self.ini["general"]["VICTIM_ELF"],self.ini["m5env"]["victim_fs_name"])
-            else:
-                print("error")
-        else:
-            print("System Call mode")
-            self.victim_elfi=RawElfInfo(self.ini["general"]["VICTIM_ELF"])
-        attack_th=int(self.ini["attack"]["thread"])
-        if is_fullsystem():
-            #self.attack_elfi=LinuxElfInfo(ATTACK_ELF,"/mnt/attack")
-            self.attack_elfi=RawElfInfo(ATTACK_ELF,load_offset=self.ATTACK_ELF_OFFSET)
-        else:
-            self.attack_elfi=RawElfInfo(ATTACK_ELF)
-        
+    
             
         self._m5env["disable_attack"]="false"
-        self.main_attack_bp=SetupBreakpoint.AttackStartBP("main",self.attack_elfi)
-        self.res_extract=AttackResExtracter("extract.res",[100])
         #self._m5env["attack_args"]=self.attack_args
         self.apply_env()
         monitor("flush")
         #if (self.ini["general"]("FAST").flag(True)):
-        goFast()
+        #goFast()
 
 
 

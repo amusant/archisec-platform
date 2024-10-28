@@ -121,7 +121,14 @@
         "delay.h": "c",
         "kthread.h": "c",
         "arm-smccc.h": "c",
-        "pp.h": "c"
+        "pp.h": "c",
+        "fft.C": "cpp",
+        "lu.C": "cpp",
+        "water.C": "cpp",
+        "rad_main.C": "cpp",
+        "fmm.C": "cpp",
+        "libc-header-start.h": "c",
+        "particle.C": "cpp"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

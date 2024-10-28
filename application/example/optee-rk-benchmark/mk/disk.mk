@@ -3,7 +3,9 @@
 #not included in the basic makefile
 export PATH:=$(TOOLCHAIN_PATH):$(PATH)
 
-
+SPLASH2_BINS=bin/FFT bin/FMM bin/LU bin/BARNES\
+	bin/OCEAN bin/RADIOSITY bin/RADIX\
+	bin/WATER-SPATIAL
 #***************************************************************************************************
 DISK_DEPS= $(HOST_TA) \
 	$(TARGET_HOST) $(TARGET_ATTACK) \
@@ -11,7 +13,7 @@ DISK_DEPS= $(HOST_TA) \
 	$(TARGET_DISKS_DIR)/auto.rcS \
 	$(BENCHMARK_TARGET_LIST:%=bin/%)
 .default:$(TARGET_DISK)
-.PHONY: $(HOST_TA) $(TARGET_HOST) $(TARGET_ATTACK) $(TARGET_HOST_SE) $(ATTACK_MOD) 
+.PHONY: $(SPLASH2_BINS) 
 disk:$(TARGET_DISK)
 #***************************************************************************************************
 #Content
@@ -31,7 +33,9 @@ $(TARGET_DISKS_DIR)/auto.rcS: auto.rcS
 bin/stream: $(TARGET_DISKS_DIR)
 	make -f mk/bench/stream.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
-
+$(SPLASH2_BINS):$(TARGET_DISKS_DIR)
+	make -f mk/bench/splash2.mk
+	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 
 #***************************************************************************************************
 #Disk

@@ -8,6 +8,8 @@ from ...rk_device import *
 from m5.objects.PyPower import PyPowerState
 from m5.objects.PyAmbaPower import PyAmbaPowerState
 from m5.objects.PowerState import PowerState
+from m5.objects.ArmSystem import ArmSystem
+
 
 UNDEFINED=_m5.enum_PwrState.enum_PwrState.UNDEFINED
 ON=_m5.enum_PwrState.enum_PwrState.ON
@@ -160,7 +162,12 @@ class RK_PMU(RK_Amba):
         super(RK_PMU,self).__init__(**kwargs)
         self.regs=self._REG_DEFAULT.copy()
         self.interrupt=ArmSPI(num=86)
+    def startup(self):
+        #initializing domain states
+        for dm in self._domains:
+            dm.startup()
     def setup(self,system):
+        self._system=system
         self._power_states=[]
         self._cluster_a53=system.cpu_cluster[0]
         self._cluster_a72=system.cpu_cluster[1]
