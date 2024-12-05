@@ -73,6 +73,15 @@ class RK3399_A53_FloatSimdFU(MinorFU):
 
     opLat = 6
 
+class RK3399_A53_FloatSimdMiscFU(MinorFU):
+    opClasses = minorMakeOpClassSet(["SimdDiv",
+    "SimdReduceAdd","SimdReduceAlu","SimdReduceCmp",
+    "SimdFloatReduceAdd","SimdFloatReduceCmp",
+    "SimdAes","SimdAesMix","SimdSha1Hash",
+    "SimdSha1Hash2","SimdSha256Hash","SimdSha256Hash2",
+    "SimdShaSigma2","SimdShaSigma3","SimdPredAlu"])
+    opLat = 6
+    
 class RK3399_A53_IntFU(MinorFU):
     opClasses = minorMakeOpClassSet(['IntAlu'])
     # IMPORTANT! Keep the order below, add new entries *at the head*
@@ -240,7 +249,8 @@ class RK3399_A53_FUPool(MinorFUPool):
         RK3399_A53_IntDivFU(), # 3
         RK3399_A53_FloatSimdFU(), # 4
         RK3399_A53_MemFU(), # 5
-        RK3399_A53_MiscFU() # 6
+        RK3399_A53_MiscFU(), # 6
+        RK3399_A53_FloatSimdMiscFU() #7
         ]
 
 class RK3399_A53_MinorBase(ArmMinorCPU,RK3399_A53_Base,):

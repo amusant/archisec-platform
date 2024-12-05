@@ -358,7 +358,7 @@ class DynamicVScan:
                     #skipping if empty
                     continue
                 addr_list=list(self.sort_addr_for_kds(kep,kds).items())
-                stream.write(f"({i+1}):{kds}\n")
+                stream.write(f"<{i+1}>:{kds}\n")
                 stream.write(f"\t hit_count:{hit_total}\n")
                 stream.write(f"\t top_addr:\n")
                 for j in range(l_bound_or_max(addr_n,addr_list)):
@@ -380,7 +380,7 @@ class DynamicVScan:
                 continue
             best_a=self.sort_addr_for_kds(self.noneKEPs(),kds)
             best_a=list(best_a.items())
-            stream.write(f"\t<{i}>:{kds}:{hit_total}:\n")
+            stream.write(f"\t[{i}]:{kds}:{hit_total}:\n")
             for j in range(l_bound_or_max(noisy_addr_n,best_a)):
                     addr=best_a[j][0]
                     hit=best_a[j][1]

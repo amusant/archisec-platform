@@ -438,7 +438,8 @@ self.reserved[1]
         #self.gpio0.input(7,1)#SD card detect
         self.clock32KHz.voltage_domain = self.io_voltage
         self.clock24MHz.voltage_domain = self.io_voltage
-        self.i2c0.connect(RK_809())
+        #self.i2c0.connect(RK_809())
+        self.i2c0.connect(RK_8XX(0X11,0x11))
         self.i2c0.connect(AN_SYR83X(0x41))
         self.i2c0.connect(AN_SYR83X(0x40))
         #self.system_watchdog.clk_domain = self.dcc.osc_sys

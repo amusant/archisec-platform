@@ -16,3 +16,4 @@ toolchains
 trusted-firmware-a
 u-boot
 *.log
+rk-build-*

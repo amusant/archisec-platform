@@ -114,8 +114,8 @@ class RK3399_A53_L2(Cache,CacheHelper):
 
 class RK3399_A72_L1(Cache,CacheHelper):
     clusivity = "mostly_incl"
-    tag_latency = 15#2
-    data_latency = 15#2
+    tag_latency = 13#2
+    data_latency = 13#2
     response_latency = 5#2
     tgts_per_mshr = 8
     # Consider the L2 a victim cache also for clean lines

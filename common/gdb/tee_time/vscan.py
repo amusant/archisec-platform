@@ -183,7 +183,7 @@ class VictimScanBase(VictimScanHandlerBase):
         self.L2_FLUSH=(self.INI["victim_scan"]("L2_FLUSH").flag())
         self.L1_FLUSH=(self.INI["victim_scan"]("L1_FLUSH").flag())
         self.INI["victim_scan"]("flush_victim").flag(False)
-
+        self.DROP_UNSECURE=self.INI["victim_scan"]["DROP_UNSECURE"]
 
         #normal init
         m5env=self.INI["m5env"].__dict__()

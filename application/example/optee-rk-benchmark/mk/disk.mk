@@ -13,7 +13,7 @@ DISK_DEPS= $(HOST_TA) \
 	$(TARGET_DISKS_DIR)/auto.rcS \
 	$(BENCHMARK_TARGET_LIST:%=bin/%)
 .default:$(TARGET_DISK)
-.PHONY: $(SPLASH2_BINS) 
+.PHONY: $(SPLASH2_BINS) bin/stream
 disk:$(TARGET_DISK)
 #***************************************************************************************************
 #Content

@@ -64,7 +64,7 @@ done
 if [ "$running_on_m5" != true ] ; then
     attack_victims=$default_attack_victims #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0346)"
     attack_args=$DEFAULT_ATTACK_ARGS
-    victim_args="-key-size 1024 message-test -key /mnt/private.pem"
+    victim_args="-crt -key /mnt/private.1024.pem message-test"
     victim_cpu=5
 else
     attack_th=$attack_thread

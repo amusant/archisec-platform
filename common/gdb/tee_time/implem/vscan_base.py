@@ -101,6 +101,8 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
             self.l1_flush()
         if self.L2_FLUSH:
             self.l2_flush()
+    def _call_cache_flush(self):
+        self.caches_flush()
     def l1_flush(self):
         print("L1 FLUSH")
         for c in self.FLUSH_L1_CMDS():

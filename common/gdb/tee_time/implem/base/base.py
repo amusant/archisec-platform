@@ -89,6 +89,8 @@ class ScriptHandlerBase:
         else:
             print("System Call mode")#no load offset
             return RawElfInfo(_elf_file,thread=_threads)
+    def getTick(self):
+        return self.GET_SIMULATOR_TICK_CALL()
     def clock_start(self):
         self.start_time=time.time()
     def clock_end(self):

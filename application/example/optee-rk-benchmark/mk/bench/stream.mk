@@ -20,7 +20,7 @@ BENCH_LIBS = #handle Manually
 #***************************************************
 OPTI=-O2
 WARNING = -Wall
-ARCH= -march=armv8-a -fopenmp 
+ARCH= -march=armv8-a
 
 #****************************************************************
 #src dir & object
@@ -48,14 +48,14 @@ CXXFLAGS     = $(OPTI) $(INCLUDES) $(WARNING) -fno-exceptions $(ARCH)
 ASFLAGS      = -EL $(INCLUDES) $(WARNING)
 INCLUDE_LIB_DIR =$(addsuffix , $(addprefix -L,$(LIB_DIR))) $(addprefix -L,$(GCC_LIB_DIR)) 	
 INCLUDE_LIB =    $(addprefix -l,$(notdir $(HOST_LIBS))) $(addprefix -l,$(notdir $(ARCHI_LIBS)))
-LD_FLAGS =  $(COMMON_DEFINE) -lc -fopenmp
+LD_FLAGS =  $(COMMON_DEFINE) -lc 
 
 BENCH_SRC_DIR=bench_src/$(BENCH_NAME)
 
 #***************************************************************************
 #BENCH Folder & Target
 #***************************************************************************
-.default: $(BENCH_TARGET)
+.default: $(BENCH_SRC_DIR) $(BENCH_TARGET)
 $(BENCH_TARGET):$(OBJ_LD_LIST)
 	$(MKDIR) -p $(dir $@)
 	$(CC) $(LD_FLAGS) -o $@  $< $(INCLUDE_LIB_DIR) $(INCLUDE_LIB) 
@@ -73,3 +73,8 @@ obj/bench/%.o: bench_src/%.c $(COMMON_DEP) $(DEP) |$(BENCH_SRC_DIR)
 obj/bench/%.oxx: bench_src/%.cpp $(COMMON_DEP) $(DEP) |$(BENCH_SRC_DIR)
 	$(MKDIR) -p $(dir $@)
 	$(CXX) $(DEFINE) $(CXXFLAGS)  -o $@ -c $< 
+
+clean:
+	rm -rf $(OBJ_LIST)
+clean_sources:
+	rm -rf $(BENCH_SRC_DIR)

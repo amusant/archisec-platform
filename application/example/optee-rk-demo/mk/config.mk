@@ -53,7 +53,7 @@ $(BOOTROM):
 #BOOTPOINT (quiet boot)
 #***********************************************
 bootpoint :$(BOOTPOINT) $(BOOTROM)
-$(BOOTPOINT): |$(DEPS) $(BOOTROM)
+$(BOOTPOINT):$(RK_PRODUCTS) |$(DEPS) $(BOOTROM) 
 	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint" M5OUT_DIR="m5out/boot"
 backup_m5out: |$(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --backup-all-m5out" M5OUT_DIR="m5out/boot"

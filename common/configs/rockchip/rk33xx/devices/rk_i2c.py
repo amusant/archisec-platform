@@ -97,6 +97,7 @@ class RK_I2C(RK_Amba):
         return len(self._i2c_slaves)>0
     def connect(self,slave):
         self._i2c_slaves.append(slave)
+        slave._i2c_host=self
     def i2c_received_byte(self):
         self.regs["RKI2C_IPD"]|=(1<<1)
     def i2c_transmited_byte(self):
@@ -187,7 +188,7 @@ class RK_I2C(RK_Amba):
             for s in self._i2c_slaves:
                  if s.match_mrxaddr(addr):
                      
-                     print(self,"match with",s)
+                     self.print(self,"match with",s)
                      data=s.receive(addr,r_addr,cnt)
                      self.i2c_rxdata(data)
                      return

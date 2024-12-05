@@ -24,6 +24,9 @@ RK_TOOLCHAIN_LOCAL=$(realpath toolchains/local)
 TOOLCHAIN_LIB_PATH=$(RK_TOOLCHAIN)/local/lib64/:$(RK_TOOLCHAIN)/aarch64/aarch64-none-linux-gnu/lib64/:$(RK_TOOLCHAIN)/aarch32/arm-none-linux-gnueabihf/lib/
 default:all
 
+auto: 
+	make -j$(JOBS) toolchains toolchains_python toolchains_openssl
+	make -j$(JOBS) all
 #export AARCH32_PATH = $(ARM_TOOLCHAIN)
 #export AARCH32_CROSS_COMPILE= $(AARCH32_PATH)/bin/arm-none-linux-gnueabihf-
 #export AARCH64_PATH =  $(ARM_TOOLCHAIN)
@@ -44,40 +47,66 @@ UBOOT_VERSION=v2022.10
 TFA_VERSION=v2.7
 
 RK_VERSION=master
+.PHONY:toolchains
+#***************************************************************************
 #GIT repositories:
-buildroot:
-	git clone https://github.com/buildroot/buildroot.git -b $(BUILDROOT_VERSION)
-linux:
-	git clone https://github.com/linaro-swg/linux.git -b $(LINUX_VERSION)
-optee_benchmark:
-	git clone https://github.com/linaro-swg/optee_benchmark.git -b $(OPTEE_VERSION)
-optee_client:
-	git clone https://github.com/OP-TEE/optee_client.git -b $(OPTEE_VERSION)
-optee_examples:
-	git clone https://github.com/linaro-swg/optee_examples.git -b $(OPTEE_VERSION)
-optee_os:
-	git clone https://github.com/OP-TEE/optee_os.git -b $(OPTEE_VERSION)
-optee_test:
-	git clone https://github.com/OP-TEE/optee_test.git -b $(OPTEE_VERSION)
-rkdeveloptool:
-	git clone https://github.com/rockchip-linux/rkdeveloptool -b $(RK_VERSION)
-trusted-firmware-a:
-	git clone https://git.trustedfirmware.org/TF-A/trusted-firmware-a.git -b $(TFA_VERSION)
-u-boot:
-	git clone https://github.com/u-boot/u-boot.git -b $(UBOOT_VERSION)
-REPOS=buildroot linux optee_benchmark optee_client optee_os optee_test optee_examples\
- optee_client rkdeveloptool u-boot trusted-firmware-a
-sources: $(REPOS)
+#***************************************************************************
+rk-build-optee-%/buildroot:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/buildroot/buildroot.git -b $(BUILDROOT_VERSION) $@
+rk-build-optee-%/linux:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/linaro-swg/linux.git -b optee-$* $@
+rk-build-optee-%/optee_benchmark:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/linaro-swg/optee_benchmark.git -b $* $@
+rk-build-optee-%/optee_client:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/OP-TEE/optee_client.git -b $* $@
+rk-build-optee-%/optee_examples:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/linaro-swg/optee_examples.git -b $* $@
+rk-build-optee-%/optee_os:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/OP-TEE/optee_os.git -b $* $@
+rk-build-optee-%/optee_test:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/OP-TEE/optee_test.git -b $* $@
+rk-build-optee-%/trusted-firmware-a:
+	mkdir -p rk-build-optee-$*
+	git clone https://git.trustedfirmware.org/TF-A/trusted-firmware-a.git -b $(TFA_VERSION) $@
+rk-build-optee-%/u-boot:
+	mkdir -p rk-build-optee-$*
+	git clone https://github.com/u-boot/u-boot.git -b $(UBOOT_VERSION) $@
+
+rk-build-optee-%-repos:
+	make rk-build-optee-$*/buildroot rk-build-optee-$*/linux rk-build-optee-$*/optee_client \
+	rk-build-optee-$*/optee_examples rk-build-optee-$*/optee_os rk-build-optee-$*/optee_test \
+	rk-build-optee-$*/trusted-firmware-a rk-build-optee-$*/u-boot
+
+rk-build-optee-%: 
+	make rk-build-optee-$*-repos
+	mkdir -p $@
+	ln -s ../build $@/build 
+	ln -s ../toolchains $@/toolchains
+	ln -s ../build/makefile.mk $@/makefile
+rk-build-optee-%-all:rk-build-optee-%
+	make -C $< all
+
+all: rk-build-optee-$(OPTEE_VERSION)
+	make -C $< all
+#***************************************************************************
+#Toolchains
+#**************************************************************************
 toolchains:
 	make -C build -f rockpi4.mk toolchains
 #make toolchains_openssl
 #make toolchains_python
 toolchains_python:|toolchains
 	make -f build/python.mk
-
+	make toolchains_pip_install_default
 toolchains_openssl:|toolchains
 	make -f build/openssl.mk
-	make toolchains_pip_install_default
 toolchains_pip:
 	make -f build/python.mk pip-install 
 toolchains_pip_install_default:
@@ -86,26 +115,11 @@ toolchains_pip_install_default:
 toolchains_clean:
 	rm -rf toolchains
 
-local_dep:toolchains_python toolchains_openssl
-SIMPLE_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+local_deps:toolchains toolchains_python  toolchains_openssl
 
-all:|$(REPOS) toolchains 
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make install-m5
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
-all_wsl:toolchains
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make -C build -f  rockpi4.mk -j$(JOBS) DEBUG=1
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make install-m5
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1
-boot-img:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 boot-img
-
-.PHONY:toolchains
-flash:
-	make -C build -f rockpi4.mk flash 
-#install repo
-dl:
-	mkdir -p dl
+#**************************************
+#install repo (unused)
+#********************************
 repo:dl
 	curl -o dl/repo https://storage.googleapis.com/git-repo-downloads/repo
 	install -m 755 dl/repo repo
@@ -122,42 +136,11 @@ ubuntu_deps:
 	python3-pyelftools python3-serial python-is-python3 rsync swig unzip uuid-dev xdg-utils \
 	xterm xz-utils zlib1g-dev
 
-#******************************
-#U-BOOT
-#*****************************
-build_u-boot:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 u-boot
-config_u-boot:
-	$(MAKE) -C u-boot ARCH=arm64 menuconfig
-clean_u-boot:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 u-boot-clean
-#******************************
-#buildroot
-#*****************************
-build_buildroot:
-	PATH=$(SIMPLE_PATH) make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot
-config_buildroot:
-	make -C out-br menuconfig
-clean_buildroot:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 buildroot-clean
-
-install-m5:
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH)  make -f build/m5.mk m5 GEM5_PATH=$(GEM5_PATH) 
-#******************************
-#linux
-#*****************************
-build_linux:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux 
-config_linux: linux $(TOOLCHAIN)
-	$(MAKE) ARCH=arm64  KCONFIG_CONFIG=.config -C linux menuconfig
-linux_modules:
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux-modules
-clean_linux:
-	rm -rf .config
-	make -C build -f rockpi4.mk -j$(JOBS) DEBUG=1 linux-clean  
-
-
-clean_all:
+#Clean specific optee-build
+deep-clean-rk-build-optee-%:rk-build-optee-%
+	rm -rf $<
+#OLD CLEAN
+clean_rkbuild:
 	rm -rf .repo
 	rm -rf buildroot
 	rm -rf dl
@@ -170,8 +153,10 @@ clean_all:
 	rm -rf optee_test
 	rm -rf out-br
 	rm -rf rkdeveloptool
-	rm -rf toolchains
 	rm -rf trusted-firmware-a
 	rm -rf u-boot
 	rm -rf module_output
 	rm -rf firmware
+clean_all:
+	make clean_rkbuild
+	rm -rf toolchains

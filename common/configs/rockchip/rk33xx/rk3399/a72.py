@@ -23,7 +23,7 @@ class RK3399_A72_MMU(ArmMMU):
 
 class A72_Simple_Int(FUDesc):
     opList = [OpDesc(opClass="IntAlu", opLat=1)]
-    count = 2
+    count = 4
 class A72_System_Reg(FUDesc):
     opList = [
         OpDesc(opClass="MiscReg", opLat=4,),
@@ -252,9 +252,9 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
     fetchWidth = 4
     fetchBufferSize = 16
     
-    decodeWidth = 3
+    decodeWidth = 4
 
-    renameWidth = 3
+    renameWidth = 4
 
     dispatchWidth = 5
     issueWidth = 4

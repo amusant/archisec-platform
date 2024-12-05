@@ -1094,7 +1094,7 @@
 		i2c-scl-rising-time-ns = <0xa8>;
 		i2c-scl-falling-time-ns = <0x04>;
 
-		pmic@1b {
+		/*pmic@1b {
 			compatible = "rockchip,rk808";
 			reg = <0x1b>;
 			interrupt-parent = <0x87>;
@@ -1130,7 +1130,7 @@
 					regulator-ramp-delay = <0x1771>;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 
@@ -1144,7 +1144,7 @@
 					phandle = <0x0c>;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 
@@ -1181,7 +1181,7 @@
 					phandle = <0x95>;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 
@@ -1233,7 +1233,7 @@
 					regulator-max-microvolt = <0x2dc6c0>;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 
@@ -1259,7 +1259,7 @@
 					phandle = <0xb1>;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 
@@ -1283,7 +1283,7 @@
 					regulator-boot-on;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 
@@ -1293,11 +1293,11 @@
 					regulator-boot-on;
 
 					regulator-state-mem {
-						regulator-off-in-suspend;
+						regulator-on-in-suspend;
 					};
 				};
 			};
-		};
+		};*/
 
 		regulator@40 {
 			compatible = "silergy,syr827";

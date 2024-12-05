@@ -21,8 +21,8 @@ else
     #Execute following line only when running on m5
     echo "running on gem5";
 fi
-
-for cpu in $(seq 0 0); #seq 0 5
+cpu_list="4 0"; 
+for cpu in $cpu_list; #seq 0 5
 do
 
 cpu_taskset=$(( 1<<$cpu ))

@@ -13,16 +13,16 @@ class AN_SYR83X(I2C_slave):
             self.regs_write(reg,tx_data[2])
         else:#preparing for next device
             self.reg=reg
-            print("updated self.reg=",hex(self.reg))
+            self.print("updated self.reg=",hex(self.reg))
         return True#AK 
     def regs_write(self,addr,val):
         self.regs[addr]=val
-        print(f"regs write[{addr:x}]={self.regs[addr]:x}")
+        self.print(f"regs write[{addr:x}]={self.regs[addr]:x}")
         
     def regs_read(self,addr,cnt):
         if not addr in self.regs.keys():
             self.regs[addr]=0x0
-        print(f"regs read[{addr:x}]={self.regs[addr]:x}")
+        self.print(f"regs read[{addr:x}]={self.regs[addr]:x}")
         return [self.regs[addr]]
     def fake_reg(self,cnt):
         return [0x0]*cnt

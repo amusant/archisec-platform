@@ -4,11 +4,13 @@ from gdb_mem import GdbAddr
 import re
 class CacheDumpHelper:
     class CacheEntry:
-        def __init__(self,cset:int,cway:int,addr:GdbAddr,in_out=True) -> None:
+        def __init__(self,tick,cset:int,cway:int,addr:GdbAddr,state:str) -> None:
             self.cset=cset
             self.cway=cway
             self.addr=addr
-            self.in_out=in_out
+            self.in_out=(state=='IN')
+            self.state=state
+            self.tick=tick
         def IN(self):
             return self.in_out
         def OUT(self):
@@ -38,7 +40,11 @@ class CacheDumpHelper:
         if type(dump)!=str:
            return self.__test_already_cache_entries(dump)
         entries=[]
+        tick=0
         for l in dump.split("\n"):
+                m=re.search("^tick=(\d);",l)
+                if m:
+                    tick=m.group(1)
                 m=re.search("Addr: (0x[a-f|\d]*).+secure: (\d).+set: (0x[a-f|\d]*) way: (0x[a-f|\d]*)",l)
                 if m:
                     #[paddr,set,way,secure]
@@ -46,13 +52,14 @@ class CacheDumpHelper:
                     cset=int(m.group(3),16)
                     cway=int(m.group(4),16)
                     secure=bool(int(m.group(2)))
-                    entries.append(CacheDumpHelper.CacheEntry(cset,cway,GdbAddr(paddr,secure)))
+                    entries.append(CacheDumpHelper.CacheEntry(tick,cset,cway,GdbAddr(paddr,secure),"IN"))
                 m=re.search("Addr: (0x[a-f|\d]*).+secure: (\d).+MMU_info:(.+)",l)
                 if m:
                     gdb_mem.register_translation(m.group(1),m.group(3),bool(int(m.group(2))))
         return entries
     def tracker_to_entries(self,dump:str):
         """
+        5981594260479:ACC way:0x9 set:0x34b secure:1 pa:0x3006d2c0 info:NoMMU;
         format: 
          "%s way:0x%x set:0x%x secure:%i pa:0x%llx info:%s\n",
                 (e.inserted)?"IN":"OUT",e.way,e.set,e.secure,
@@ -61,14 +68,15 @@ class CacheDumpHelper:
            return self.__test_already_cache_entries(dump)
         entries=[]
         for l in dump.split("\n"):
-            m=re.search(r"^(IN|OUT) way:(0x[a-f|\d]*) set:(0x[a-f|\d]*) secure:(\d) pa:(0x[a-f|\d]*)",l)
+            m=re.search(r"^(\d+):(IN|OUT|ACC) way:(0x[a-f|\d]*) set:(0x[a-f|\d]*) secure:(\d) pa:(0x[a-f|\d]*)",l)
             if m:
                 #IN/OUT, paddr, set,way,secure
-                cset=int(m.group(3),16)
-                cway=int(m.group(2),16)
-                in_out=(m.group(1)=="IN")
-                addr=GdbAddr(m.group(5),bool(int(m.group(4))))
-                entry=CacheDumpHelper.CacheEntry(cset,cway,addr,in_out)
+                tick=int(m.group(1))
+                cset=int(m.group(4),16)
+                cway=int(m.group(3),16)
+                state=(m.group(2))
+                addr=GdbAddr(m.group(6),bool(int(m.group(5))))
+                entry=CacheDumpHelper.CacheEntry(tick,cset,cway,addr,state)
                 entries.append(entry)
             else:
                 pass

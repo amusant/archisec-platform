@@ -6,8 +6,16 @@ from .dump_helper.cache import CacheDumpHelper
 from .scanner import  DynamicVScan
 from .kep import KEP
 _tracker_original_state={}
-class CacheTracker:
-    
+
+class CacheTracker_SimpleCommand(gdb.Command):
+    def __init__ (self,command:str,func):
+        self._command = command
+        self._func = func
+        super (CacheTracker_SimpleCommand, self).__init__ (command,gdb.COMMAND_USER)
+    def invoke (self, arg, from_tty):
+        self._func(arg)
+
+class CacheTracker:    
     def CLUSTER_TARGET(self):
         return "1"
     def CACHE_TARGET(self):
@@ -18,6 +26,8 @@ class CacheTracker:
         return f"monitor dumpCacheRaw:{self.CLUSTER_TARGET()},{self.CACHE_TARGET()}"
     def FIN_TRACK_CMD(self):
        return f"monitor exec:print(system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.tags.finishTracking())"
+    def FLUSH_CACHE_CMDS(self):
+       return [f"monitor exec:print(system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.memEvict())" ]
     def TRACK_CMD(self):
         return f"monitor exec:system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.tags.startTracking()"
     def SCAN(self)->  DynamicVScan:
@@ -29,6 +39,9 @@ class CacheTracker:
         self._is_tracking=False
         self._tracker_original_state=None
         self._tracker_label_kep=None
+        CacheTracker_SimpleCommand("CacheTracker_start",self.cmd_start)
+        CacheTracker_SimpleCommand("CacheTracker_stop",self.cmd_stop)
+        CacheTracker_SimpleCommand("CacheTracker_flush",self.cmd_flush)
     #SCAN DATA
     def scan_add_kds(self,names:list,kds_list):
         for name in names:
@@ -76,8 +89,8 @@ class CacheTracker:
             self._tracker_label_kep=None
         else:
             self._tracker_label_kep=kep
-        self._tracker_original_state=self.__call_dump()
-        self.__call_start_tracker()
+        self._tracker_original_state=self._call_dump()
+        self._call_start_tracker()
         self._is_tracking=True
     def getTrackerKEPNames(self,end_kep):
          #if label_kep is not define we have
@@ -91,7 +104,7 @@ class CacheTracker:
         return labeling_kep.getNames()
     def finishTracking(self,end_kep:KEP,cancel=False,fill_unknown=True):
         if self.isTracking():
-            dump=self.__call_close_tracker()
+            dump=self._call_close_tracker()
             if not cancel:
                 names=self.getTrackerKEPNames(end_kep)
                 if self._tracker_label_kep is None and not fill_unknown:
@@ -121,12 +134,12 @@ class CacheTracker:
     #DUMP
     def dump_name(self,name):
         print("dumping cache :",name)
-        data=self.__call_dump()
+        data=self._call_dump()
         self.scan_add_dump([name],data)
     def dump(self,kep:KEP):
         names=kep.getNames()
         print("dumping cache :",names)
-        data=self.__call_dump()
+        data=self._call_dump()
         self.scan_add_dump(names,data)
         
     def dump_none(self):
@@ -136,25 +149,42 @@ class CacheTracker:
     def dump_diff(self,kep:KEP):
         diff_block=[]
         if hasattr(self,"_pre_dump_data"):
-            blocks=self.__call_dump()
+            blocks=self._call_dump()
             #Not processing differential dump
             self.scan_add_dump(kep.name(),diff_block)
     def dump_accumulate(self,kep):
         #avoid delay label influence
         if hasattr(self,"_dump_blocks"):
-            blocks=self.__call_dump()
+            blocks=self._call_dump()
             for b in self._dump_blocks:
                 if not b in blocks:
                     blocks.append(b)
             self.scan_add_dump(kep.name(),blocks)
     def pre_dump(self,kep):
         print("pre_dumping cache :",kep.name())
-        self._pre_dump_data=self.__call_dump()
+        self._pre_dump_data=self._call_dump()
+    #manual testing command
+    def cmd_start(self,args):
+        self._call_start_tracker()
+    def cmd_stop(self,args):
+        out=self._call_close_tracker()
+        if args=="":
+            args="track_out.log"
+        with open(args,"w+") as f:
+            f.write(out)
+    def cmd_flush(self,args):
+        print(type(self),getattr(self,"_call_cache_flush"))
+        self._call_cache_flush()
     ##INTERFACE WITH GEM5
-    def __call_dump(self):
-        return gdb.execute(self.DUMP_CACHE_CMD(), to_string=True)
-    def __call_start_tracker(self):
+    def _call_get_tick(self):
+        return self.getTick()
+    def _call_dump(self):
+        out=gdb.execute(self.DUMP_CACHE_CMD(), to_string=True)
+        return f"tick={self._call_get_tick()};\n"+out
+    def _call_start_tracker(self):
         return gdb.execute(self.TRACK_CMD())
-    def __call_close_tracker(self):
+    def _call_close_tracker(self):
         return gdb.execute(self.FIN_TRACK_CMD(), to_string=True)
-        
+    def _call_cache_flush(self):
+        for cmd in self.FLUSH_CACHE_CMDS():
+            gdb.execute(cmd)

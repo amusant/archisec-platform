@@ -6,7 +6,8 @@ GEM5_PATH?=$(realpath $(PWD)/../../../../gem5/)
 #****************************************************************
 #OPTEE-RK
 #****************************************************************
-RK_DIR:= $(realpath ../../../plat/optee-rk/)
+RK_MAIN_DIR:=$(realpath ../../../plat/optee-rk/)
+RK_DIR:= $(RK_MAIN_DIR)/rk-build-optee-4.4.0/
 export M5_PATH = $(RL_DIR):$(COMMON_SYSTEM):$(EXAMPLE_SYSTEM)
 TEEC_EXPORT=$(RK_DIR)/out-br/staging/usr
 ROOT_IMAGE = $(RK_DIR)/out/rockpi4.img

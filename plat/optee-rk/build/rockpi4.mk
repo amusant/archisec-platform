@@ -105,7 +105,7 @@ u-boot-defconfig: $(UBOOT_PATH)/.config
 #                scripts/kconfig/merge_config.sh $(UBOOT_DEFCONFIG_FILES)
 
 $(UBOOT_PATH)/.config: 
-	cp $(ROOT)/u-boot-rkpi4.config $@
+	cp $(ROOT)/../u-boot-rkpi4.config $@
 .PHONY: u-boot-defconfig
 
 .PHONY: u-boot

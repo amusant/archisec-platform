@@ -8,6 +8,7 @@ RSA_SIZE=1024
 DISK_DEPS= $(HOST_TA) \
 	$(TARGET_HOST) $(TARGET_ATTACK) \
  	$(TARGET_DISKS_DIR)/private.$(RSA_SIZE).pem mk/disk.mk \
+	$(TARGET_DISKS_DIR)/private.4096.pem \
 	$(TARGET_DISKS_DIR)/private.2048.pem \
 	$(TARGET_DISKS_DIR)/private.1024.pem \
 	$(TARGET_DISKS_DIR)/auto.rcS \
@@ -32,16 +33,16 @@ $(TARGET_DISKS_DIR)/private.%.pem:
 #***************************************************************************************************
 #Binaries
 #*************************************************************************************************** 
-$(TARGET_HOST): $(TARGET_DISKS_DIR)
+$(TARGET_HOST): $(TARGET_DISKS_DIR) $(OPTEE_ELF) $(LINUX_ELF)
 	make -f mk/host.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
-$(TARGET_ATTACK):$(TARGET_DISKS_DIR)
+$(TARGET_ATTACK):$(TARGET_DISKS_DIR) $(LINUX_ELF)
 	make -f mk/attack.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
-$(HOST_TA): $(TARGET_DISKS_DIR)/ta/
+$(HOST_TA): $(TARGET_DISKS_DIR)/ta/ $(OPTEE_ELF)
 	make -f mk/host_ta.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
-$(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/ 
+$(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/ $(OPTEE_ELF)
 	make -f mk/attack_ta.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
 $(ATTACK_MOD):$(TARGET_DISKS_DIR)/ $(LINUX_ELF)

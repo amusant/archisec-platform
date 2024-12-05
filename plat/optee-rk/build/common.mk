@@ -37,10 +37,11 @@ OPTEE_CLIENT_PATH		?= $(ROOT)/optee_client
 OPTEE_TEST_PATH			?= $(ROOT)/optee_test
 OPTEE_EXAMPLES_PATH		?= $(ROOT)/optee_examples
 OPTEE_RUST_PATH			?= $(ROOT)/optee_rust
-BUILDROOT_TARGET_ROOT		?= $(ROOT)/out-br/target
+BUILDROOT_OUT			?= $(ROOT)/out-br
+BUILDROOT_TARGET_ROOT		?= $(BUILDROOT_OUT)/target
 
 # default high verbosity. slow uarts shall specify lower if prefered
-CFG_TEE_CORE_LOG_LEVEL		?= 3
+CFG_TEE_CORE_LOG_LEVEL		?= 4
 
 # default disable latency benchmarks (over all OP-TEE layers)
 CFG_TEE_BENCHMARK		?= n
@@ -350,11 +351,12 @@ endif
 
 .PHONY: buildroot
 buildroot: optee-os optee-rust
-	@mkdir -p ../out-br
-	@rm -f ../out-br/build/optee_*/.stamp_*
-	@rm -f ../out-br/extra.conf
-	@$(call append-br2-vars,../out-br/extra.conf)
-	@(cd .. && $(PYTHON3) build/br-ext/scripts/make_def_config.py \
+	echo $(BUILDROOT_OUT)
+	@mkdir -p $(BUILDROOT_OUT)
+	@rm -f $(BUILDROOT_OUT)/build/optee_*/.stamp_*
+	@rm -f $(BUILDROOT_OUT)/extra.conf
+	@$(call append-br2-vars,$(BUILDROOT_OUT)/extra.conf)
+	@(cd $(ROOT) && $(PYTHON3) build/br-ext/scripts/make_def_config.py \
 		--br buildroot --out out-br --br-ext build/br-ext \
 		--top-dir "$(ROOT)" \
 		--br-defconfig build/br-ext/configs/optee_$(BUILDROOT_ARCH) \
@@ -364,42 +366,42 @@ buildroot: optee-os optee-rust
 		$(DEFCONFIG_TSS) \
 		$(DEFCONFIG_TPM_MODULE) \
 		$(DEFCONFIG_FTPM) \
-		--br-defconfig out-br/extra.conf \
+		--br-defconfig $(BUILDROOT_OUT)/extra.conf \
 		--make-cmd $(MAKE))
-	@$(MAKE) $(br-make-flags) -C ../out-br all
+	@$(MAKE) $(br-make-flags) -C $(BUILDROOT_OUT) all
 
 .PHONY: buildroot-clean
 buildroot-clean:
-	@test ! -d $(ROOT)/out-br || $(MAKE) -C $(ROOT)/out-br clean
+	@test ! -d $(BUILDROOT_OUT) || $(MAKE) -C $(BUILDROOT_OUT) clean
 
 .PHONY: buildroot-cleaner
 buildroot-cleaner:
-	@rm -rf $(ROOT)/out-br
+	@rm -rf $(BUILDROOT_OUT)
 
 .PHONY: buildroot-domu
 buildroot-domu: optee-os
-	@mkdir -p ../out-br-domu
-	@rm -f ../out-br-domu/build/optee_*/.stamp_*
-	@rm -f ../out-br-domu/extra.conf
-	@$(call append-br2-vars,../out-br-domu/extra.conf)
+	@mkdir -p $(BUILDROOT_OUT)-domu
+	@rm -f $(BUILDROOT_OUT)-domu/build/optee_*/.stamp_*
+	@rm -f $(BUILDROOT_OUT)-domu/extra.conf
+	@$(call append-br2-vars,$(BUILDROOT_OUT)-domu/extra.conf)
 	@(cd .. && $(PYTHON3) build/br-ext/scripts/make_def_config.py \
-		--br buildroot --out out-br-domu --br-ext build/br-ext \
+		--br buildroot --out $(BUILDROOT_OUT)-domu --br-ext build/br-ext \
 		--top-dir "$(ROOT)" \
 		--br-defconfig build/br-ext/configs/optee_$(BUILDROOT_ARCH) \
 		--br-defconfig build/br-ext/configs/optee_generic \
 		--br-defconfig build/br-ext/configs/$(BUILDROOT_TOOLCHAIN) \
 		$(DEFCONFIG_GDBSERVER) \
-		--br-defconfig out-br-domu/extra.conf \
+		--br-defconfig $(BUILDROOT_OUT)-domu/extra.conf \
 		--make-cmd $(MAKE))
-	@$(MAKE) $(br-make-flags) -C ../out-br-domu all
+	@$(MAKE) $(br-make-flags) -C $(BUILDROOT_OUT)-domu all
 
 .PHONY: buildroot-domu-clean
 buildroot-domu-clean:
-	@test ! -d $(ROOT)/out-br-domu || $(MAKE) -C $(ROOT)/out-br-domu clean
+	@test ! -d $(BUILDROOT_OUT)-domu || $(MAKE) -C $(BUILDROOT_OUT)-domu clean
 
 .PHONY: buildroot-domu-cleaner
 buildroot-domu-cleaner:
-	@rm -rf $(ROOT)/out-br-domu
+	@rm -rf $(BUILDROOT_OUT)-domu
 
 ################################################################################
 # Linux
@@ -535,6 +537,10 @@ endef
 ################################################################################
 # OP-TEE
 ################################################################################
+#To change crypto library to mbedtls instead of libtomcrypt+mbedtls
+#CFG_CRYPTOLIB_NAME=mbedtls\
+#CFG_CRYPTOLIB_DIR=lib/libmbedtls\
+
 OPTEE_OS_COMMON_FLAGS ?= \
 	$(OPTEE_OS_COMMON_EXTRA_FLAGS) \
 	PLATFORM=$(OPTEE_OS_PLATFORM) \

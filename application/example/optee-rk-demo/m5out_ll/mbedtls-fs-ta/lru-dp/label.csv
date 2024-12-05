@@ -1,0 +1,58 @@
+#bignum: ../../lib/optee-rk/optee_os/lib/libmbedtls/mbedtls/library/bignum.c
+type;name;pos;length;info;
+#D
+2n;start;rsa_exptmod.c:101;0;();
+2n;end;rsa_exptmod.c:131;0;();
+
+#DP
+2;start;rsa.c:1008;0;();
+2;end;rsa.c:1009;0;();
+
+#DQ
+n2;start;rsa_exptmod.c:110;0;();
+n2;end;rsa_exptmod.c:113;0;();
+
+1;nblimbs;bignum.c:2226;0;();
+3;start loop;bignum.c:2213;0;();
+
+3;end loop;bignum.c:2290;0;();
+3;end exp_mod;bignum.c:2300;0;();
+3;start mbedtls_mpi_exp_mod;bignum.c:2093;0;();
+
+
+n14;None;bignum.c:2188;0;();16;
+
+3;S;bignum.c:2246;0;();
+3;M;bignum.c:2269;0;();
+
+
+18;UKN;bignum.c:2217;0;();
+
+#loop 
+
+#itteration
+n14;I;bignum.c:2231;0;();16;
+
+#Square X
+14;S;bignum.c:2245;0;();16;
+n22;DBG_S;bignum.c:2245;0;();16;
+n15;END;bignum.c:2247;0;();16;
+
+#In Window: start
+14;M;bignum.c:2260;0;();16;
+n22;DBG_M;bignum.c:2260;0;();16;
+n14;None;bignum.c:2260;0;();16;
+
+#In Window (Square X)
+n14;S;bignum.c:2264;0;();16;
+
+#In Window Mul
+n14;M;bignum.c:2268;0;();16;
+3;W%wbits:0%;bignum.c:2269;0;();
+n14;Mul;bignum.c:2270;0;();16;
+n18;UKN;bignum.c:2272;0;();16;
+
+
+
+17;CANCEL;bignum.c:2280;0;();16;
+
