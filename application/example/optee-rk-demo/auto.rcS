@@ -3,10 +3,20 @@ trap 'echo SIGINT received, quiting script; exit' SIGINT
 #Script start
 #******************************************
 echo "auto.rcS script"
-default_attack_victims="0x300cd180" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0x346)"
-DEFAULT_ATTACK_ARGS="--victim-thread 5 --real-time \
---assoc 16 --l1-alias 2 --attack-mod-en 2 --rand-shuffle  --cache-unstucking 50 \
+default_attack_victims="0x3008c900 0x3008c940" #"0x3008c900 0x3008c800" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0x346)"
+DEFAULT_ATTACK_ARGS_2="--victim-thread 5 --real-time \
+--assoc 16 --l1-alias 2 --attack-mod-en 2 --pp-shuffle rand  --cache-unstucking 50 \
 --reverse --res-size 130000  --full $default_attack_victims"
+
+DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
+--kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
+--res-size 7000000  --attack-slow-down 6000 --pp-shuffle rand \
+--attack-cache-unstucking 0 $default_attack_victims"
+
+DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
+--kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
+--res-size 7000000  --attack-slow-down 8000 --pp-shuffle none \
+--attack-cache-unstucking 0  --prime  $default_attack_victims"
 #CPUSET and PID for other processes
 #ps -o pid,ppid,comm
 
@@ -21,7 +31,7 @@ echo "1000000" >/sys/module/rcupdate/parameters/rcu_cpu_stall_timeout
 
 victim_fs_name=/mnt/main
 victim_th=0x20
-attack_th=0x10
+attack_th=0x02 #attack run with a different thread
 #Allow core dump
 ulimit -c unlimited
 #going to mount point automatically
@@ -62,13 +72,13 @@ done
 #exit 0
 
 if [ "$running_on_m5" != true ] ; then
-    attack_victims=$default_attack_victims #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0346)"
+    attack_victims=$default_attack_victims
     attack_args=$DEFAULT_ATTACK_ARGS
     victim_args="-crt -key /mnt/private.1024.pem message-test"
     victim_cpu=5
 else
-    attack_th=$attack_thread
-    victim_th=$victim_thread
+    attack_th=$attack_th_affinity
+    victim_th=$victim_th_affinity
 fi
 for i in $(seq 0 1 2); do
     echo "1" > "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable"
@@ -122,8 +132,11 @@ do
     fi
     echo "Waiting for attack to finish"
 done
+#Finishing script
+sync
 exit 0
-#Auto reset
+
+#Auto reset (unreachable)
 echo "Restarting in 10 sec: CTRL-C to continue bash session"
 sleep 10
 if [ $? = 0 ]

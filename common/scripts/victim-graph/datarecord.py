@@ -2,6 +2,9 @@ from points import *
 import json
 import tools
 _POINT_TYPE_DICT={t.__name__:t for t in Point.all_subclasses()}
+
+
+
 def point_type_decode(name):
     return _POINT_TYPE_DICT[name]
 
@@ -98,6 +101,9 @@ class DataRecord:
         return max(self.all_t())
     def all_y(self):
         return [p.y for p in self.all_p]
+    
+    def all_data_y(self):
+        return [p.y for p in self.all_p if p.isData()]
     
     def label_p(self,excl_special=True):
         out=[p for p in self.all_p if p.isLabel()]

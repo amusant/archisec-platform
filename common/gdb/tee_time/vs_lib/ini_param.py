@@ -44,14 +44,18 @@ class IniFile:
             self._default=None
             self._source=None #"user","ini","default","python"
             self._accepted_sources=["ini","user","python"]#this are the sources that doesn't trigger an autocomplete
+
         def set(self,v,source):
             self._value=v
             self._source=source
         def __call__(self,):
             #real resolve function (normally it can't return None)
             return self.get()
-        def get(self):
+        def get(self,defaut_complete=False):
             #real resolve function (normally it can't return None)
+            if self._value==None:
+                if defaut_complete:
+                    self.default_complete(source="python")
             if self._source not in self._accepted_sources:
                 self.complete()
             if self._value==None:
@@ -59,7 +63,7 @@ class IniFile:
             return self._translate_func(self._value)
         def __bool__(self):
             return _flag_translate(self._value)
-        def flag(self,default=None)->bool:
+        def flag(self,default=None,default_complete=False)->bool:
             #confiure and extract property as a flag (bool)
             if default!=None:
                 self._default=str(default).lower()
@@ -67,25 +71,34 @@ class IniFile:
             self._check_func=lambda x: _flag_translate(x)!=None
             if self._comment==None:
                 self._comment="[true/false]"
-            return self.get()
-        def hex(self,default=None)->int:
+            return self.get(default_complete)
+        def hex(self,default=None,default_complete=False)->int:
             #confiure and extract property as a hex int
             if default!=None:
-                self._default=str(default="0x0")
+                self._default=str(default)
             self._translate_func=_hex_translate
             self._check_func=lambda x: self._translate_func(x)!=None
             if self._comment==None:
                 self._comment="[hex value]"
-            return self.get()
-        def int(self,default=None)->int:
+            return self.get(default_complete)
+        def int(self,default=None,default_complete=False)->int:
             #confiure and extract property as a decimal int
             if default!=None:
-                self._default=str(default="0")
+                self._default=str(default)
             self._translate_func=_int_translate
             self._check_func=lambda x: self._translate_func(x)!=None
             if self._comment==None:
                 self._comment="[int decimal value]"
-            return self.get()
+            return self.get(default_complete)
+        def string(self,default=None,default_complete=False)->str:
+            #confiure and extract property as a decimal int
+            if default!=None:
+                self._default=str(default)
+            self._translate_func=lambda x:x#identity
+            self._check_func=lambda x: self._translate_func(x)!=None
+            if self._comment==None:
+                self._comment="[string value]"
+            return self.get(default_complete)
         def __str__(self):
             return self._value
         def __eq__(self,o):
@@ -108,6 +121,12 @@ class IniFile:
             if self._check_func(s):
                 return s
             return None
+        def default_complete(self,source="default"):
+            if self._value is not None:
+                return
+            if self._default is not None:
+                v=self._default
+                self.set(v,source)
         def complete(self):
             v=None
             while v==None:
@@ -157,22 +176,33 @@ class IniFile:
                 self.open_file(name)
             else:
                 print("INI:",name,"doesn't exist")
+    def __del__(self):
+        pass
+    def __enter__(self):
+        return self
+    def __exit__(self,type, value, tb):
+        self.__del__()
+        
     def group(self,group):
         if not group in self.prop_map.keys():
             self.prop_map[group]=IniFile.IniGroup()
         return self.prop_map[group]
+    def remove_group(self,group):
+        if not group in self.prop_map.keys():
+            return False
+        del self.prop_map[group]
     def new_prop(self,group,prop):
         self.group(group).new_prop(prop)
     def prop(self,group,prop):
         if not group in self.prop_map.keys():
             return None
         return self.prop_map[group].get_prop(prop)
-    def exits(self,group,prop):
+    def exists(self,group,prop):
         if not group in self.prop_map.keys():
             return False
         return self.prop_map[group].exists(prop)
 
-    #enfore existence of specified property and get them
+    #enforce existence of specified property and get them
     def __call__(self,group,prop=None):
         if prop==None:
             self.group(group)
@@ -202,7 +232,7 @@ class IniFile:
         with open(self.file_name,"r") as f:
             g=None
             for l in f.readlines():
-                m=re.search("^\[([a-zA-Z][\w_\-$µ@\\\/£§]*)\]",l)
+                m=re.search("^\[([a-zA-Z][\w_\.\-$µ@\\\/£§]*)\]",l)
                 if m:
                     g=m.group(1)
                     self.group(g)
@@ -228,11 +258,13 @@ class IniFile:
             print("incomplete not saving")
             return False
         with open(file, 'w') as f:
+            #First writing properties from IniGroup None
             if None in self.prop_map.keys():
                 for p,v in self.prop_map[None].items():
                     if v!=None:
                         f.write(f"{g(p).__repr__()}\n")
             for gname,g in self.prop_map.items():
+                #writing properties from IniGroup which are not None
                 if gname ==None:
                     continue
                 f.write(f"[{gname}]\n")
@@ -243,7 +275,7 @@ class IniFile:
     
     #complete FUNCTION
     def complete(self,group,prop):
-        if not self.exits(group,prop):
+        if not self.exists(group,prop):
             return None
         return self(group,prop)()
     def auto_complete(self,force=False):
@@ -251,11 +283,12 @@ class IniFile:
             for pname,p in g.items():
                 if p==None or force:
                     self(gname,pname).complete() 
-    def add_completing_prop(self,group,prop,default=None,comment=None,check_lambda=lambda x: True,translate_lambda=lambda x:x):
+    def add_completing_prop(self,group,prop,default=None,comment=None,check_lambda=lambda x: True,translate_lambda=lambda x:x)->IniProp:
         self(group,prop)._comment=comment
         self(group,prop)._check_func=check_lambda
         self(group,prop)._translate_func=translate_lambda
         self(group,prop)._default=default
+        return self(group,prop)
 
     def check_complete(self):
         """

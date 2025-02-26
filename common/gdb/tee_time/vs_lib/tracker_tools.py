@@ -5,6 +5,7 @@ from .policy.onehit import One_Hit_VSPolicy
 from .dump_helper.cache import CacheDumpHelper
 from .scanner import  DynamicVScan
 from .kep import KEP
+from .kep_base_toolbox import KEP_BaseBp
 _tracker_original_state={}
 
 class CacheTracker_SimpleCommand(gdb.Command):
@@ -39,6 +40,7 @@ class CacheTracker:
         self._is_tracking=False
         self._tracker_original_state=None
         self._tracker_label_kep=None
+        self._sampler_map={}
         CacheTracker_SimpleCommand("CacheTracker_start",self.cmd_start)
         CacheTracker_SimpleCommand("CacheTracker_stop",self.cmd_stop)
         CacheTracker_SimpleCommand("CacheTracker_flush",self.cmd_flush)
@@ -49,7 +51,7 @@ class CacheTracker:
     def scan_add_dump(self,names:list,dump):
         #scan.add_dump_info(dump)
         state_list=None
-        print(self.VS_POLICY().descr())
+        print("VictimScan Policy:",self.VS_POLICY().descr())
         kep_kds,noise_kds=self.VS_POLICY().dump(dump)
         for kds_list in kep_kds:
             self.scan_add_kds(names,kds_list)
@@ -58,7 +60,7 @@ class CacheTracker:
     def scan_add_diff_dump(self,names,dump,pre_dump):
         #scan.add_dump_info(dump)
         state_list=None
-        print(self.VS_POLICY().descr())
+        print("VictimScan Policy:",self.VS_POLICY().descr())
         pre_kep_kds,pre_noise_kds=self.VS_POLICY().dump(pre_dump)
         kep_kds,noise_kds=self.VS_POLICY().dump(dump)
         for i in range(min(len(kep_kds),len(pre_kep_kds))):
@@ -70,12 +72,40 @@ class CacheTracker:
         self.scan_add_kds(["dump_noise"],pre_noise_kds)
     def scan_add_track(self,names,dump,orig_state):
         state_list=None
-        print(self.VS_POLICY().descr())
+        print("VictimScan Policy:",self.VS_POLICY().descr())
         kep_kds,noise_kds=self.VS_POLICY().tracker(dump,orig_state)
+        if(len(kep_kds)==0):
+            print("EMPTY KEP DUMP list: no dump produced by tracker")
+        if(len(noise_kds)==0):
+            print("EMPTY KEP NOISE DUMP list: no noise dump produced by tracker")
         for kds_list in kep_kds:
+            if(len(kds_list)==0):
+                print("NO KDS in KEP DUMP produced by tracker")
             self.scan_add_kds(names,kds_list)
         for noise_kds_list in noise_kds:
             self.scan_add_kds(["dump_noise"],noise_kds_list)
+            
+    #SAMPLE tool
+    def startSample(self,kep:KEP,period:int,bp:KEP_BaseBp):
+        name=kep.getName()
+        if not name in self._sampler_map:
+            self._sampler_map[name]=bp
+            #creating the first samping period
+            print("Creating sample stepBP with period",period)
+            bp.step_create(period)
+        else:
+            print("ERROR:", name,"is already samping")
+    def finishSample(self,kep:KEP,bp:KEP_BaseBp):
+        name=kep.getName()
+        if name in self._sampler_map:
+            main_bp=self._sampler_map[name]
+            step_bp=main_bp.step_bp
+            step_bp.enabled=False#disabling step BP
+            del self._sampler_map[name]
+        else:
+             print("ERROR:", name,"is already samping")
+              
+            
     #Tracking
     def isTracking(self):
         return self._is_tracking

@@ -17,6 +17,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         pass
     class AM_KEP_Bp(KEP_AttackMonitorBp):
         pass
+    def WAIT_AT_ATTACK_END(self):
+        return self.EXTRACTER_POS()==None
     def ATTACK_START(self):
         return "main"
     def ATTACK_END(self):
@@ -40,6 +42,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         return False
     def GET_EXTRACTER(self)->AM_AttackResExtracter:
         return None
+    def HIGH_PRECISION_SIMU_BEFORE_ROI(self):
+        return True
     def write_to_outfile(self,l):
         if(self.OUTPUT_GDB()==None):
             print("Output for GDB not speificied")
@@ -54,7 +58,7 @@ class AM_HandlerBase(ScriptHandlerBase):
         """
         self.setup_am([])
         
-    def disable_all_victim_bp(self):
+    def remove_all_victim_bp(self):
         for p in self.kep_bp_list:
             p.remove()
     def check_counter_stop(self):
@@ -79,13 +83,19 @@ class AM_HandlerBase(ScriptHandlerBase):
             f.write(f"setup:{str(datetime.datetime.now())}\n")
         SimpleCommand("deployExtractOnFly",lambda arg: self.attack_handler.deploy_extract_on_fly(arg)) 
         SimpleCommand("AttackCounterStop",lambda arg: self.attack_handler.register_counter_stop(arg)) 
-    def __init__(self,setup_spec,m5env):
-        super().__init__(m5env)
-        self.m5env()["disable_attack"]="false"
-        self.setupBp=self.AM_SetupBreakpoint(setup_spec,self,self.m5env())
+    def __init__(self,setup_spec,_m5env):
+        super().__init__()
+        #self.m5env()["disable_attack"]="false"
+        self.setupBp=self.AM_SetupBreakpoint(setup_spec,self,_m5env)
+        self.kep_bp_list=[]
+    def clean(self):
+        super().clean()
+        self.attack_handler.remove_handler_bps()
+        self.remove_all_victim_bp()
+        self.disable_vic_irq_breakpoint()
     def configure_attack_victims(self):
         #Loading victims
-        self.m5env()["attack_victims"]=self.attack_victims
+        self.setupBp.m5env()["attack_victims"]=self.attack_victims
     def extract_info_from_report(self,filepath):
         """
         fills : attack_victims and KD_states
@@ -112,6 +122,7 @@ class AM_HandlerBase(ScriptHandlerBase):
                     label_file.write(l)
                 m=re.match(r"^\*+LABEL CSV\*+",l)
                 if m:
+                    self._tmp_label_file=self.LABEL_CSV_FILE()+".tmp"
                     label_file=open(str(self.LABEL_CSV_FILE()),"w+")
                     label_file.write("#AUTO RESTORED FILE\n")
                     label_found=True
@@ -149,6 +160,8 @@ class AM_HandlerBase(ScriptHandlerBase):
     #Start
     #*************************************
     def global_start(self,kep,bp):
+        if not self.HIGH_PRECISION_SIMU_BEFORE_ROI():
+            self.GO_SLOW()
         #Linux thread
         self.victim_th=gdb.selected_thread().num-1
         self.init_vic_irq_breakpoint()
@@ -172,7 +185,7 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.clock_end()
         self.disable_vic_irq_breakpoint()
         bp.trigger_kep()
-        self.disable_all_victim_bp()
+        self.remove_all_victim_bp()
         if self.IS_TERMINATE_WITH_VICTIM():
             return BP_CONTINUE
         else:

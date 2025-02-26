@@ -48,8 +48,9 @@ class KEP_ScriptBp(KEP_BaseBp):
         #*************************************
         def global_start(self):
             self.changeBin()
-            self.handler._global_started=True
-            return self.handler.global_start(self.kep,self)
+            if not  self.handler._global_started:
+                self.handler._global_started=True
+                return self.handler.global_start(self.kep,self)
         
             
         #************************************

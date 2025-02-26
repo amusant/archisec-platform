@@ -24,7 +24,7 @@ def add_symbol_file(file,offset=0):
         gdb.execute(f"add-symbol-file  {path} -o 0x{offset:x}")
     else:
         gdb.execute(f"add-symbol-file  {path}")
-    gdb.execute(f"monitor elf:{offset},{path}")
+    #gdb.execute(f"monitor elf:{offset},{path}")
 
 
 
@@ -34,13 +34,13 @@ INIT_GDB_GEM5(True)
 #TelnetHandler.open("system.realview.uart1.device")
 #add_symbol_file("../../../../../plat/optee-rk/u-boot/spl/u-boot-spl")
 #add_symbol_file("../../../../../plat/optee-rk/u-boot/tpl/u-boot-tpl")
-add_symbol_file("../../../../../plat/optee-rk/optee_os/out/arm/core/tee.elf")
-add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot",(0xf3f8a000-0x200000))#0xf3f6a000
+add_symbol_file(os.environ["TEE_ELF"])
+add_symbol_file(os.environ["U_BOOT_ELF"],(0xf3f8a000-0x200000))#0xf3f6a000
 gdb.execute("b *(dw_hdmi_phy_wait_for_hpd+72)\ncommand\nset $x0=0x200\nc\nend")
-add_symbol_file("../../../../../plat/optee-rk/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf")
-add_symbol_file("../../../../../plat/optee-rk/linux/vmlinux")
+add_symbol_file(os.environ["BL31_ELF"])
+add_symbol_file(os.environ["OS_ELF"])
 #add_symbol_file("../../../../../plat/optee-rk/u-boot/u-boot")
-gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
+#gdb.execute("dir "+os.path.realpath("../../../../../plat/optee-rk/linux"))
 #gdb.execute("b platform_cpu_warmboot")#0x31d889c
 gdb.execute("b m0_start")#0x31d889c
 gdb.execute("b plat_panic_handler")
@@ -50,7 +50,7 @@ gdb.execute("b sdhci_setup_host")
 gdb.execute("b do_one_initcall\ncommand\n\nc\nend")
 gdb.execute("b do_sys_openat2\ncommand\n\nc\nend")
 #b_cmds("random.c:717",["p $w4","c"])#set $w3=0x100-$w1
-b_cmds("_credit_init_bits",["p input_pool.init_bits","set input_pool.init_bits=0x100-bits","p input_pool.init_bits","c"])
+b_cmds("_credit_init_bits",["tb +2", "commands", "p input_pool.init_bits","set input_pool.init_bits=0x100-bits","p input_pool.init_bits","c","end","c"])
 #******************
 #Debuging RAM
 #******************

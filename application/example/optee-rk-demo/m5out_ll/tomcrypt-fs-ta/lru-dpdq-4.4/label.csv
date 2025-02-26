@@ -1,0 +1,55 @@
+#rsa: ../../lib/optee-rk/rk-build-optee-4.4.0/optee_os/lib/libmbedtls/mbedtls/library/rsa.c
+#rsa_tomcrypt ../../lib/optee-rk/rk-build-optee-4.4.0/optee_os/core/lib/libtomcrypt/src/pk/rsa/rsa_exptmod.c
+#bignum: ../../lib/optee-rk/optee_os/lib/libmbedtls/mbedtls/library/bignum.c
+type;name;pos;length;info;
+
+#global rsa_exptmod
+2;start;syscall_asymm_operate;0;();
+2;end;rsa_exptmod.c:169;0;();
+
+#D 
+n2;start;rsa_exptmod.c:105;0;();
+n2;end;rsa_exptmod.c:106;0;();
+
+#DP
+4;DP;rsa_exptmod.c:108;0;();
+5;DP;rsa_exptmod.c:111;0;();
+
+#DQ
+4;DQ;rsa_exptmod.c:111;0;();
+5;DQ;rsa_exptmod.c:113;0;();
+
+
+
+
+
+#LOOP 
+1;nblimbs;bignum.c:1938;0;();
+3;start loop;bignum.c:1926;0;();
+3;end loop;bignum.c:1992;0;();
+#FUNCTION
+3;end exp_mod;bignum.c:2145;0;();
+3;start mbedtls_mpi_exp_mod;bignum.c:1757;0;();
+
+
+#loop 
+14;loop;bignum.c:1926;0;();
+15;END;bignum.c:1992;0;();
+
+
+#Window bits
+3;W%exponent_bits_in_window:0%;bignum.c:1983;0;();
+#S-M reference
+3;S;bignum.c:1957;0;();
+3;M;bignum.c:1972;0;();
+
+
+n22;DBG;mpi_select;0;();
+
+n20;FLUSH;bignum.c:1926;0;();16;
+
+
+
+
+
+

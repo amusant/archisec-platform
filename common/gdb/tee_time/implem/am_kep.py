@@ -31,7 +31,7 @@ class KEP_AttackMonitorBp(KEP_ScriptBp):
                 pass
     def info_stop(self):
         self.changeBin()
-        value=str(gdb.parse_and_eval(self.name()))
+        value=str(gdb.parse_and_eval(self.kep.getRawName()))
         l=f"?:{self.name()}:{value}"
         print(l)
         self.write_to_file(l)
@@ -53,6 +53,8 @@ class KEP_AttackMonitorBp(KEP_ScriptBp):
             if self.getLength()>0:
                 if diff <self.getLength():
                     return BP_CONTINUE
+        if self.kep.isZone():
+            self.kep.triggerZone()
         self.trigger_kep()
         #if self._label.isZone():
         #    self._label.triggerZone()

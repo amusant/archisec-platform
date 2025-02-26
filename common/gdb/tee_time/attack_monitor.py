@@ -1,28 +1,13 @@
 #This file have to be imported inside gdb 
 import gdb
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
+from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
 from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
 from tee_time.implem.am_base import AM_HandlerBase
 import os
-#import my_commands
-#from tools import*
-#import gdb_mem 
-#from random_bp import StepBp
-#from binary_inv import *
-#import sys
-#import random
-#import datetime
-#from auto_elf import *
-#
-#import os
-#import shutil
-#import re
-#from victim_scan.vs_lib import *
+from tee_time.tt_ini import TeeTimeIniFile
+
 from tee_time.vs_lib import kep
-#import time
-#import asyncio
-#
-#from victim_scan.vs_lib.dump_helper.cache import CacheDumpHelper
+
 
 from tee_time.vs_lib.ini_param import IniFile
 from attack_helper.res_extract import AttackResExtracter
@@ -41,25 +26,35 @@ class AttackMonitorBase(AM_HandlerBase):
     def THREAD_TO_CPU(self,thread):
         return thread-4
     def LABEL_CSV_FILE(self):
+        if hasattr(self,"_tmp_label_file"):
+            return self._tmp_label_file
         return self.INI["general"]["label"]
-    def M5_EXIT(self):
+    def GEM5_EXIT(self):
         return self.INI["general"]("M5_EXIT").flag(False)
     def VS_REPORT_FILE(self):
         return "report.txt"
+    def WAIT_AT_ATTACK_END(self):
+        return self.INI["attack_monitor"]("WAIT_AT_ATTACK_END").flag(True)
+    def HIGH_PRECISION_SIMU_BEFORE_ROI(self):
+        return self.INI["attack_monitor"]("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True)
     def ATTACK_START(self):
-        return self.INI["attack"]["start"]
+        return self.INI["attack_monitor"]["attack_start"]
     def ATTACK_END(self):
-        return self.INI["attack"]["end"]
+        return self.INI["attack_monitor"]["attack_end"]
     def EXTRACTER_POS(self):
-        return self.INI["attack"]["extract"]
+        return self.INI["attack_monitor"]["extract"]
     def IRQ_POS_VICTIM(self):
-        return "*0xfffffbfffdbf9c84","*0x300046e4"
+        if not "," in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"]:
+            return []
+        return ["*"+a for a in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"].split(",")]
     def IRQ_POS_ATTACK(self):
-        return "*0xfffffbfffdbf9c84","*0x300046e4"
+        if not "," in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"]:
+            return []
+        return ["*"+a for a in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"].split(",")]
     def GET_CNT_CMD(self):
         return "monitor PMCCNTR:1,"+str(self.attack_thread()-4)
     def IRQ_DEBUG(self):
-        return self.INI["attack"]("IRQ_DEBUG").flag(False)
+        return self.INI["attack_monitor"]("IRQ_DEBUG").flag(False)
     def IS_SYSTEMCALL(self):
         return is_systemcall()
     def IS_FULLSYSTEM(self):
@@ -88,11 +83,11 @@ class AttackMonitorBase(AM_HandlerBase):
         _elf_type=self.INI["general"]["VICTIM_TYPE"]
         return self._get_elfi(_elf_file,_elf_type,_elf_file_system_name)
     def _GET_ATTACK_ELFI(self):
-        _elf_file=self.INI["attack"]["ATTACK_ELF"]
-        _elf_file_system_name=self.INI["attack"]["ATTACK_FS_NAME"]
-        _elf_type=self.INI["attack"]["ATTACK_TYPE"]
-        _elf_offset=self.INI["attack"]("ATTACK_ELF_OFFSET").hex()
-        _elf_thread=self.INI["attack"]("thread").int()+1
+        _elf_file=self.INI["general"]["ATTACK_ELF"]
+        _elf_file_system_name=self.INI["general"]["ATTACK_FS_NAME"]
+        _elf_type=self.INI["general"]["ATTACK_TYPE"]
+        _elf_offset=self.INI["general"]("ATTACK_ELF_OFFSET").hex()
+        _elf_thread=self.INI["general"]("attack_thread").int()+1
         return self._get_elfi(_elf_file,_elf_type,_elf_file_system_name,_elf_offset,_elf_thread)
     def setup(self):
         kep_list=kep.gen_label_list(self.LABEL_CSV_FILE())
@@ -100,8 +95,6 @@ class AttackMonitorBase(AM_HandlerBase):
         return #M5env applied here
 
     def __init__(self):
-
-        INIT_GDB_GEM5()
         gdb.execute("set pagination off")
         #my_commands.TelnetHandler.open("system.terminal")
 
@@ -109,38 +102,53 @@ class AttackMonitorBase(AM_HandlerBase):
         #*****************auto configure script***********************
         print("Auto configure")
         THREAD_COUNT=len(gdb.selected_inferior().threads())
-        self.INI=IniFile("gdb.ini")
-        self.INI.add_completing_prop("general","label","label.csv","path is relative to m5out subfolders",
+        self.INI=TeeTimeIniFile("gdb.ini")
+        #fix INI
+        #if self.INI["attack_monitor"]!=None and self.INI["attack"]!=None:
+        #    for p in self.INI["attack"].keys():
+        #         self.INI["attack_monitor"][p]=self.INI["attack"][p]
+        #    self.INI.remove_group("attack")
+            
+        
+        self.INI.add_completing_prop("attack_monitor","label","label.csv","path is relative to m5out subfolders",
                                 check_lambda=lambda x:os.path.exists(x))
-        self.INI.add_completing_prop("general","VICTIM_ELF",'',"victim binary file",
+        self.INI.add_completing_prop("attack_monitor","VICTIM_ELF",'',"victim binary file",
                                 check_lambda=lambda x:os.path.exists(x))
-        self.INI.add_completing_prop("general","VICTIM_TYPE","ta","victim type",
+        self.INI.add_completing_prop("attack_monitor","VICTIM_TYPE","ta","victim type",
                                 check_lambda=lambda x: x in ["ta","elf","linux"])
-        self.INI.add_completing_prop("attack","ATTACK_ELF",'',"attacl binary file",
+        self.INI.add_completing_prop("attack_monitor","ATTACK_ELF",'',"attacl binary file",
                                 check_lambda=lambda x:os.path.exists(x))
-        self.INI.add_completing_prop("attack","ATTACK_TYPE","ta","attack elf type",
+        self.INI.add_completing_prop("attack_monitor","ATTACK_TYPE","ta","attack elf type",
                                 check_lambda=lambda x: x in ["ta","elf","linux"])
-        self.INI.add_completing_prop("attack","ATTACK_ELF_OFFSET","ta","attack elf offset",
+        self.INI.add_completing_prop("attack_monitor","ATTACK_ELF_OFFSET","ta","attack elf offset",
                                 )
-        self.INI.add_completing_prop("attack","thread","ta","attack current thread",
+        self.INI.add_completing_prop("attack_monitor","thread","ta","attack current thread",
                                 )
 
         #normal init
         m5env=self.INI["m5env"].__dict__()
+        attack_monitor_m5env=self.INI["attack_monitor.m5env"].__dict__()
         super().__init__("schedule",m5env)
-        
+        self.setupBp.set_m5env(attack_monitor_m5env)
         #configuring scan
-        if self.INI["attack"]("AUTO_LABELS").flag():
+        if self.INI["attack_monitor"]("AUTO_LABELS").flag():
             self.extract_label_from_report(self.VS_REPORT_FILE())
-        if self.INI["attack"]("AUTO_VICTIMS").flag():
+        if self.INI["attack_monitor"]("AUTO_VICTIMS").flag():
             self.extract_info_from_report(self.VS_REPORT_FILE())
             self.configure_attack_victims()
         else:
             #m5env attack_victims value is alreadt good
             #we just need to import detectable states
             #from INI
-            self.KD_states=self.INI["attack"]["DETECTABLE_STATES"].split(" ")
+            self.KD_states=self.INI["attack_monitor"]["DETECTABLE_STATES"].split(" ")
         self.INI.save("gdb.ini",True)
-        
-if __name__ == "__main__":
+vbase=None
+def main_f(reset_count):
+    global vbase
+    print("Running attack_monitor:",reset_count)
+    if (reset_count>0):
+        vbase.clean()
+        del vbase
     vbase=AttackMonitorBase()
+if __name__ == "__main__":
+    RESETABLE_GDB_GEM5(main_f)

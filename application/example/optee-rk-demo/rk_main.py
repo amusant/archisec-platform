@@ -17,6 +17,7 @@ from optee_tools import *
 import optee_gdbmon
 from contextlib import redirect_stderr
 import optee_m5out
+import rk_fork_handler
 root=None
 
 def run(args):
@@ -103,4 +104,4 @@ def main():
 
 
 if __name__ == "__m5_main__":
-    main()
+    rk_fork_handler.fork_gem5(main)

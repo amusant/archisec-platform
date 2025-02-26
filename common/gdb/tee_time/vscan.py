@@ -1,29 +1,15 @@
 #This file have to be imported inside gdb 
 import gdb
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
+from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
 from tee_time.implem.vscan_base import VictimScanHandlerBase
 import os
 from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
+from tee_time.tt_ini import TeeTimeIniFile
 import my_commands
-#from tools import*
-#import gdb_mem 
-#from random_bp import StepBp
-#from binary_inv import *
-#import sys
-#import random
-#import datetime
-#from auto_elf import *
-#
-#import os
-#import shutil
-#import re
-#from victim_scan.vs_lib import *
-from tee_time.vs_lib import kep
-#import time
-#import asyncio
-#
 
-from tee_time.vs_lib.ini_param import IniFile
+from tee_time.vs_lib import kep
+
+
 
 
 
@@ -85,9 +71,9 @@ class VictimScanBase(VictimScanHandlerBase):
         goSlow()
         gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{self.THREAD_TO_CPU(self.ATTACK_THREAD)}:on")
         gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{self.THREAD_TO_CPU(self.VICTIM_THREAD)}:on")
-    def M5_EXIT_ENABLED(self):
+    def GEM5_EXIT_ENABLED(self):
         return self.INI["general"]("M5_EXIT").flag(False)
-    def M5_EXIT(self):
+    def GEM5_EXIT(self):
         gdb.execute("monitor exit:0")
     def ATTACK_OUTPUT(self):
         return "system.platform.uart2.terminal"
@@ -139,7 +125,7 @@ class VictimScanBase(VictimScanHandlerBase):
 
     def __init__(self):
 
-        INIT_GDB_GEM5()
+        
         gdb.execute("set pagination off")
         #my_commands.TelnetHandler.open("system.terminal")
 
@@ -147,7 +133,7 @@ class VictimScanBase(VictimScanHandlerBase):
         #*****************auto configure script***********************
         print("Auto configure")
         THREAD_COUNT=len(gdb.selected_inferior().threads())
-        self.INI=IniFile("gdb.ini")
+        self.INI=TeeTimeIniFile("gdb.ini")
         self.INI.add_completing_prop("general","label","label.csv","path is relative to m5out subfolders",
                                 check_lambda=lambda x:os.path.exists(x))
         self.INI.add_completing_prop("general","VICTIM_ELF",'',"victim binary file",
@@ -187,8 +173,10 @@ class VictimScanBase(VictimScanHandlerBase):
 
         #normal init
         m5env=self.INI["m5env"].__dict__()
+        vs_m5env=self.INI["victim_scan.m5env"].__dict__()
         disable_on_fly_report=not(self.INI["victim_scan"]("on_fly_report").flag(True))
         super().__init__("schedule",m5env,disable_on_fly_report=disable_on_fly_report)
+        self.setupBp.set_m5env(vs_m5env)
         
         #configuring scan
         self.SCAN().score_value["none"]=complex(self.INI["victim_scan"]["SCORE_NONE"])
@@ -199,5 +187,12 @@ class VictimScanBase(VictimScanHandlerBase):
         self.INI.save("gdb.ini",True)
         
 vbase=None
-if __name__ == "__main__":
+def main_f(reset_count):
+    global vbase
+    print("Running vscan:",reset_count)
+    if (reset_count>0):
+        vbase.clean()
+        del vbase
     vbase=VictimScanBase()
+if __name__ == "__main__":
+    RESETABLE_GDB_GEM5(main_f)

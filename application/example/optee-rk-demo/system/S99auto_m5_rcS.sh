@@ -24,6 +24,11 @@ case "$1" in
       #mounting user folder
       echo "mounting /dev/mmcblk0p6 on /mnt"
       mount /dev/mmcblk0p6 /mnt -o sync
+      #auto launching if the first pin (GPIO2_A7) is pull to GND
+      if [ "$(gpioget gpiochip2 7)" == "0" ]; then
+          export AUTO_START_JUMPER=true
+          taskset 0x1 sh /mnt/auto.rcS
+      fi
       #taskset 0x1 sh /mnt/auto.rcS
     fi
     ;;

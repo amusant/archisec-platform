@@ -24,7 +24,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
 
     L2_FLUSH=True
     L1_FLUSH=True
-    TRACKER_ADD_ORIGIN=True
+    TRACKER_ADD_ORIGIN=False
     DROP_UNSECURE=True
     ATTACK_THREAD=0
     VICTIM_THREAD=1
@@ -111,11 +111,12 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         print("L2 FLUSH")
         for c in self.FLUSH_L2_CMDS():
             gdb.execute(c)
-    def generateReport(self):
+    def generateReport(self,report_file=None):
         end_time=time.time()
         if hasattr(self,"end_time"):
             end_time=self.end_time
-        report_file=self.VS_REPORT_FILE()
+        if report_file==None:
+            report_file=self.VS_REPORT_FILE()
         about=open("about","r")
         #uart3=open("system.realview.uart3.device","r")
         about_txt=about.read()
@@ -137,15 +138,17 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
             for l in fi.readlines():
                 addons+=l
         addons+="\n"
+        _orig_report_file=report_file
         while(os.path.exists(report_file)):
-            report_file=f"{self.VS_REPORT_FILE()}.{i}.ignore"
+            report_file=f"{_orig_report_file}.{i}.ignore"
             i+=1
         #renaming the last report file
-        if os.path.exists(self.VS_REPORT_FILE()):
-            shutil.move(self.VS_REPORT_FILE(),report_file)
+        if os.path.exists(_orig_report_file):
+            print("renaming:",_orig_report_file,"->",report_file)
+            shutil.move(_orig_report_file,report_file)
 
-        self.scan.save_report(self.VS_REPORT_FILE(),addons,self.LABEL_CSV_FILE())
-        print("save report:",self.VS_REPORT_FILE())
+        self.scan.save_report(_orig_report_file,addons,self.LABEL_CSV_FILE())
+        print("save report:",_orig_report_file)
     def setup(self,):
         self.point_list=[]
         self.setup_vs([])
@@ -207,8 +210,8 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         header=self.SCAN().print_top_score()
         self.generateReport()
         print("m5out:",self.RUN_OUT_DIR())
-        if self.M5_EXIT_ENABLED():
-            self.M5_EXIT()
+        if self.GEM5_EXIT_ENABLED():
+            self.GEM5_EXIT()
         bp.stop_message(bp.getTick())
         self._log_file.close()
         self._log_file=open(self.VS_LOG_FILE(),"a")
@@ -224,7 +227,10 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
                 )
         def invoke (self, arg, from_tty):
             try:
-                self.save_report_fun()
+                file=None
+                if arg!="":
+                    file=arg
+                self.save_report_fun(report_file=file)
             except BaseException as e:
                 print(e)
                 traceback.print_exc(file=sys.stdout)
@@ -236,17 +242,22 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
     class VS_SetupBreakpoint (VictimScan_SetupBreakpoint):  
         pass
         
-    #function that setup tyhe first and the last BP (BP around the victim function)
-
-
+    #cleaning function
+    def clean(self):
+        super().clean()
+        #Remove all victim KEP breakpoint
+        for p in self.kep_bp_list:
+            p.remove()
+    #function that setup the first and the last BP (BP around the victim function)         
     def __init__(self,setup_spec,_m5env,disable_on_fly_report=False):
-        super().__init__(_m5env)
+        super().__init__()
+        self.kep_bp_list=[]
         self.disable_on_fly_report=disable_on_fly_report
         StepBp._init_master_handler()
         self.scan=DynamicVScan()
         self.INIT_POLICY()
         self.SCAN().set_addr_printer(gdb_mem.my_addr_printer)
-        self.setupBp=self.VS_SetupBreakpoint(setup_spec,self,self.m5env())
+        self.setupBp=self.VS_SetupBreakpoint(setup_spec,self,_m5env)
         self.saveReportCmd(self.generateReport)
         if self.vs_policy is None:
             print("No policy matched for", self.TRACKER_MODE)

@@ -122,7 +122,8 @@
         "kthread.h": "c",
         "arm-smccc.h": "c",
         "pp.h": "c",
-        "pp_optee_hj.h": "c"
+        "pp_optee_hj.h": "c",
+        "irqnr.h": "c"
     },
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",

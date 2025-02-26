@@ -29,6 +29,7 @@ PY_SOURCE_DIR= gdb gdb/gdb_tools gdb/tools gdb/label_lib gdb/vs_lib gdb/common
 export GDB_PORT:=$(GDB_PORT)
 export TEE_ELF:=$(OPTEE_ELF)
 export OS_ELF:=$(LINUX_ELF)
+export BL31_ELF:=$(RK_DIR)/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf
 export HOST_ELF:=$(realpath $(TARGET_HOST))
 export HOST_SE_ELF:=$(realpath $(TARGET_HOST_SE))
 export ATTACK_ELF:=$(realpath $(TARGET_ATTACK))
@@ -61,6 +62,8 @@ gdb-attack:
 	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
 gdb-vscan:
 	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/vscan.py'
+gdb-tee-time:
+	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/tee-time.py'
 
 gdb-monitor:
 	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/attack_monitor.py'

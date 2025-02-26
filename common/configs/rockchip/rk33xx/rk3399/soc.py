@@ -91,9 +91,11 @@ class A72SlowSocNOAUTOConf(A72SlowSocConf):
 class A72SlowSocLRUConf(A72SlowSocConf):
     A72_l2cache_type=RK3399_A72_L2_LRU
 
-class A72SlowSocNOPREFConf(A72SlowSocConf):
+class A72SlowSocLRU_NOPREFConf(A72SlowSocConf):
     A72_l2cache_type=RK3399_A72_L2_LRU_NO_PREF
 
+class A72SlowSocNOPREFConf(A72SlowSocConf):
+    A72_l2cache_type=RK3399_A72_L2_NO_PREF
 
 
 class A72SlowSocNOL1DConf(A72SlowSocConf):
@@ -128,6 +130,7 @@ soc_conf = {
     "a72" :A72SlowSocConf,
     "a72_noautolock" :A72SlowSocNOAUTOConf,
     "a72_nopref" :A72SlowSocNOPREFConf,
+    "a72_lru_nopref":A72SlowSocLRU_NOPREFConf,
     "a72_nol1" :A72SlowSocNOL1Conf,
     "a72_nol1d" :A72SlowSocNOL1DConf,
     "a72_lru":A72SlowSocLRUConf,

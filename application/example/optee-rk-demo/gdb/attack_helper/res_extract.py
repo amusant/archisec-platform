@@ -16,7 +16,7 @@ class AttackResExtracter():
             v=res_it.dereference()
             v.fetch_lazy()
             if v["start"]==0:
-                print("error")
+                print(f"error@{i}: entry not filled")
             start=int(v["start"])
             time_length=int(v["time_length"])
             end=start+time_length
@@ -74,12 +74,10 @@ class AttackResExtracter():
                 print("",end="\n")
         with open(self.extract_file,"a") as f:
             f.write(all_out)
-    def extract_all_and_stop(self,bp,m5_exit):
+    def extract_all_and_stop(self,bp):
         res_table=gdb.parse_and_eval("res_array")
         last_i=gdb.parse_and_eval("last_i")
         self.extract_all(res_table,last_i)
         if hasattr(bp,'enabled'):
             bp.enabled=False
-        if m5_exit:
-                monitor("exit:0")
         return BP_STOP

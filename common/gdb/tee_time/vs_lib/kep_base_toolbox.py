@@ -247,8 +247,6 @@ class KEP_BaseBp:
             self.step_bp.__del__()
             del self.step_bp
     def delay_create(self):
-        if (self.kep.isDelayed() or self.kep.isRestricted() or self.kep.isScoped()
-        or self.kep.isScopedTracker()):
             delay=self.getDelay()
             if hasattr(self,"delay_bp"):
                 if self.delay_bp.isEnabled():
@@ -260,16 +258,15 @@ class KEP_BaseBp:
             else:
                 self.delay_bp=self.new_step_bp(delay,self.delay_stop)
     def step_create(self,step_count):
-        if(self.kep.isRandom()):
             if hasattr(self,"step_bp"):
                 if self.step_bp.isEnabled():
                     self.step_bp.__del__()
                     self.step_bp=self.new_step_bp(step_count,self.step_stop)
                 else:
                     self.step_bp.step=step_count
-                    self.delay_bp.enabled=True
+                    self.step_bp.enabled=True
             else:
-                self.step_count=self.new_step_bp(step_count,self.step_stop)
+                self.step_bp=self.new_step_bp(step_count,self.step_stop)
     def _scope_create(self,_fn,frame=0):
         if self.kep.isScoped() or self.kep.isScopedTracker():
             if hasattr(self,"scope_bp"):
@@ -296,7 +293,7 @@ class KEP_BaseBp:
             print(f"?:{info}:{value}")
     def info_stop(self):
         self.changeBin()
-        value=str(gdb.parse_and_eval(self.name()))
+        value=str(gdb.parse_and_eval(self.kep.getRawName()))
         print(f"?:{self.name()}:{value}")
         return BP_CONTINUE
     def message_stop(self):

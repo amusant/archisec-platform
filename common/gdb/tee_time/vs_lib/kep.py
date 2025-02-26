@@ -54,6 +54,8 @@ class KEP:
         22:"Debug",
         23:"ScopeExitGlobal",
         24:"TrackerAddLabel",
+        25:"SampleZoneEntry",
+        26:"SampleZoneExit"
     }
     """
     type:
@@ -118,6 +120,8 @@ class KEP:
         if len(m)>6:
             if "," in m[6]:
                 self._multinames=m[6].split(',')
+            elif len(m[6].strip())!=0:
+                self._multinames=[m[6].strip()]#single name is extra field
     #Special name: %gdb_var:frame%
     def resolve_gdb_var(self,coded_var:str):
         gdb_var,frame=coded_var.split(":")
@@ -191,7 +195,10 @@ class KEP:
             id_str+="$"
         id_str+=f"{tick}:{self.name()}"
         return id_str
-    
+    def isType_(self,t):
+        if t not in self._TYPE_NAME:
+            raise BaseException(f"Unknown KEP type:{t}")
+        return self.getTypeName()==t
     def isPseudoClassic(self):
         """
         KEP that are used to help study correlation but that shouldn't be monitored
@@ -200,12 +207,14 @@ class KEP:
         """
         
         return (self.isTrackerExit() or self.isTrackerCancel() or self.isTrackerUnknown() or
-                self.isFlush() or self.isDebug())
+                self.isFlush() or self.isDebug() or self.isSampleZoneEntry() or
+                self.isSampleZoneExit())
     def isClassic(self):
         """Classic KEP label are label which we are expected to study correlation with
         Returns:
         """
-        return (self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
+        return (self.isZoneEntry() or self.isZoneExit() or 
+            self.isPonctualFlush() or self.isPonctual() or self.isDelayed()
              or self.isRestricted()  or self.isScoped()or self.isSegmentEntry()
              or self.isSegmentExit() or self.isScopedTracker() or self.isTrackerEntry()
              or self.isTrackerRotate() or self.isTrackerRelabel() or self.isTrackerAddLabel())
@@ -271,6 +280,10 @@ class KEP:
         return self.type==22
     def isTrackerAddLabel(self):
         return self.type==24
+    def isSampleZoneEntry(self):
+        return self.type==25
+    def isSampleZoneExit(self):
+        return self.type==26
     def isTracker(self):
         return (self.isTrackerEntry() or self.isTrackerExit() or 
                 self.isTrackerRotate() or self.isTrackerCancel()
@@ -281,6 +294,11 @@ class KEP:
         return "noflush" in self.parameters
     def hasDebug(self):
         return "debug" in self.parameters
+    def hasFlush(self):
+        return "flush" in self.parameters
+    def hasKEP(self):
+        #check for the kep word in parameters
+        return "kep" in  self.parameters
     def getDelay(self):
         """
         return delay if defined for current BreakPoint
@@ -289,6 +307,8 @@ class KEP:
             return int(self.parameters[0])
         else:
             return 0
+    def getTimeLength(self):
+        return self.length
     def getLength(self):
         if (self.isPonctualFlush() or self.isPonctual() 
             or self.isTrackerEntry() or self.isTrackerEntry()):
@@ -298,15 +318,19 @@ class KEP:
         return 0
     def triggerZone(self):
         if self.isZoneEntry():
-            KEP._activeZone.add(self.name())
+            KEP._activeZone.add(self.resolve_name(self._name))
         if self.isZoneExit():
-            KEP._activeZone.remove(self.name())
+            KEP._activeZone.remove(self.resolve_name(self._name))
     def triggerSegment(self):
         if self.isSegmentEntry():
             KEP._activeSegment.add(self.name())
         if self.isSegmentExit():
             KEP._activeSegment.remove(self.name())
+    def getRawName(self):
+        #Produces a single name untainted (second parameters in CSV)
+        return self._name
     def getName(self):
+        #Produces a single name (second parameters in CSV)
         return self.name()
     def getNames(self):
         if hasattr(self,"_multinames"):

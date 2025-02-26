@@ -45,9 +45,9 @@ class ScriptHandlerBase:
         return True
     def GO_SLOW(self):
         return True
-    def M5_EXIT(self):
+    def GEM5_EXIT(self):
         return 
-    def M5_EXIT_ENABLED(self):
+    def GEM5_EXIT_ENABLED(self):
         return False
     #KEP/KDS communication
     def LABEL_CSV_FILE(self):#contains KEPS
@@ -74,6 +74,11 @@ class ScriptHandlerBase:
         if not hasattr(self,"_attack_elfi"):
             self._attack_elfi=self._GET_ATTACK_ELFI()
         return self._attack_elfi
+    def DEL_ELFIS(self):
+        if hasattr(self,"_attack_elfi"):
+            del self._attack_elfi
+        if hasattr(self,"_victim_elfi"):
+            del self._victim_elfi
     def _get_elfi(self,_elf_file,_elf_type="elf",_elf_system_name=None,
         _load_offset=0,_threads=None):
         if self.IS_FULLSYSTEM():
@@ -104,14 +109,19 @@ class ScriptHandlerBase:
     def global_end(self,kep,bp):
         self.clock_end()
         print("m5out:",self.RUN_OUT_DIR())
-        if self.M5_EXIT():
-            monitor("exit:0")
+        if self.GEM5_EXIT_ENABLED():
+            self.GEM5_EXIT()
         return BP_STOP
-    def m5env(self):
-        return self._m5env
-    def __init__(self,m5env={}):
+    def clean(self):
+        self.DEL_ELFIS()
+        if self.setupBp is not None:
+            self.setupBp.__del__()
+            
+    def __init__(self):
+        self.setupBp=None
         KEPStepBp._init_master_handler(
             self.SCHEDULE_STEP_CALL, self.GET_GDB_REASON_CALL,self.GET_SIMULATOR_TICK_CALL)
-        self._m5env=m5env
         self._global_started=False
+        pass
+    def __del__(self):
         pass

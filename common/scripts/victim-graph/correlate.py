@@ -2,7 +2,9 @@ from points import DataPoint,KeyExecutionPoint
 import numpy as np
 import matplotlib.pyplot as plt
 import sampling
+import os
 import random
+import matplotlib
 from datarecord import DataRecord
 
 def correlate(datarec:DataRecord):
@@ -11,7 +13,22 @@ def correlate(datarec:DataRecord):
     print("computing finished now rendering image")
     draw_lab(label_cor,datarec.path())
     
-    
+def to_2d_list(d):
+    out=[[d]]
+    try:
+        if len(d)>0 and d[0]:
+            pass
+        out=[d]
+        for i in range(len(d)):
+            if len(d[i])!=len(d[0]):
+                out=None
+                break
+        else:
+            return d
+    except:
+        pass    
+    return out
+
 def ressample_sum(min_t,max_t,y_vec_dict):
     x_vec=np.arange(min_t,max_t+1)
     y_vec_dict_out={}
@@ -37,6 +54,13 @@ WSPACE=0
 HSPACE=0
 TICK_PER_INCH=1
 Y_LABEL="cache timing (sum over set)"
+DATA_DRAW_MODE="scatter"
+DATA_COLOR_LIST=list(matplotlib.colormaps["tab10"].colors)
+SPLIT_DATA_POINT=False
+DRAW_ONLY_WND_IND=None
+def get_data_color(i):
+    return DATA_COLOR_LIST[i%len(DATA_COLOR_LIST)]
+
 def control_group(labels,points,horizon):
     lab_id=1
     point_id=0
@@ -93,7 +117,9 @@ def generate_window(temp_p,average_period,no_control_group,horizon_factor):
     window={}
     bound={}
     print("generating datasets")
+    curr_ind=-1
     for i in range(len(labels)):
+        curr_ind+=1
         try:
             l=labels[i]
             if l.name() not in window.keys():
@@ -107,13 +133,22 @@ def generate_window(temp_p,average_period,no_control_group,horizon_factor):
                 if abs(p.x-l.x)<horizon(l.name()):
                     if p.name() not in window[l.name()].keys():
                         window[l.name()][p.name()]=[]
+                    #change pvec
+                    if curr_ind>=len(window[l.name()][p.name()]):
+                        curr_len=len(window[l.name()][p.name()])
+                        window[l.name()][p.name()].extend([[]]*(curr_ind-curr_len+1))
+                    curr_wnd=window[l.name()][p.name()][curr_ind]
                     new_p=p.copy()
                     new_p.t-=l.t
-                    window[l.name()][p.name()].append(new_p)
+                    curr_wnd.append(new_p)
         except KeyboardInterrupt:
             break
     return window,bound
-
+def legend_without_duplicate_labels(ax):
+    handles, labels = ax.get_legend_handles_labels()
+    unique = [(h, l) for i, (h, l) in enumerate(zip(handles, labels)) if l not in labels[:i]]
+    ax.legend(*zip(*unique))
+    
 def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"):
     
 
@@ -150,15 +185,35 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
 
 
     window,bound=generate_window(temp_p,average_period,no_control_group,HORIZON_FACTOR)
-    
-    fig_count=len(window.keys())
+    kep_count=len(window.keys())
+    data_labels=list(set(sum([list(window[k].keys()) for k in window.keys()],[])))
     print("\n")
+    print("data_name_list:",data_labels)
+    split_data=1
+    if SPLIT_DATA_POINT:
+        split_data=len(data_labels)
     fig1,axes=None,None
+    kwargs={}
+    args=[]
     if VERTICAL:
-        fig1,axes=plt.subplots(fig_count,1,layout='constrained', sharey=False,sharex=True)
+        args=[kep_count,split_data]
+        kwargs={"layout":'constrained', "sharey":False,"sharex":True}
     else:
-        fig1,axes=plt.subplots(1,fig_count,layout='constrained', sharey=True,sharex=False)
+        args=[split_data,kep_count]
+        kwargs={"layout":'constrained', "sharey":True,"sharex":False}
+        
+    fig1,axes=plt.subplots(*args,**kwargs)
+    if split_data==1:
+        axes=np.array([axes])
+        if not VERTICAL:
+            axes=axes.transpose()
+    if kep_count==1:
+         axes=np.array([axes])
+    #if not VERTICAL:
+    #    axes=axes.transpose()
+    #axes=to_2d_list(axes)
     
+    print(axes)
     #sorting point by address
 
     i=0
@@ -167,49 +222,84 @@ def window_draw(all_p,no_control_group=False,path="res/",filename="corr_wnd.jpg"
     min_y=float('inf')
     for l in window.keys():
         for k in sorted(window[l].keys()):
-            x_vec=[p.x for p in window[l][k]]
-            y_vec=[p.y for p in window[l][k]]
+            x_vecs=[[p.x for p in p_vec] for p_vec in window[l][k]]
+            y_vecs=[[p.y for p in p_vec] for p_vec in window[l][k]]
+            x_vec=sum([vec for vec in x_vecs],[])
+            y_vec=sum([vec for vec in y_vecs],[])
             max_y=max(max(y_vec),max_y)
             min_y=min(min(y_vec),min_y)
     
     for l in window.keys():
         print("label:",l)
-        ax=axes[i] if fig_count>1 else axes
+        ax_vec=axes[i]#2d_list
         z=0
         min_t=0
         max_t=0
         z_inc=(-1)**(i+int(REVERSE_CURV_ZORDER))
+        k_ind=0
         for k in sorted(window[l].keys()):
-            print("keys:",k)
-            x_vec=[p.x for p in window[l][k]]
-            y_vec=[p.y for p in window[l][k]]
+            ax=ax_vec[k_ind] if len(ax_vec)>1 else ax_vec[0]
+            print("keys:",k,k_ind)
+            for p_vec in window[l][k]:
+                p_vec.sort()
+            x_vecs=[[p.x for p in p_vec] for p_vec in window[l][k]]
+            y_vecs=[[p.y for p in p_vec] for p_vec in window[l][k]]
+            x_vec=sum([vec for vec in x_vecs],[])
+            y_vec=sum([vec for vec in y_vecs],[])
             min_t=min(min_t,min(x_vec))
             max_t=max(max_t,max(x_vec))
-            ax.scatter(x_vec,y_vec,label=k,zorder=z,s=(PT_SIZE/200)**2)
+            label=k
+                
+            for ind in range(len(x_vecs)):
+                if(DRAW_ONLY_WND_IND is not None):
+                    if ind!=DRAW_ONLY_WND_IND:
+                        continue
+                handles,labels=ax.get_legend_handles_labels()
+                lab_dict=dict(zip(labels,handles))
+                if k in lab_dict:
+                    label="_no_legend_"
+                x_vec=x_vecs[ind]
+                y_vec=y_vecs[ind]
+                if(DRAW_ONLY_WND_IND is not None):
+                    if ind!=DRAW_ONLY_WND_IND:
+                        continue
+                    else:
+                        print("xvec=",x_vec)
+                        print("yvec=",y_vec)
+                if DATA_DRAW_MODE=="scatter":
+                    ax.scatter(x_vec,y_vec,label=label,color=get_data_color(k_ind),
+                        zorder=z,s=(PT_SIZE/200)**2)
+                else:
+                    ax.plot(x_vec,y_vec,DATA_DRAW_MODE,label=label,color=get_data_color(k_ind),
+                        zorder=z)
             z+=z_inc
-        for k in sorted(window[l].keys()):
-            for up,down in bound[l]:
-                ax.vlines(up.t,min_y,max_y)
-                ax.vlines(down.t,min_y,max_y)
-        ylim=[min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05]
-        ax.vlines(0,ylim[0],ylim[1],"black")
-        if i==0:
-            ax.legend(loc='upper left')
-        else:
-            pass#ax.yaxis.set_visible(False)
-        print(l,min_t,max_t,horizon(l))
-        tot_tick=round(LENGTH_INCH*TICK_PER_INCH)
-        ticks=list(np.linspace(min_t, 0, (tot_tick)//2))
-        ticks+=list(np.linspace(0, max_t, (tot_tick)//2))
-        print(ticks)
-        ax.set_xticks(ticks)
-        #if(i>0):
-        #    ax.get_yaxis().set_ticks([])
-        ax.set_xlim([min_t,max_t])
-        ax.set_ylim(ylim)
-        #ax.set_xlabel("time relative to KEP")
-        #ax.set_ylabel("")
-        ax.set_title(l)
+            k_ind+=1
+        #legend_without_duplicate_labels(ax)
+        for ax in ax_vec:
+            for k in sorted(window[l].keys()):
+                for up,down in bound[l]:
+                    ax.vlines(up.t,min_y,max_y)
+                    ax.vlines(down.t,min_y,max_y)
+            ylim=[min_y-(max_y-min_y)*0.05,max_y+(max_y-min_y)*0.05]
+            #KEP mark
+            ax.vlines(0,ylim[0],ylim[1],"black")
+            if i==0:
+                ax.legend(loc='upper left')
+            else:
+                pass#ax.yaxis.set_visible(False)
+            print(l,min_t,max_t,horizon(l))
+            tot_tick=round(LENGTH_INCH*TICK_PER_INCH)
+            ticks=list(np.linspace(min_t, 0, (tot_tick)//2))
+            ticks+=list(np.linspace(0, max_t, (tot_tick)//2))
+            print(ticks)
+            ax.set_xticks(ticks)
+            #if(i>0):
+            #    ax.get_yaxis().set_ticks([])
+            ax.set_xlim([min_t,max_t])
+            ax.set_ylim(ylim)
+            #ax.set_xlabel("time relative to KEP")
+            #ax.set_ylabel("")
+            ax.set_title(l)
         i+=1
     fig1.supylabel(Y_LABEL)
     fig1.supxlabel("time relative to KEP")
@@ -353,6 +443,6 @@ def draw_lab(label_cor,path):
     fig1.set_size_inches(LENGTH_INCH, HEIGHT_INCH, forward=False)
 
     #fig1.set_tight_layout(True)
-    fig1.savefig(path+"/correl.jpg",dpi=800,bbox_inches='tight',pad_inches=0)
+    fig1.savefig(os.path.abspath(path+"/correl.jpg").abspath(),dpi=800,bbox_inches='tight',pad_inches=0)
     return
 

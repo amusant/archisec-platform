@@ -16,15 +16,7 @@ class KEP_VictimScanBp(KEP_ScriptBp):
         def vs_handler(self)->CacheTracker:
             return self.handler
         def caches_flush(self):
-            """
-            When  to  flush:
-                -When the next BP is ponctual
-                -When dumping (for None it generally not needed)
-            AUTOLOCK flush is special 
-                (it only simulate an attacker eviction power)
-            """
             return self.vs_handler().caches_flush()
-
         def l1_flush(self):
             self.vs_handler().l1_flush()
         def l2_flush(self):
@@ -58,6 +50,7 @@ class KEP_VictimScanBp(KEP_ScriptBp):
                 self.scope_create()
 
             self.resume_message()
+            self.delay_bp.enabled=False
             return BP_CONTINUE
             pass
         def scope_stop(self):
@@ -108,7 +101,7 @@ class KEP_VictimScanBp(KEP_ScriptBp):
             elif self.kep.isDelayed():
                 self.delay_create()
             elif self.kep.isScoped():
-                #self.dump_none()
+                #self.dump_none()F
                 #self.caches_flush()
                 self.delay_create()
             elif self.kep.isScopedTracker():
@@ -151,6 +144,13 @@ class KEP_VictimScanBp(KEP_ScriptBp):
                 pass
             elif self.kep.isTrackerAddLabel():
                 self.vs_handler().trackerAddName(self.kep)
+            elif self.kep.isSampleZoneEntry():
+                self.vs_handler().startSample(self.kep,self.kep.getTimeLength(),
+                                              self)
+            elif self.kep.isSampleZoneExit():
+                self.vs_handler().finishSample(self.kep,self)
+            elif self.kep.isZone():
+                self.kep.triggerZone()
             else:
                 pass
             gdb_mem.add_current_frame()
@@ -170,7 +170,17 @@ class KEP_VictimScanBp(KEP_ScriptBp):
             self.enabled=True
         def step_stop(self):
             self.changeBin()
-            print("Not implemented")
+            if self.kep.isSampleZoneEntry():
+                #produced by Zone Entry
+                #rescheduling breakpoint
+                self.step_bp.enabled=True
+                if self.kep.hasKEP():
+                    self.vs_handler().dump(self.kep)
+                if self.kep.hasFlush():
+                    self.caches_flush()
+            else:
+                self.step_bp.enabled=False
+                print("Not implemented")
             return BP_CONTINUE
         def message_stop(self):
             msg=self.kep.trigger_msg(self.getTick())

@@ -68,17 +68,20 @@ class AM_AttackHandlerBase(AttackHandler):
         self.global_handler.init_atk_irq_breakpoint()
         self.create_extracter()
         #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
-        self.global_handler.GO_SLOW()
+        if self.global_handler.HIGH_PRECISION_SIMU_BEFORE_ROI():
+            self.global_handler.GO_SLOW()
 
         return BP_CONTINUE
     def end_stop(self):
         PRINT("ATTACK FINISHED")
-        self.global_handler.disable_all_victim_bp()
+        self.global_handler.remove_all_victim_bp()
         self.global_handler.disable_atk_irq_breakpoint()
         self.end_bp.enabled=False
         self.finished=True
         if self.global_handler.GO_FAST_ENABLED():
             self.global_handler.GO_FAST()
+        if self.global_handler.WAIT_AT_ATTACK_END():
+            return BP_STOP
         return BP_CONTINUE
     def getCNT(self):
         if self.thread()!=None:
@@ -101,8 +104,12 @@ class AM_AttackHandlerBase(AttackHandler):
     def extracter_stop(self):
         self.elfi.activate()
         if self.finished:
-            return self.res_extracter.extracter_from_output_message(
-                self.extracter_bp,self.global_handler.M5_EXIT_ENABLED())
+            output=self.res_extracter.extracter_from_output_message(
+                self.extracter_bp)
+            if self.global_handler.GEM5_EXIT_ENABLED():
+                self.global_handler.GEM5_EXIT()
+            else:
+                return output
         else:
             return self.res_extracter.extract_on_fly()
         

@@ -8,7 +8,7 @@ class CacheDumpHelper:
             self.cset=cset
             self.cway=cway
             self.addr=addr
-            self.in_out=(state=='IN')
+            self.in_out=(state=='IN' or state=="ACC")
             self.state=state
             self.tick=tick
         def IN(self):
@@ -104,7 +104,7 @@ class CacheDumpHelper:
             state[e.cset]=[None]*self.assoc
         if e.IN():
             state[e.cset][e.cway]=e.addr
-        else:
+        elif e.OUT():
             state[e.cset][e.cway]=None
         return state
     def entries_to_state(self,list_entry):

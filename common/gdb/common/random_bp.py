@@ -48,7 +48,9 @@ class StepBpHandler:
         del self.queue[id]
         if not bp.__enabled:
             return False#continue
+        #calling the user defined-stop function
         r=bp.stop()
+        #rescheduling bp if still enabled
         if bp.__enabled and not bp.__scheduled:
             self.schedule(bp)
         return r

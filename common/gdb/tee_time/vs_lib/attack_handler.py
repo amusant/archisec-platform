@@ -75,7 +75,14 @@ class AttackHandler:
         """
         self.start_bp=self.create_bp(self.start,self.start_stop)
         self.end_bp=self.create_bp(self.end,self.end_stop)
-            
+    def remove_handler_bps(self):
+        if(hasattr(self,"start_bp")):
+            self.start_bp.__del__()
+        if(hasattr(self,"end_bp")):
+            self.end_bp.__del__()
+        if(hasattr(self,"extracter_bp")):
+            self.extracter_bp.__del__()
+             
     def create_bp(self,pos,func,*args, **kwargs):
         elfi=self.attack_elfi()
         if type(elfi)==TAElfInfo:
