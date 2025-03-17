@@ -25,7 +25,7 @@ class AM_AttackHandlerBase(AttackHandler):
             return self.global_handler.IRQ_DEBUG()
     def thread(self):
         return self._thread
-    def __init__(self,global_handler:ScriptHandlerBase,start_pos,end_pos,extracter_pos,output_gdb):
+    def __init__(self,global_handler:ScriptHandlerBase,start_pos,end_pos,extracter_pos=None,on_the_fly_pos=None):
         self.global_handler=global_handler
         self.res_extracter=global_handler.GET_EXTRACTER()
         self.finished=False
@@ -34,8 +34,10 @@ class AM_AttackHandlerBase(AttackHandler):
         self._counter_stop=[]
         elfi=self.global_handler.GET_ATTACK_ELFI()
         super().__init__(elfi,start_pos,end_pos)
-        if extracter_pos:
+        if extracter_pos is not None:
             self.extracter=extracter_pos
+        if on_the_fly_pos is not None:
+            self.on_the_fly=on_the_fly_pos
         self.create_handler_bps()
     #COUNTER STOP FUNCTIONS
     #stop execution when counter (CNT) reach specific values
@@ -101,6 +103,14 @@ class AM_AttackHandlerBase(AttackHandler):
         pass
     def deploy_extract_all_now(self,args):
         pass
+    def on_the_fly_stop(self):
+        print("On the fligh:",self.getCNT())
+        actions=self.global_handler.ON_THE_FLY_ACTIONS()
+        if "log_bt" in actions:
+            self.global_handler.log_victim_backtrace()
+        if "extract" in actions:
+            self.res_extracter.extract_on_fly()
+        return self.check_counter_stop()
     def extracter_stop(self):
         self.elfi.activate()
         if self.finished:

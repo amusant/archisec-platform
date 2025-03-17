@@ -104,7 +104,10 @@ class ScriptHandlerBase:
         self.clock_start()
         #only stop if exception is raised
         return
+    def has_global_started(self):
+        return self._global_started
     def global_start(self,kep,bp):
+        self._global_started=True
         return BP_CONTINUE
     def global_end(self,kep,bp):
         self.clock_end()

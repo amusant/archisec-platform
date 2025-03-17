@@ -29,6 +29,7 @@ case "$1" in
           export AUTO_START_JUMPER=true
           taskset 0x1 sh /mnt/auto.rcS
       fi
+      export AUTO_START_JUMPER=false
       #taskset 0x1 sh /mnt/auto.rcS
     fi
     ;;

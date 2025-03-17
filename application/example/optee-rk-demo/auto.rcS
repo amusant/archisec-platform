@@ -3,7 +3,7 @@ trap 'echo SIGINT received, quiting script; exit' SIGINT
 #Script start
 #******************************************
 echo "auto.rcS script"
-default_attack_victims="0x3008c900 0x3008c940" #"0x3008c900 0x3008c800" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0x346)"
+default_attack_victims="0x3008c900 0x3008c740" #"0x3008c900 0x3008c800" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0x346)"
 DEFAULT_ATTACK_ARGS_2="--victim-thread 5 --real-time \
 --assoc 16 --l1-alias 2 --attack-mod-en 2 --pp-shuffle rand  --cache-unstucking 50 \
 --reverse --res-size 130000  --full $default_attack_victims"
@@ -15,7 +15,12 @@ DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
 
 DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
 --kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
---res-size 7000000  --attack-slow-down 8000 --pp-shuffle none \
+--res-size 7000000  --attack-slow-down 1000 --pp-shuffle rand \
+--attack-cache-unstucking 0  --prime  $default_attack_victims"
+
+DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
+--kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
+--res-size 7000000  --attack-slow-down 14000 --pp-shuffle rand \
 --attack-cache-unstucking 0  --prime  $default_attack_victims"
 #CPUSET and PID for other processes
 #ps -o pid,ppid,comm
@@ -134,6 +139,16 @@ do
 done
 #Finishing script
 sync
+#Automatic function
+# if the script is started by a jumper:
+# reboot if the disk is not filled
+if [ "$AUTO_START_JUMPER" == true ] ; then
+   mnt_usage=$( df -k /mnt/ | awk '{ if($5 != "Use%") print $5}')
+   echo "current_disk usage:" $mnt_usage
+   if [ "$mnt_usage" != "100%" ] ; then
+        reboot
+   fi
+fi
 exit 0
 
 #Auto reset (unreachable)

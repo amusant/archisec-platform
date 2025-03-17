@@ -15,8 +15,8 @@ class RawElfInfo(ElfInfo):
         if self.isInitied():
             return
         super().__init__(elf,load_offset,loaded,thread,_flags)
-    def activate(self):
-        super(RawElfInfo,self).activate()
+    def activate(self,**kwargs):
+        super(RawElfInfo,self).activate(**kwargs)
     def descr(self):
         return f"{GREEN_FG}{self.file()}{DEFAULT_FG} + {BLUE_FG}{hex(self.offset())}{DEFAULT_FG}"
 

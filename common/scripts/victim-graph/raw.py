@@ -149,7 +149,7 @@ def axis_draw(ax,data_p,label_p,special_p,min_t=None,max_t=None,max_y=None,min_y
         print("key:",k)
         all_r_k=[p for p in data_dict[k] if p.t>=min_t and p.t<=max_t]
         y_r_k=np.array([_y(r_k,y_attr) for r_k in  all_r_k ])
-        x_r_k=[r_k.t for r_k in  all_r_k]
+        x_r_k=[r_k.x for r_k in  all_r_k]
         if y_r_k.ndim>1:#multidim output
             for i in range(y_r_k.shape[1]):
                 yvec=y_r_k[:,i]

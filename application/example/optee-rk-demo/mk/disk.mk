@@ -34,19 +34,19 @@ $(TARGET_DISKS_DIR)/private.%.pem:
 #Binaries
 #*************************************************************************************************** 
 $(TARGET_HOST): $(TARGET_DISKS_DIR) $(OPTEE_ELF) $(LINUX_ELF)
-	make -f mk/host.mk
+	make -f mk/host_mk/host.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 $(TARGET_ATTACK):$(TARGET_DISKS_DIR) $(LINUX_ELF)
-	make -f mk/attack.mk
+	make -f mk/attack_mk/attack.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 $(HOST_TA): $(TARGET_DISKS_DIR)/ta/ $(OPTEE_ELF)
-	make -f mk/host_ta.mk
+	make -f mk/host_mk/host_ta.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
-$(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/ $(OPTEE_ELF)
-	make -f mk/attack_ta.mk
-	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
+#$(ATTACK_TA):$(TARGET_DISKS_DIR)/ta/ $(OPTEE_ELF)
+#	make -f mk/attack_ta.mk
+#	$(CP) -f $@ $(TARGET_DISKS_DIR)/ta/
 $(ATTACK_MOD):$(TARGET_DISKS_DIR)/ $(LINUX_ELF)
-	make -f mk/attack_mod.mk
+	make -f mk/attack_mk/attack_mod.mk
 	$(CP) -f $@ $(TARGET_DISKS_DIR)/
 #**********************************************
 #TESTS

@@ -55,6 +55,7 @@ class FullPoint(DataPoint):
         self.id=id
         self.__ignored_attr__=[]
         self.t=t
+        self._t=t
         self.length=length
         self.timings=timings
         self._thre=None

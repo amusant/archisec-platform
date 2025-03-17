@@ -28,7 +28,6 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
     DROP_UNSECURE=True
     ATTACK_THREAD=0
     VICTIM_THREAD=1
-
     #You can redefine everything here to change Victim Scan configuration
     def CREATE_DUMP_HELPER(self):
         return CacheDumpHelper(self.ASSOC())
@@ -168,6 +167,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
 
         self._log_file.write(msg+"\n")
     def global_start(self,kep:KEP,bp:KEP_VictimScanBp):
+        self._global_started=True
         self.victim_th=gdb.selected_thread().num-1
         self.init_cache_tracker()
         self.VICTIM_THREAD=self.victim_th
@@ -202,7 +202,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         #threads[self.victim_th].switch()
         return BP_CONTINUE
     def global_end(self,kep:KEP,bp:KEP_VictimScanBp):
-        
+        self._global_started=False#leaving ROI
         self.clock_end()
         bp.enabled=False
         self.finishTracking(kep,True)
@@ -244,6 +244,9 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         
     #cleaning function
     def clean(self):
+        #save Report if possible
+        if self.has_global_started():
+            self.generateReport()
         super().clean()
         #Remove all victim KEP breakpoint
         for p in self.kep_bp_list:

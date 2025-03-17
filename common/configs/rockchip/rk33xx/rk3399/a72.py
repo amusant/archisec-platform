@@ -23,7 +23,7 @@ class RK3399_A72_MMU(ArmMMU):
 
 class A72_Simple_Int(FUDesc):
     opList = [OpDesc(opClass="IntAlu", opLat=1)]
-    count = 4
+    count = 2
 class A72_System_Reg(FUDesc):
     opList = [
         OpDesc(opClass="MiscReg", opLat=4,),

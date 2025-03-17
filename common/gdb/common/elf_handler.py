@@ -25,7 +25,7 @@ class GlobalElfHandler:
         print("Elf Global handler initied")
         self.elfs={}
         self.last_id=0
-        self.active_id=0
+        self.active_id=None
         self._initied=True
     def activate(self,id):
         if self.active_id!=id:
@@ -35,14 +35,20 @@ class GlobalElfHandler:
         if self.active_id!=id:
             if id in self.elfs:
                 self.elfInfo_id(id)._add_symbol_file()
-    def _activate(self,id):
+    def _activate(self,id,silent=False):
         #internal activation routine
         if id in self.elfs:
             if self.active_id!=id:
                 self.active_id=id
-                print(f"Activated ELF({self.active_id}) : {self.active().descr()}")
-            
+                if(not silent):
+                    print(f"Activated ELF({self.active_id}) : {self.active().descr()}")
+    def _deactivate(self,id,silent=False):
+        if self.active_id==id:
+                if(not silent):
+                    print(f"Dectivating ELF({self.active_id}) : {self.active().descr()}")
+                self.active_id=None
     def active(self):
+        #return ElfInfo
         return self.elfInfo_id(self.active_id)
     def register(self,elfi,uuid=None):
         if uuid==None:

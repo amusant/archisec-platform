@@ -1,7 +1,7 @@
 from tee_time.attack_monitor import AttackMonitorBase
 from tee_time.vscan import VictimScanBase,TeeTimeIniFile
 from tee_time.vs_lib.kep_base_toolbox import PRINT
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5,GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT
+from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5,GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT
 import gdb
 TEE_TIME_SCENARIOS={
     "attack_monitor":AttackMonitorBase,

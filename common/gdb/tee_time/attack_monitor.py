@@ -1,6 +1,6 @@
 #This file have to be imported inside gdb 
 import gdb
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
+from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
 from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
 from tee_time.implem.am_base import AM_HandlerBase
 import os
@@ -18,7 +18,7 @@ from attack_helper.res_extract import AttackResExtracter
 class AttackMonitorBase(AM_HandlerBase):
     #GENERAL CALLS
     def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
-        return gdb.execute({f"monitor step:{thread},{inst_count},{reason}"})
+        return gdb.execute(f"monitor step:{thread},{inst_count},{reason}")
     def GET_GDB_REASON_CALL(self):
         return gdb.execute("monitor getGdbReason",to_string=True)
     def GET_SIMULATOR_TICK_CALL(self):
@@ -43,6 +43,13 @@ class AttackMonitorBase(AM_HandlerBase):
         return self.INI["attack_monitor"]["attack_end"]
     def EXTRACTER_POS(self):
         return self.INI["attack_monitor"]["extract"]
+    def ON_THE_FLY_POS(self):
+        return self.INI["attack_monitor"]["attack_on_the_fly"]
+    def ON_THE_FLY_ACTIONS(self):
+        value=self.INI["attack_monitor"]["attack_on_the_fly"]
+        if value=="":
+            return []
+        return value.split(",")
     def IRQ_POS_VICTIM(self):
         if not "," in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"]:
             return []

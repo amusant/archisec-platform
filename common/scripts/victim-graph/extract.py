@@ -10,6 +10,7 @@ from matplotlib.colors import ListedColormap, LinearSegmentedColormap
 import matplotlib.ticker as ticker
 import multiprocessing as mp
 import os
+import humanize
 
 
 from points import *
@@ -34,6 +35,17 @@ def extract():
     global OUTPUT_FILE,GDB_FILE
     do(OUTPUT_FILE,GDB_FILE)
 
+def list_file_size(path, file_pattern):
+    out={}
+    onlyfiles = [f for f in os.listdir(path) if os.path.isfile(os.path.join(path, f))]
+    for f in onlyfiles:
+        if re.match(file_pattern,f):
+            p=os.path.join(path, f)
+            s=os.path.getsize(p)
+            out[f]=(s,humanize.naturalsize(s))
+    return {k: v for k, v in sorted(out.items(), key=lambda item: item[1][0])}     
+    
+    
 def do_from(folder,outfile="output.log",gdbfile="output.res",gdb_transform=lambda x:x):
     outfile=folder+"/"+outfile
     if gdbfile!=None:

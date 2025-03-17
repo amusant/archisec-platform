@@ -7,6 +7,7 @@ class AttackResExtracter():
         self.extract_file=file
         self._on_fly_i="fres_it"
         self._on_fly_fres="i"
+        self._older_frame_i=1
         f=open(self.extract_file,"w")
         f.close()
         my_commands.SimpleCommand("extractAllNow",lambda arg: self.extract_all_cmd(arg)) 
@@ -38,10 +39,11 @@ class AttackResExtracter():
             print("extract:",self.i,end='\r')
             with open(self.extract_file,"a") as f:
                 f.write(out+"\n")
-        gdb.selected_frame().older().select()
+        for i in range(self._older_frame_i):
+            gdb.selected_frame().older().select()
         self.res_it=gdb.parse_and_eval(self._on_fly_fres)
         self.i=gdb.parse_and_eval(self._on_fly_i)
-        gdb.selected_frame().newer().select()
+        
         return BP_CONTINUE
         #gdb.selected_frame().newer().select()
     def extracter_from_output_message(self,bp,m5_exit):
@@ -72,7 +74,7 @@ class AttackResExtracter():
             if(i%1000==0):
                 print(f"{clear_line}extract:{i}/{last_i}",end=f'\r')
                 print("",end="\n")
-        with open(self.extract_file,"a") as f:
+        with open(self.extract_file,"w") as f:
             f.write(all_out)
     def extract_all_and_stop(self,bp):
         res_table=gdb.parse_and_eval("res_array")

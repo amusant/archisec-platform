@@ -25,6 +25,10 @@ class AM_HandlerBase(ScriptHandlerBase):
         return "output"
     def EXTRACTER_POS(self):
         return None
+    def ON_THE_FLY_POS(self):
+        return None
+    def ON_THE_FLY_ACTIONS(self):
+        return []
     def IRQ_POS_VICTIM(self):
         return "*0xfffffbfffdbf9c84","*0x30002104"
     def IRQ_POS_ATTACK(self):
@@ -62,7 +66,23 @@ class AM_HandlerBase(ScriptHandlerBase):
         for p in self.kep_bp_list:
             p.remove()
     def check_counter_stop(self):
-        return self.attack_handler.check_counter_stop()  
+        return self.attack_handler.check_counter_stop()
+    def log_victim_backtrace(self):
+        if(not hasattr(self,"_bt_log_filename")):
+            self._bt_log_filename="victim_bt.log"
+            f=open(self._bt_log_filename,'w')
+            f.close()
+        thread=self.victim_thread()
+        if thread is None:
+            return
+        self.victim_elfi.activate()
+        pmc=self.attack_handler.getCNT()
+        def log_bt():
+            bt_ouptut=gdb.execute("bt 20",to_string=True)
+            with open(self._bt_log_filename,'a') as f:
+                f.write(f">>{pmc}:\n{bt_ouptut}\n")
+        run_function_on_thread(thread,log_bt)
+            
     def setup_am(self,kep_list):
         self.clock_start()
         self.attack_elfi=self.GET_ATTACK_ELFI()
@@ -73,7 +93,7 @@ class AM_HandlerBase(ScriptHandlerBase):
             self.ATTACK_START(),
             self.ATTACK_END(),
             self.EXTRACTER_POS(),
-            self.OUTPUT_GDB())
+            self.ON_THE_FLY_POS())
         self.kep_bp_list=self.AM_KEP_Bp.init_KEP_list(self.point_list,self.victim_elfi,self)
         self.firstBP=self.AM_KEP_Bp.isolateStartBp(self.kep_bp_list)
         self.endBP=self.AM_KEP_Bp.isolateEndBp(self.kep_bp_list)
@@ -88,6 +108,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         #self.m5env()["disable_attack"]="false"
         self.setupBp=self.AM_SetupBreakpoint(setup_spec,self,_m5env)
         self.kep_bp_list=[]
+        self.vic_irq_breakpoint=[]
+        self.atk_irq_breakpoint=[]
     def clean(self):
         super().clean()
         self.attack_handler.remove_handler_bps()
@@ -153,6 +175,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         return self.attack_handler.thread()
     def victim_thread(self):
         #return Linux thread number
+        if not hasattr(self,"victim_th"):
+            return None
         return self.victim_th
     def get_attack_CNT(self):
         return self.attack_handler.getCNT()

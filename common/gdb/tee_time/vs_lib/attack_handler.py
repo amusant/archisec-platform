@@ -65,6 +65,7 @@ class AttackHandler:
         self.end=end_pos
         self.attack_thread=None
         self.extracter=None
+        self.on_the_fly=None
     def attack_elfi(self):
         return self.elfi
     def getCNT(self)->int:
@@ -75,6 +76,8 @@ class AttackHandler:
         """
         self.start_bp=self.create_bp(self.start,self.start_stop)
         self.end_bp=self.create_bp(self.end,self.end_stop)
+        if self.on_the_fly:
+            self.on_the_fly_bp=self.create_bp(self.on_the_fly,self.on_the_fly_stop)
     def remove_handler_bps(self):
         if(hasattr(self,"start_bp")):
             self.start_bp.__del__()
@@ -82,6 +85,8 @@ class AttackHandler:
             self.end_bp.__del__()
         if(hasattr(self,"extracter_bp")):
             self.extracter_bp.__del__()
+        if(hasattr(self,"on_the_fly_bp")):
+            self.extracter_bp.__del__() 
              
     def create_bp(self,pos,func,*args, **kwargs):
         elfi=self.attack_elfi()
@@ -93,7 +98,7 @@ class AttackHandler:
             return AttackHandler.AttackElfBp(self,pos,func,*args, **kwargs)
     def create_extracter(self):
         if self.extracter:
-                self.extracter_bp=self.create_bp(self.extracter,self.extracter_stop,)
+            self.extracter_bp=self.create_bp(self.extracter,self.extracter_stop)
     def start_stop(self):
         print("default start stop")
         return BP_CONTINUE
@@ -102,4 +107,7 @@ class AttackHandler:
         return BP_CONTINUE
     def extracter_stop(self):
         print("default extracter stop")
+        return BP_CONTINUE
+    def on_the_fly_stop(self):
+        print("default on the fly stop")
         return BP_CONTINUE

@@ -61,6 +61,8 @@ class TeeTimeIniFile(IniFile):
         self["attack_monitor"]("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True,default_complete=True)
         self["attack_monitor"]("attack_start").string("")
         self["attack_monitor"]("attack_end").string("")
+        self["attack_monitor"]("attack_on_the_fly").string("")
+        self["attack_monitor"]("on_the_fly_actions").string("")
         self["attack_monitor"]("extract").string("",default_complete=True)
         self["attack_monitor"]("IRQ_HANDLER_ADDRESSES").string("",default_complete=True)
         self["attack_monitor"]("IRQ_DEBUG").flag(False,default_complete=True)

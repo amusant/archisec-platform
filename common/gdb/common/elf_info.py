@@ -119,14 +119,19 @@ class ElfInfo:
         gdb_mem.add_symbol_file(self._file,self._offset)
     def unregister(self):
         print("not implemented")
-    def activate(self):
-        self.GLOBAL_HANDLER()._activate(self.global_handler_id())
+    def activate(self,silent=False):
+        self.GLOBAL_HANDLER()._activate(self.global_handler_id(),silent)
         """Activate the elf file for the GDB module
         """
         if self.offset()!=0:
             gdb.execute("symbol-file -o "+str(self.offset())+" "+self.file())
         else:
             gdb.execute("symbol-file "+self.file())
+    def deactivate(self,silent=False):
+       if(self.GLOBAL_HANDLER().active()==self):
+           self.GLOBAL_HANDLER()._deactivate(self.global_handler_id(),silent)
+           gdb.execute("symbol-file ")
+        
     def _add_symbol_file(self):
         #low level add symbol file
         print("adding symbol from ",self.descr())

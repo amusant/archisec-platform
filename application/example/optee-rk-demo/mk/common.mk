@@ -16,6 +16,8 @@ LINUX_ELF=$(RK_DIR)/linux/vmlinux
 OPTEE_ELF=$(RK_DIR)/optee_os/out/arm/core/tee.elf
 RK_PRODUCTS =  $(LINUX_ELF) $(ROOT_IMAGE) $(BOOTLOADER)\
                $(TEEC_EXPORT)/lib/libteec.so $(OPTEE_ELF)
+BOOT_SCR = system/boot.scr
+BOOTCONFIG = $(BOOT_SCR)
 RK_HOSTROOT=$(RK_DIR)/out-br/host
 TOOLCHAIN_PATH=$(RK_HOSTROOT)/bin:$(RK_HOSTROOT)/usr/bin:$(RK_HOSTROOT)/usr/sbin:$(RK_DIR)/toolchains/aarch64/bin
 TOOLCHAIN_LIB_PATH=$(RK_DIR)/toolchain/local/lib:$(RK_HOSTROOT)/usr/lib:$(RK_HOSTROOT)/lib

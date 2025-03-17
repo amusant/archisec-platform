@@ -30,7 +30,11 @@ class ElfBp:
             self.enabled=False 
         def stop(self):
             try:
-                return self._elfBP._stop()
+                self._elfi.activate(silent=True)
+                out=self._elfBP._stop()
+                if out==BP_CONTINUE:
+                    self._elfi.deactivate(silent=True)
+                return out
             except BaseException as e:
                 print(e)
                 traceback.print_exc(file=sys.stdout)

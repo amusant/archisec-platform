@@ -20,7 +20,7 @@ E2MKDIR=$(RK_DIR)/out-br/host/bin/e2mkdir
 MKE2FS=$(RK_DIR)/out-br/host/bin/mke2fs
 E2FSCK=$(RK_DIR)/out-br/host/sbin/e2fsck
 
-BOOT_SCR = system/boot.scr
+
 
 DTB=system/fixed.dtb
 

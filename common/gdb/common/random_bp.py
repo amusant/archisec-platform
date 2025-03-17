@@ -53,6 +53,9 @@ class StepBpHandler:
         #rescheduling bp if still enabled
         if bp.__enabled and not bp.__scheduled:
             self.schedule(bp)
+        if not bp.__enabled and bp.__temp:
+            bp.__del__()
+            del bp
         return r
     
     def updateTick(self):
@@ -108,13 +111,14 @@ class StepBp:
         if not hasattr(StepBp,"MASTER_HANDLER"):
             #Only one master handler is allowed
             StepBp.MASTER_HANDLER=self._STEP_HANDLER_TYPE(*args, **kwargs)
-    def __init__(self,step=-1,thread=-1,enabled=False):
+    def __init__(self,step=-1,thread=-1,enabled=False,temp=False):
         if thread<0:
             thread=gdb.selected_thread().num-1
         self.__step = step
         self.__thread = thread
         self.__enabled=False
         self.__scheduled=False
+        self.__temp=temp
         if enabled:
             self._enable()
     def _enable(self):
@@ -158,6 +162,8 @@ class StepBp:
             return self.__thread
         elif name =="_StepBp__step" or name=="_StepBpHandler__step":
             return self.__step
+        elif name =="_StepBp__temp" or name=="_StepBpHandler__temp":
+            return self.__temp
         else:
             raise AttributeError("StepBp don't have " + name + " attribute")
     def stop(self):

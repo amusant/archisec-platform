@@ -24,23 +24,24 @@ n2;end;rsa_exptmod.c:113;0;();
 3;end exp_mod;bignum.c:2145;0;();
 3;start mbedtls_mpi_exp_mod;bignum.c:1757;0;();
 
-
+n22;DBG;mpi_select;0;();
 
 3;S;bignum.c:1957;0;();
 3;M;bignum.c:1972;0;();
+#Window bits
+3;W%exponent_bits_in_window:0%;bignum.c:1983;0;();
 
-
-n22;DBG;mpi_select;0;();
-
+#LOOP START
 20;FLUSH;bignum.c:1926;0;();16;
+n25;loop;bignum.c:1926;100000;();16;
 
-#loop 
 
+#IN loop 
 #itteration
 n14;I;bignum.c:1944;0;();16;
 
 #Square X
-14;S;bignum.c:1957;0;();16;S;
+19;S;bignum.c:1957;0;();16;S;
 n25;S;bignum.c:1957;100000;();flush;
 n8;S;bignum.c:1959;0;();16;S;
 n15;END;bignum.c:1959;0;();16;mul;
@@ -59,17 +60,14 @@ n8;S;bignum.c:1978+-2;0;();16;mul;
 n20;FLUSH;bignum.c:1983;0;();16;
 n15;END;bignum.c:1983;0;();16;m;
 
-#Window bits
-3;W%exponent_bits_in_window:0%;bignum.c:1983;0;();
-
 #
 n14;Mul;bignum.c:1985;0;();16;
 #Window exit
 n18;UKN;bignum.c:1989;0;();16;
 n8;M;bignum.c:1989;0;();16;M;
-15;END;bignum.c:1989;0;();16;;
+18;UKN;bignum.c:1989;0;();16;;
 n26;M;bignum.c:1989;0;();16;
 
-
+#LOOP END
 17;CANCEL;bignum.c:1992;0;();16;
-
+n26;loop;bignum.c:1992;0;();16;

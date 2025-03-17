@@ -1,6 +1,6 @@
 #This file have to be imported inside gdb 
 import gdb
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
+from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
 from tee_time.implem.vscan_base import VictimScanHandlerBase
 import os
 from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
@@ -25,7 +25,7 @@ class VictimScanBase(VictimScanHandlerBase):
     VICTIM_THREAD=1
     #GENERAL CALLS for simulator 
     def RUN_OUT_DIR(self):
-        return M5OUT_DIR()
+        return GET_M5OUT_DIR()
     def GET_CONNECT_TIME(self):
        return GET_CONNECT_TIME()
     def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):

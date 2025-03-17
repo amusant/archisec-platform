@@ -9,7 +9,7 @@ import sys
 import random
 import datetime
 from auto_elf import *
-from gdb_config import INIT_GDB_GEM5,M5OUT_DIR,GET_CONNECT_TIME
+from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME
 from tee_time.vs_lib import *
 from raw_elf import RawElfInfo,RawElfBp
 import os

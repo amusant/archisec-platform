@@ -58,6 +58,10 @@ def main():
         optee_m5out.backup_all_m5out(args)
         sys.exit(0)
         return
+    if args.create_m5out:
+        optee_m5out.create_m5out(args)
+        sys.exit(0)
+        return
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
         args.cpu="atomic"
