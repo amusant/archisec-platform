@@ -1,0 +1,83 @@
+#!/bin/sh
+
+if [ "$SCRIPT_CALLED" != "1" ]; then
+    echo "first script call : loading m5 readfile";
+    #m5 checkpoint ;
+    export SCRIPT_CALLED=1
+    m5 readfile | sh;
+else
+echo "second script call";
+fi
+
+#Attack is running on m5 so we can have special flag
+export attack_on_m5_flag="--m5"
+export victim_on_m5_flag=""
+export running_on_m5=true
+
+#automatically passing m5env export value
+#echo list:$(m5 env "")
+for ev in $(m5 env ""); do
+    tmp=$(m5 env $ev)
+    eval export $ev=\"$tmp\"
+done;
+for ev in $(m5 env ""); do
+    tmp=$(m5 env $ev)
+   
+    eval export $ev=\"$tmp\"
+    eval echo $ev : \$$ev
+done;
+#*********************************************
+echo "mounting /dev/mmcblk0p6 on /mnt"
+mount /dev/mmcblk0p6 /mnt -o sync
+#*********************************************
+#Runnning embedded script (identitcal with real board)
+if [ "$test_attack" != true ] ; then
+taskset 0x1 sh /mnt/auto.rcS
+m5 exit
+fi
+#TEST SECTION
+ulimit -c unlimited
+cd /mnt/
+
+
+#for irq in /proc/irq/*
+#do
+#    if test -f $irq/smp_affinity
+#    then
+#        #echo 0f > $irq/smp_affinity
+#        echo $irq/smp_affinity $(cat $irq/smp_affinity)
+#    else
+#        echo $irq $(cat $irq)
+#        #echo 0f > $irq
+#    fi
+#    
+#done
+
+#Loading kernel module
+insmod /mnt/attack_mod.ko
+mknod /dev/uncached_ram c 511 0
+
+if [ "$test_cmd_line" != "" ] ; then
+eval $test_cmd_line
+fi
+#taskset 0x10 echo "1" >/sys/kernel/attack/opti
+taskset 0x10 /mnt/attack --m5 --demo 400 --res-uncached --res-size 30000 --victim-thread 5 --assoc 16 --real-time --reverse --l1-alias 2 1>&2
+#taskset 0x10 /mnt/attack --auto-x 132 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --l1-alias 2 --auto-bit-count 1024 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 166 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --rand-shuffle 1>&2
+#
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode default --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --victim-mode victim_3 --rand-shuffle 1>&2
+#taskset 0x10 /mnt/attack --auto-x 200 --victim-thread 5 --assoc 16 --real-time --victim-mode default --rand-shuffle 1>&2
+
+
+#taskset 0x10 /mnt/attack --auto-x 166 --victim-thread 5 --assoc 16 --real-time --reverse --victim-mode victim_3 --auto-bit-count 1024 --rand-shuffle
+m5 exit
+while true
+do
+	echo "Press [CTRL+C] to stop.."
+	sleep 1
+
+done
+m5 exit

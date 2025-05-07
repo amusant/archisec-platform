@@ -8,7 +8,7 @@ import sys
 from tee_time.vs_lib import *
 from raw_elf import RawElfInfo
 import ast
-from .base.base import ScriptHandlerBase
+from .base.base import ScriptHandlerBase,SimpleCommand
 
 class AM_AttackHandlerBase(AttackHandler):
     class IRQ_BP(gdb.Breakpoint):
@@ -72,8 +72,11 @@ class AM_AttackHandlerBase(AttackHandler):
         #self.dynextract=DynamicExtractBP("timings.log",self.elfi)
         if self.global_handler.HIGH_PRECISION_SIMU_BEFORE_ROI():
             self.global_handler.GO_SLOW()
-
-        return BP_CONTINUE
+        SimpleCommand("getAttackCNT",lambda arg: self.getCNT()) 
+        if self.global_handler.WAIT_AT_ATTACK_START():
+            return BP_STOP
+        else:
+            return BP_CONTINUE
     def end_stop(self):
         PRINT("ATTACK FINISHED")
         self.global_handler.remove_all_victim_bp()

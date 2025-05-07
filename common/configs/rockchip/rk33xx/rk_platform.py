@@ -87,22 +87,40 @@ class RkPlatform(RealView):
                 mem_ports.append(mem.port)
 
     def _attach_device(self, device, bus, dmabus,dma_ports=None):
-            
-        if hasattr(device, "pio"):
-            device.pio = bus.mem_side_ports
-        if hasattr(device, "dma"):
-            if dma_ports is None:
-                device.dma = dmabus.cpu_side_ports
-            else:
-                dma_ports.append(device.dma)
-        if hasattr(device, "ma"):
-            if dma_ports is None:
-                device.ma = dmabus.cpu_side_ports
-            else:
-                dma_ports.append(device.ma)
         if hasattr(device, "connect"):
-                device.connect(bus)
-
+                device.connect(bus) 
+        pio,dma=self._get_device_ports(device)
+        if pio is not None:
+            print("connect:",pio,"->",bus)
+            bus.mem_side_ports=pio
+        if dma is not None:
+            if dma_ports is None:
+               dmabus.cpu_side_ports=dma
+            else:
+                dma_ports.append(dma)
+    
+    def _get_list_addr_range(self,devices_mem):
+        A=[]
+        for d in devices_mem:
+            if hasattr(d, "pio"):
+                if hasattr(d,"getAddrRanges"):
+                    A+=d.getAddrRanges()
+                else:
+                    A.append(AddrRange(d.pio_addr,size=d.pio_size))
+                
+            if hasattr(d,"port"):#memory
+               A.append(d.range)
+        return A
+    def _get_device_ports(self,device):
+        pio,dma=None,None
+        if hasattr(device, "pio"):
+            pio=device.pio
+        if hasattr(device, "dma"):
+                dma=device.dma
+        if hasattr(device, "ma"):
+                dma=device.ma
+        return pio,dma
+    
     def _attach_io(self, devices, *args, **kwargs):
         for d in devices:
             self._attach_device(d, *args, **kwargs)

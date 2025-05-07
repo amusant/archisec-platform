@@ -14,6 +14,7 @@ from .cpu import *
 from .a72 import *
 from .a53 import *
 from .plat import*
+from .arm_pmu import *
 
 class RK3399_SocClass:
     #SOURCE: RK3399-T Datasheet
@@ -25,6 +26,8 @@ class RK3399_SocClass:
     A53_cpu_clock="1.0GHz"
     A53_cpu_count=4
     A72_cpu_count=2
+    A72_PMU_type=A72_PMU
+    A53_PMU_type=A53_PMU
     A53_MMU=RK3399_A53_MMU
     A72_MMU=RK3399_A72_MMU
     A72_slowCPU_type=RK3399_A72
@@ -42,6 +45,34 @@ class RK3399_SocClass:
     def memory_mode(cls):
         return cls.A72_slowCPU_type.memory_mode()
 
+class ExperimentalSocConf:
+    #SOURCE: RK3399-T Datasheet
+    A72_cpu_voltage="0.925V"
+    A72_cpu_clock_highest="1.8GHz"#highest operating point from DTB
+    A72_cpu_clock="1.5GHz"
+    A53_cpu_voltage="0.925V"
+    A53_cpu_clock_highest="1.416GHz"#highest operating point from DTB
+    A53_cpu_clock="1.0GHz"
+    A53_cpu_count=4
+    A72_cpu_count=2
+    A72_PMU_type=RK3399_A72_EXP.A72_PMU_EXP
+    A53_PMU_type=A53_PMU
+    A53_MMU=RK3399_A53_MMU
+    A72_MMU=RK3399_A72_MMU
+    A72_slowCPU_type=RK3399_A72_EXP
+    A53_slowCPU_type=RK3399_A53_Timing
+    A72_icache_type=RK3399_A72_EXP.RK3399_A72_L1I
+    A72_dcache_type=RK3399_A72_EXP.RK3399_A72_L1D
+    A53_icache_type=RK3399_A53_L1I
+    A53_dcache_type=RK3399_A53_L1D
+    A72_l2cache_type=RK3399_A72_EXP.RK3399_A72_L2
+    A53_l2cache_type=RK3399_A53_L2
+    fastCPU_type=RK3399_AXX_Atomic
+    platform_class=RK3399_Platform
+    autolock_enabled=True
+    @classmethod
+    def memory_mode(cls):
+        return cls.A72_slowCPU_type.memory_mode()
 class AtomicSocConf(RK3399_SocClass):
 
     fastCPU_type=RK3399_AXX_Atomic
@@ -134,6 +165,7 @@ soc_conf = {
     "a72_nol1" :A72SlowSocNOL1Conf,
     "a72_nol1d" :A72SlowSocNOL1DConf,
     "a72_lru":A72SlowSocLRUConf,
+    "exp":ExperimentalSocConf,
     "timing":TimingSocConf,
     "atomic" : AtomicSocConf,   
 }

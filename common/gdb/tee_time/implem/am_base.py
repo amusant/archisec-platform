@@ -17,8 +17,16 @@ class AM_HandlerBase(ScriptHandlerBase):
         pass
     class AM_KEP_Bp(KEP_AttackMonitorBp):
         pass
+    def ADD_WORRY_PRIME(self):
+        return False
+    def ADD_REVERSE(self):
+        return False
+    def HAS_1KDS_NO_REVERSE(self):
+        return False
     def WAIT_AT_ATTACK_END(self):
         return self.EXTRACTER_POS()==None
+    def WAIT_AT_ATTACK_START(self):
+        return False
     def ATTACK_START(self):
         return "main"
     def ATTACK_END(self):
@@ -128,6 +136,7 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.kds_config=DynamicVScan.extract_kds_from_report(filepath)
         self.KD_states=[]
         self.attack_addr=[]
+        self.victim_codes=[]
         if len(self.kds_config)==0:
             PRINT("NO KDS CONFIG FOUND FOR ATTACK")
         for id in self.kds_config:
@@ -135,7 +144,17 @@ class AM_HandlerBase(ScriptHandlerBase):
             kdses=config.kds#list of kds
             self.KD_states+=kdses
             self.attack_addr.append(config.addr)
-        self.attack_victims=" ".join(self.attack_addr)
+            code=config.addr
+            if self.HAS_1KDS_NO_REVERSE():
+                if ","in kdses:
+                    code+="p"
+            if self.ADD_REVERSE():
+                code+="r"
+            if self.ADD_WORRY_PRIME():
+                if not "p" in code:
+                    code+="p"
+            self.victim_codes.append(code)
+        self.attack_victims=" ".join(self.victim_codes)
     def extract_label_from_report(self,filepath):
         label_found=False
         with open(filepath,"r") as f:

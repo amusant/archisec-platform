@@ -1,0 +1,27 @@
+echo boot.scr
+setenv bootdev unknown;
+setenv kernel_addr_a 0x2200000;
+setenv kernel /boot/Image;
+setenv term 'earlycon=uart8250,mmio32,0xff1a0000 console=ttyS2,1500000';
+setenv root 'root=PARTUUID=17d61bff-8fdc-4089-b675-9be21b9f6ac7 rootwait ro';
+setenv debug 'norandmaps ignore_loglevel debug rodata=off';
+setenv fastboot 'random.trust_bootloader=on';
+setenv nohz 'nohz_full=4,5';
+setenv irqmod 'irqaffinity=0-3';
+setenv isol 'isolcpus=domain,managed_irq,4,5';
+setenv bootargs ${term} ${root} ${debug} ${fastboot} ${isol} ${nohz} ${irqmod};
+echo bootargs: ${term} ${root} ${debug} ${fastboot} ${isol} ${nohz} ${irqmod};
+echo -> ${bootargs};
+for d in 1 0;
+do 
+test ${bootdev} = unknown && echo .. Looking for ${kernel} in mmc ${d}:5 && test -e mmc ${d}:5 ${kernel} && setenv bootdev ${d} && echo .. Found;
+done;
+if test ${bootdev} = unknown;then 
+    echo .. Kernel not found;
+else echo .. Loading kernel;
+ext2load mmc ${bootdev}:5 ${kernel_addr_a} ${kernel};
+echo .. Loading DTB: mmc ${bootdev}:5 ${fdtfile};
+ext2load mmc ${bootdev}:5 ${fdt_addr_r} ${fdtfile};
+echo .. Booting kernel;
+booti ${kernel_addr_a} - ${fdt_addr_r};
+fi

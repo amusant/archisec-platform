@@ -100,6 +100,8 @@ class ScriptHandlerBase:
         self.start_time=time.time()
     def clock_end(self):
         self.end_time=time.time()
+    def attack_thread(self):
+        return 0
     def setup(self,):
         self.clock_start()
         #only stop if exception is raised

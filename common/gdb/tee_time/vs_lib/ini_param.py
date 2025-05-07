@@ -169,6 +169,9 @@ class IniFile:
             return self.prop_dict.keys()
         def __dict__(self):
             return{k:self.prop_dict[k]._value for k in self.prop_dict.keys()}
+        def set_from_dict(self,_dict):
+            for k in _dict:
+                self[k]=_dict[k]
     def __init__(self,name=None):
         self.prop_map={None:IniFile.IniGroup()}
         if name!=None:
@@ -223,6 +226,15 @@ class IniFile:
         if not group in self.prop_map.keys():
             return None
         return self.prop_map[group]
+    def __setitem__(self,groupname,value):
+        in_d=None
+        if type(value)==self.IniGroup:
+            in_d=value.__dict__()
+        elif type(value)==dict:
+            in_d=value
+        if in_d is not None: 
+            grp=self(groupname)
+            grp.set_from_dict(in_d)
     def items(self):
             return [(k,self.prop_map[k]) for k in self.prop_map.keys()]
     #FILE FUNCTION

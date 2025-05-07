@@ -35,6 +35,8 @@ class AttackMonitorBase(AM_HandlerBase):
         return "report.txt"
     def WAIT_AT_ATTACK_END(self):
         return self.INI["attack_monitor"]("WAIT_AT_ATTACK_END").flag(True)
+    def WAIT_AT_ATTACK_START(self):
+        return self.INI["attack_monitor"]("WAIT_AT_ATTACK_START").flag(False)
     def HIGH_PRECISION_SIMU_BEFORE_ROI(self):
         return self.INI["attack_monitor"]("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True)
     def ATTACK_START(self):
@@ -62,6 +64,12 @@ class AttackMonitorBase(AM_HandlerBase):
         return "monitor PMCCNTR:1,"+str(self.attack_thread()-4)
     def IRQ_DEBUG(self):
         return self.INI["attack_monitor"]("IRQ_DEBUG").flag(False)
+    def ADD_WORRY_PRIME(self):
+        return self.INI["attack_monitor"]("ADD_WORRY_PRIME").flag(True)
+    def ADD_REVERSE(self):
+        return  self.INI["attack_monitor"]("ADD_REVERSE").flag(True)
+    def HAS_1KDS_NO_REVERSE(self):
+        return self.INI["attack_monitor"]("1KDS_NO_REVERSE").flag(False)
     def IS_SYSTEMCALL(self):
         return is_systemcall()
     def IS_FULLSYSTEM(self):

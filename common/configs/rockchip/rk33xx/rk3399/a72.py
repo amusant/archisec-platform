@@ -5,6 +5,7 @@ m5.util.addToPath('../..')
 from m5.params import NULL
 from common.cores.arm import ex5_big
 from .cpu import RK3399_CPUHelper,RK3399_AXX_Atomic,RK3399_AXX_Timing
+from .cache import RK3399_A72_L1,RK3399_A72_L2,RK3399_A72_L1I,RK3399_A72_L1D
 
 #A72
 class RK3399_A72_DTB(ArmTLB):
@@ -21,24 +22,30 @@ class RK3399_A72_MMU(ArmMMU):
     itb = RK3399_A72_ITB(entry_type="instruction", next_level=Parent.l2_shared)
     dtb = RK3399_A72_DTB(entry_type="data", next_level=Parent.l2_shared)
 
-class A72_Simple_Int(FUDesc):
-    opList = [OpDesc(opClass="IntAlu", opLat=1)]
-    count = 2
-class A72_System_Reg(FUDesc):
-    opList = [
-        OpDesc(opClass="MiscReg", opLat=4,),
-        OpDesc(opClass="IprAccess", opLat=4),
-    ]
-    count = 1
+def A72_Simple_Int(lat,_count):
+    class _A72_Simple_Int(FUDesc):
+        opList = [OpDesc(opClass="IntAlu", opLat=lat,pipelined=True)]
+        count = _count
+    return _A72_Simple_Int
+def A72_System_Reg(lat1=4,lat2=2,_count=1):
+    class _A72_System_Reg(FUDesc):
+        opList = [
+            OpDesc(opClass="MiscReg", opLat=lat1, pipelined=True),
+            OpDesc(opClass="IprAccess", opLat=lat2, pipelined=True),
+        ]
+        count = _count
+    return _A72_System_Reg
 
 # Complex ALU instructions have a variable latencies
-class A72_Complex_Int(FUDesc):
-    opList = [
-        OpDesc(opClass="IntMult", opLat=4, pipelined=True),
-        OpDesc(opClass="IntDiv", opLat=4, pipelined=False),
-        
-    ]
-    count = 1
+def A72_Complex_Int(mulLat=4,divLat=12,opCount=1):
+    class _A72_Complex_Int(FUDesc):
+        opList = [
+            OpDesc(opClass="IntMult", opLat=mulLat, pipelined=True),
+            OpDesc(opClass="IntDiv", opLat=divLat, pipelined=False),
+
+        ]
+        count = opCount
+    return _A72_Complex_Int
 
 
 # Floating point and SIMD instructions
@@ -75,25 +82,29 @@ class A72_FP(FUDesc):
 
 
 # Load/Store Units
-class A72_Load(FUDesc):
-    opList = [OpDesc(opClass="MemRead", opLat=4)]
-    count = 1
+def A72_Load(lat=4,_count=1):
+    class _A72_Load(FUDesc):
+        opList = [OpDesc(opClass="MemRead", opLat=lat,pipelined=True)]
+        count = _count
+    return _A72_Load
 
 
-class A72_Store(FUDesc):
-    opList = [OpDesc(opClass="MemWrite", opLat=4)]
-    count = 1
+def A72_Store(lat=4,_count=1):
+    class _A72_Store(FUDesc):
+        opList = [OpDesc(opClass="MemWrite", opLat=lat, pipelined=True)]
+        count = _count
+    return _A72_Store
 
 
 # Functional Units for this CPU
 class A72_FUP(FUPool):
     FUList = [
-        A72_Simple_Int(),
-        A72_Complex_Int(),
-        A72_Load(),
-        A72_Store(),
+        A72_Simple_Int(1,2)(),
+        A72_Complex_Int()(),
+        A72_Load()(),
+        A72_Store()(),
         A72_FP(),
-        A72_System_Reg(),
+        A72_System_Reg()(),
     ]
 
 
@@ -216,9 +227,63 @@ class RK3399_A72_Base():
 class RK3399_A72_O3Base(ArmO3CPU,RK3399_A72_Base):
     _cached_ports = ["icache_port", "dcache_port"]
     pass
+class RK3399_A72_indirectBP(SimpleIndirectPredictor):
+    #indirectHashGHR = Param.Bool(True, "Hash branch predictor GHR")
+    #indirectHashTargets = Param.Bool(True, "Hash path history targets")
+    #indirectSets = Param.Unsigned(256, "Cache sets for indirect predictor")
+    #indirectWays = Param.Unsigned(2, "Ways for indirect predictor")
+    #indirectTagSize = Param.Unsigned(16, "Indirect target cache tag bits")
+    #indirectPathLength = Param.Unsigned(
+    #    3, "Previous indirect targets to use for path history"
+    #)
+    #indirectGHRBits = Param.Unsigned(13, "Indirect GHR number of bits")
+    #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
+    indirectHashGHR=True
+    indirectHashTargets=True
+    indirectSets=64
+    indirectWays=4
+    indirectTagSize=16
+    indirectPathLength=3
+    indirectGHRBits=13
+    instShiftAmt=2
+
+class RK3399_A72_mainBP(BiModeBP):
+    globalPredictorSize = 4096
+    globalCtrBits = 2
+    choicePredictorSize = 1024
+    choiceCtrBits = 3
+    BTBEntries = 4096
+    BTBTagSize = 18
+    RASSize = 48
+    instShiftAmt = 2
+  
+class RK3399_A72_mainBP_EXP(LocalBP):
+    #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
+    
+    #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
+    #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
+    #BTBTagSize = Param.Unsigned(16, "Size of the BTB tags, in bits")
+    #RASSize = Param.Unsigned(16, "RAS size") return adress stack
+    #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
+    
+    #LocalBP:
+    #localPredictorSize = Param.Unsigned(2048, "Size of local predictor")
+    #localCtrBits = Param.Unsigned(2, "Bits per counter")
+    
+    localPredictorSize = 2*4096
+    localCtrBits = 4
+    #choicePredictorSize = 1024
+    #choiceCtrBits = 3
+    BTBEntries = 2*2048
+    BTBTagSize = 18
+    RASSize = 64
+    instShiftAmt = 2
+    indirectBranchPred=RK3399_A72_indirectBP()
+    
+    
 class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
-    LQEntries = 8
-    SQEntries = 8
+    LQEntries = 1
+    SQEntries = 1
     LSQDepCheckShift = 0
     LFSTSize = 1024
     SSITSize = 1024
@@ -228,9 +293,11 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
     renameToFetchDelay = 1
     iewToFetchDelay = 1
     commitToFetchDelay = 1
+    
     renameToDecodeDelay = 1
     iewToDecodeDelay = 1
     commitToDecodeDelay = 1
+    
     iewToRenameDelay = 1
     commitToRenameDelay = 1
     
@@ -249,7 +316,7 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
     
     
     #128 bit fetch width (not anymore)
-    fetchWidth = 4
+    fetchWidth = 4 
     fetchBufferSize = 16
     
     decodeWidth = 4
@@ -271,7 +338,138 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
     numIQEntries = 128#128 OP in flight
     numROBEntries = 128#
 
-    branchPred = ex5_big.ex5_big_BP()
+    branchPred = RK3399_A72_mainBP()
+    
+    mmu=RK3399_A72_MMU()
+    def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):
+        RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)
+
+class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
+    class RK3399_A72_L2(RK3399_A72_L2):
+        tag_latency = 15#15
+        data_latency = 15#15
+        response_latency =80#15
+        mshrs = 32
+        tgts_per_mshr = 4
+        write_buffers = 4
+        prefetch_on_access = True
+        wb_invalidate_above = False
+    class RK3399_A72_L1I(RK3399_A72_L1I):
+        size = '48kB'
+        assoc = 3
+        mshrs = 8
+        tag_latency = 6#2
+        data_latency = 6#2
+        response_latency = 1#2
+        is_read_only = True
+
+
+    class RK3399_A72_L1D(RK3399_A72_L1D):
+        size = '32kB'
+        tag_latency = 54#2
+        data_latency =54#2
+        response_latency = 4#2
+        assoc = 2
+        mshrs = 8
+    class A72_PMU_EXP(ArmPMU):
+        pmccntr_correction_factor=4
+        pmccntr_correction_divider=8
+    
+    #Most of this cases are related to reversing wrong branch effect
+    decodeToFetchDelay = 1
+    renameToFetchDelay = 1
+    iewToFetchDelay = 1
+    commitToFetchDelay = 1
+    
+    renameToDecodeDelay = 1
+    iewToDecodeDelay = 1
+    commitToDecodeDelay = 1
+    
+    iewToRenameDelay = 1
+    commitToRenameDelay = 1
+    
+    #The Cortex-A72 pipeline has 15 stages.
+    # [On-line sources disagree on the length; some sources claim 14 stages.] T
+    # he front-end stages are:
+    #
+    #Fetch (5 stages)
+    #Decode (3 stages)
+    #Rename (1 stage)
+    #Dispatch (2 stages) 
+    #
+    #The back-end pipeline stages are:
+    #
+    #Execute (1 to 6 stages depending upon unit)
+    #Write-back/retirement (2 stages) 
+    
+    #10 stage from fetch to dispatch
+    #Dispatch : 2 stage (rename to IEW)
+    renameToIEWDelay = 1
+    issueToExecuteDelay = 1
+    
+    decodeToRenameDelay = 3
+    renameToROBDelay = 1
+    fetchToDecodeDelay = 5
+    
+    iewToCommitDelay = 1
+    commitToIEWDelay = 1
+    
+    
+    #128 bit fetch width (not anymore)
+    # The width of fetch in instructions. */
+    #port -> buffer <=width=> fetchqueue
+    fetchBufferSize = 16 #byte
+    fetchWidth = 4 # 16 byte > 4 inst
+    fetchQueueSize=16 #in inst
+    
+    # 3 ARMv8 instructions --> 3 macro-ops --> 5 micro-ops 
+    #       Decode              Rename          Dispatch 
+    decodeWidth = 3
+
+    renameWidth = 3
+
+    dispatchWidth = 5
+    #    One micro-op using the Branch pipeline
+    #Up to two micro-ops using the Integer pipelines
+    #Up to two micro-ops using the Multi-cycle pipeline
+    #One micro-op using the F0 pipeline
+    #One micro-op using the F1 pipeline
+    #Up to two micro-ops using the Load or Store pipeline 
+    ##8 issue queue
+    issueWidth = 8
+    wbWidth = 8
+
+
+    commitWidth = 8#8?
+    squashWidth = 1
+    trapLatency = 1
+    fetchTrapLatency=1
+    backComSize = 32
+    forwardComSize = 32
+    numPhysIntRegs = 64
+    numPhysFloatRegs = 64
+    numIQEntries = 128#128 OP in flight
+    numROBEntries = 128#
+    
+    #operator
+    LQEntries = 32
+    SQEntries = 32
+    LSQDepCheckShift = 0
+    LFSTSize = 2048
+    SSITSize = 2048
+    class A72_FUP_EXP(FUPool):
+        FUList = [
+            A72_Simple_Int(1,4)(),
+            A72_Complex_Int(1,12,2)(),
+            A72_Load(1,4)(),
+            A72_Store(1,4)(),
+            A72_FP(),#count2
+            A72_System_Reg(1,1,4)(),
+        ]
+
+
+    fuPool = A72_FUP_EXP()
+    branchPred = RK3399_A72_mainBP_EXP()
     
     mmu=RK3399_A72_MMU()
     def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):

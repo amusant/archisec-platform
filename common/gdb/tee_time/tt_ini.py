@@ -52,12 +52,19 @@ class TeeTimeIniFile(IniFile):
         self["victim_scan"]("SCORE_CONFLICT").string("1.0",default_complete=True)
         self["victim_scan"]("REPORT_NOISE_SETS").int(0,default_complete=True)
         self("victim_scan.m5env").__dict__()
+        
+        #fixing old file with attack
+        if self["attack"]is not None and self["attack_monitor"] is None:
+            self["attack_monitor"]=self["attack"]
+        
         #attack monitor
         self("attack_monitor.m5env").__dict__()
         self["attack_monitor"]("AUTO_LABELS").flag(False,default_complete=True)
         self["attack_monitor"]("AUTO_VICTIMS").flag(True,default_complete=True)
         self["attack_monitor"]("DETECTABLE_STATES").string("",default_complete=True)
         self["attack_monitor"]("WAIT_AT_ATTACK_END").flag(True,default_complete=True)
+        self["attack_monitor"]("WAIT_AT_ATTACK_START").flag(False,default_complete=True)
+       
         self["attack_monitor"]("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True,default_complete=True)
         self["attack_monitor"]("attack_start").string("")
         self["attack_monitor"]("attack_end").string("")
@@ -66,5 +73,8 @@ class TeeTimeIniFile(IniFile):
         self["attack_monitor"]("extract").string("",default_complete=True)
         self["attack_monitor"]("IRQ_HANDLER_ADDRESSES").string("",default_complete=True)
         self["attack_monitor"]("IRQ_DEBUG").flag(False,default_complete=True)
+        self["attack_monitor"]("ADD_WORRY_PRIME").flag(True,default_complete=True)
+        self["attack_monitor"]("ADD_REVERSE").flag(True,default_complete=True)
+        self["attack_monitor"]("1KDS_NO_REVERSE").flag(False,default_complete=True)
         #adding entries to real file
         self.save(file,force=True)

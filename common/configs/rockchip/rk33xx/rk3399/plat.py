@@ -153,6 +153,7 @@ from ...rk33xx.mmc.rk_emmc import RK_eMMC
 from ...rk33xx.mmc.rk_sdmmc import RK_sdMMC
 from ...rk33xx.devices import *
 from ...rk33xx.soc import *
+from .misc import *
 from ...rk33xx.devices.i2c.rk8xx import *
 from ...rk33xx.devices.i2c.fan53555 import *
 class RK3399_Platform(RkPlatform):
@@ -172,7 +173,7 @@ class RK3399_Platform(RkPlatform):
     usb3_0_2_0_otg0=RK_FakePio(pio_addr=0xFE800000,pio_size=0x100000)
     usb3_0_2_0_otg1=RK_FakePio(pio_addr=0xFE900000,pio_size=0x100000)
     dp=RK_FakePio(pio_addr=0xFEC00000,pio_size=0x100000)
-    gics500=Gicv3(dist_addr=0xFEE00000,redist_addr=0xFEF00000,maint_int=ArmPPI(num=25),gicv4=False,it_lines=288,its=Gicv3Its(pio_addr=0xFEE20000))
+    gics500=RK_Gics500(dist_addr=0xFEE00000,redist_addr=0xFEF00000,maint_int=ArmPPI(num=25),gicv4=False,it_lines=288,its=Gicv3Its(pio_addr=0xFEE20000))
     sar_adc=RK_FakePio(pio_addr=0xFF100000,pio_size=0x10000)
     i2c1=RK_I2C(pio_addr=0xFF110000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=91))
     i2c2=RK_I2C(pio_addr=0xFF120000,pio_size=0x10000,amba_id=0x0,interrupt=ArmSPI(num=67))
@@ -303,134 +304,166 @@ class RK3399_Platform(RkPlatform):
         super().setupBootLoader(cur_sys, boot_loader)
         
 
-
-
-    def _on_chip_memory(self):
+    def _in_cci_devices(self):
+        return[self.cci500,
+               self.pmucru,
+                self.intmem1, 
+            
+                
+                self.pmutimer0_1,
+                self.pmu,
+                self.pmugrf,
+                self.pmusgrf,
+               ]
+    def _in_cci_memory(self):
+        return []
+    def _perilp_memory(self):
         return [self.bootrom,self.intmem0_bootrom,
-            self.intmem1, 
-            self.intmem0,  
-        ] 
+            self.intmem0,
 
-    def _on_chip_devices(self):
-        devices = [self.pcie,
-self.gmac,
-self.sdio,
-self.sdmmc,
-self.emmc,
-self.hsic,
-self.hsic_phy,
-self.usb2_0_host0,
-self.usb2_0_host1,
-self.debug,
-self.usb3_0_2_0_otg0,
-self.usb3_0_2_0_otg1,
-self.dp,
-self.gics500,self.gics500.its,
-self.sar_adc,
-self.i2c1,
-self.i2c2,
-self.i2c3,
-self.i2c5,
-self.i2c6,
-self.i2c7,
-self.m5_device,
-self.uart0,
-self.uart1,
-self.uart2,
-self.uart3,
-self.spi0,
-self.spi1,
-self.spi2,
-self.spi4,
-self.spi5,
-self.ts_adc,
-self.pmu,
-self.pmugrf,
-self.pmusgrf,
-self.spi3,
-self.pmutimer0_1,
-self.uart4,
-self.wdt2,
-self.mailbox1,
-self.i2c0,
-self.i2c4,
-self.i2c8,
-self.pwm_4ch,
-self.cic,
-self.dfi_monitor,
-self.video_encoder,
-self.video_decoder,
-self.iep,
-self.rga,
-self.efuse0,
-self.dcf,
-self.mailbox0,
-self.dmac0,
-self.dmac1,
-self.gpio0,
-self.gpio1,
-self.pmucru,
-self.cru,
-self.grf,
-self.gpio2,
-self.gpio3,
-self.gpio4,
-self.intr_arb0,
-self.intr_arb1,
-self.tcpd0,
-self.tcpd1,
-self.typec_phy0,
-self.typec_phy1,
-self.wdt1,
-self.wdt0,
-self.timer0,self.timer1,self.timer2,self.timer3,self.timer4,self.timer5,
-self.timer6,self.timer7,self.timer8,self.timer9,self.timer10,self.timer11,
-self.stimer0_5_6ch,
-self.stimer6_11_6ch,
-self.spdif,
-self.i2s0_8ch,
-self.i2s1_8ch,
-self.i2s2_8ch,
-self.crypto0,
-self.crypto1,
-self.vop_lit,
-self.vop_big,
-self.isp0,
-self.isp1,
-self.hdcpmmu,
-self.hdmi,
-self.dsi_host0,
-self.dsi_host1,
-self.edp,
-self.hdcp2_2,
-self.gpu,
-self.service_noc1,
-self.ddrc0,
-self.service_noc2,
-self.ddrc1,
-self.service_noc3,
-self.service_noc4,
-self.cci500,
-self.efuse1,
-self.sdmac0,
-self.sdmac1,
-self.reserved[0],
-self.reserved[1]
+        ] 
+    def _main_devices(self):
+        return[
+            self.video_encoder,
+            self.video_decoder,
+            self.iep,
+            self.rga,
+            self.vop_lit,
+            self.vop_big,
+            self.isp0,
+            self.isp1,
+            self.hdcpmmu,
+            self.hdmi,
+            self.dp,
+            self.edp,
+            self.gpu,
+            self.cic,
+            self.dfi_monitor,
+            self.dsi_host0,
+            self.dsi_host1,
+            self.hdcp2_2,
+            self.service_noc1,
+            self.ddrc0,
+            self.service_noc2,
+            self.ddrc1,
+            self.service_noc3,
+            self.service_noc4,
         ]
-        return devices
+    def _perilp_devices(self):
+        return[
+            self.gics500,
+            self.gics500.its,
+            self.crypto0,
+            self.crypto1,
+            self.dcf,
+            self.dmac0,
+            self.dmac1,
+            self.sdmac0,
+            self.sdmac1,
+            self.uart0,
+            self.uart1,
+            self.uart2,
+            self.uart3,
+            self.uart4,
+
+            self.i2c1,
+            self.i2c2,
+            self.i2c3,
+            self.i2c5,
+            self.i2c6,
+            self.i2c7,
+            self.i2c0,
+            self.i2c4,
+            self.i2c8,
+            self.efuse0,
+            self.efuse1,
+            self.sar_adc,
+            self.ts_adc,
+            self.grf,
+            #related to M0 CPU
+            self.intr_arb0,
+            self.intr_arb1,
+
+        ]
+        
+    def _peri_devices(self):
+        return[
+            self.debug,
+            self.m5_device,
+            self.gpio0,
+            self.gpio1,
+            self.gpio2,
+            self.gpio3,
+            self.gpio4,
+            self.pwm_4ch,
+            self.cru,
+            self.mailbox0,
+            self.mailbox1,
+            self.wdt1,
+            self.wdt0,
+            self.wdt2,
+            self.timer0,self.timer1,self.timer2,self.timer3,self.timer4,self.timer5,
+            self.timer6,self.timer7,self.timer8,self.timer9,self.timer10,self.timer11,
+            self.stimer0_5_6ch,
+            self.stimer6_11_6ch,
+            self.reserved[0],
+            self.reserved[1]
+        ]
+    def _perihp_devices(self):
+        return[
+            self.gmac,self.pcie,
+            self.usb3_0_2_0_otg0,
+            self.usb3_0_2_0_otg1,
+            self.tcpd0,
+            self.tcpd1,
+            self.typec_phy0,
+            self.typec_phy1,
+
+
+            self.sdio,
+            self.spdif,
+            self.spi0,
+            self.spi1,
+            self.spi2,
+            self.spi3,
+            self.spi4,
+            self.spi5,
+            self.i2s0_8ch,
+            self.i2s1_8ch,
+            self.i2s2_8ch,
+
+            self.sdmmc,
+            self.emmc,
+
+            self.hsic,
+            self.hsic_phy,
+
+            self.usb2_0_host0,
+            self.usb2_0_host1,
+        ]
+    def _get_main_inter_addressRanges(self):
+        return 
 
     ### Off-chip devices ###
     io_voltage = VoltageDomain(voltage="3.3V")
+    inter_voltage = VoltageDomain(voltage="1.0V")
     clock32KHz = SrcClockDomain(clock="32kHz")
     clock24MHz = SrcClockDomain(clock="24MHz")
 
-
-
-
+    main_inter=RK3399_Main_Interconnect()
+    perilp_inter=RK3399_PeriLP_Interconnect()
+    perihp_inter=RK3399_PeriHP_Interconnect()
+    perislv_inter=RK3399_PeriSlave_Interconnect()
+    lpslv_nsp=RK3399_LP_Bridge()
+    lp_nsp=RK3399_LP_Bridge()
+    hp_nsp=RK3399_HP_Bridge()
+    
+    cci_m0=RK3399_CCI_Bridge()
+    cci_m1=RK3399_CCI_Bridge()
     def __init__(self,system, **kwargs):
         super().__init__()
         self.pmu.setup(system)
-        system.membus.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
+        #system.membus
         #self.uart2._function=uartPacket
         #self.timer0_5_6ch._function=timerPacket
         #self.timer6_11_6ch._function=timerPacket
@@ -452,7 +485,92 @@ self.reserved[1]
         device.pci_dev = self._num_pci_dev
         device.pci_func = 0
         self._attach_device(device, *args, **kwargs)
-
+    def config_system(self,system):
+        system.voltage_domain = VoltageDomain(voltage="1.V")
+        system.clk_domain = SrcClockDomain(
+            clock="60MHz",
+            voltage_domain=system.voltage_domain)
+    def attach_interconnect(self,cpu_clusters):
+        for cluster in cpu_clusters:
+                print("connecting cluster to insterconnect:",cluster)
+                cluster.connectMemSide(self._cci_inter)
+                cluster.connectTLB(self._cci_inter)
+        for d in self._in_cci_devices():
+            self._attach_device(d,self._cci_inter,self._cci_inter)
+        for d in self._in_cci_memory():
+            self._attach_memory(d,self._cci_inter)
+        for d in self._main_devices():
+            self._attach_device(d,self.main_inter,self.main_inter)
+            
+        #Peri Interconnect
+        for d in self._perilp_devices():
+            self._attach_device(d,self.perislv_inter,self.perilp_inter)
+        for d in self._perihp_devices():
+            self._attach_device(d,self.perislv_inter,self.perihp_inter)
+        for d in self._peri_devices():
+            self._attach_device(d,self.perislv_inter,self.perislv_inter)
+        
+        for m in self._perilp_memory():
+            self._attach_memory(m,self.perislv_inter)
+    def build_interconnect(self,):
+        perilp_mem_ranges=self._get_list_addr_range(self._peri_devices()+
+            self._perilp_devices()+self._perilp_memory())
+        perihp_mem_ranges=self._get_list_addr_range(self._perihp_devices())
+        main_mem_ranges=self._get_list_addr_range(self._main_devices())+self._mem_regions
+        
+        self._cci_inter=RK3399_CCI_Interconnect()
+        #voltage domain
+        self._cci_inter.clk_domain.voltage_domain=self.inter_voltage
+        self.main_inter.clk_domain.voltage_domain=self.inter_voltage
+        self.perilp_inter.clk_domain.voltage_domain=self.inter_voltage
+        self.perihp_inter.clk_domain.voltage_domain=self.inter_voltage
+        self.perislv_inter.clk_domain.voltage_domain=self.inter_voltage
+        self.lpslv_nsp.clk_domain=self.perislv_inter.clk_domain
+        self.lp_nsp.clk_domain=self.perilp_inter.clk_domain
+        self.hp_nsp.clk_domain=self.perihp_inter.clk_domain
+        
+        self.cci_m0.clk_domain=self._cci_inter.clk_domain
+        self.cci_m1.clk_domain=self._cci_inter.clk_domain
+        
+        self.perislv_inter.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
+        self.perihp_inter.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
+        self.perilp_inter.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
+        self._cci_inter.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
+        self.main_inter.badaddr_responder =RK_BadAddr(pio_addr=0x0,pio_size=0x0)
+        #3 bridge between bus
+        #slv to main
+        #hp to main
+        #lp to main
+        self.lpslv_nsp # from slv to main
+        self.perislv_inter.mem_side_ports=self.lpslv_nsp.cpu_side_port
+        self.main_inter.cpu_side_ports=self.lpslv_nsp.mem_side_port
+        self.lpslv_nsp.ranges=main_mem_ranges
+    
+        #from lp and hp to main
+        self.perilp_inter.mem_side_ports=self.lp_nsp.cpu_side_port
+        self.perihp_inter.mem_side_ports=self.hp_nsp.cpu_side_port
+        self.lp_nsp.ranges=main_mem_ranges
+        self.hp_nsp.ranges=main_mem_ranges
+       
+        #self.main_inter.cpu_side_ports=self.lpslv_nsp.mem_side_port
+        self.main_inter.cpu_side_ports=self.lp_nsp.mem_side_port
+        self.main_inter.cpu_side_ports=self.hp_nsp.mem_side_port
+        
+        #CCI inter bus
+        #MO to to perislv, M1 to main
+        self.cci_m0.ranges=perilp_mem_ranges+perihp_mem_ranges
+        self.cci_m1.ranges=main_mem_ranges
+        self._cci_inter.mem_side_ports=self.cci_m0.cpu_side_port
+        self._cci_inter.mem_side_ports=self.cci_m1.cpu_side_port
+        
+        self.main_inter.cpu_side_ports=self.cci_m1.mem_side_port
+        self.perislv_inter.cpu_side_ports=self.cci_m0.mem_side_port
+        return self._cci_inter
+            
+    def get_dram_xbar(self):
+        return self.main_inter
+        
+    
     def attachSmmu(self, devices, bus):
         """
         Instantiate a single SMMU and attach a group of client devices to it.

@@ -5,7 +5,8 @@ from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GD
 import gdb
 TEE_TIME_SCENARIOS={
     "attack_monitor":AttackMonitorBase,
-    "victim_scan":VictimScanBase
+    "victim_scan":VictimScanBase,
+    "vscan":VictimScanBase,
 }
 
 

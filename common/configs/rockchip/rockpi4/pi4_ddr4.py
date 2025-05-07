@@ -128,7 +128,7 @@ def create_mem_intf(intf, r, i, intlv_bits, intlv_size,
     return interface
 
 
-def config_rkpi4_dram(options, system,):
+def config_rkpi4_dram(options, system,xbar):
     """
     Create the memory controllers based on the options and attach them.
 
@@ -155,7 +155,6 @@ def config_rkpi4_dram(options, system,):
     opt_xor_low_bit = getattr(options, "xor_low_bit", 0)
 
     subsystem = system
-    xbar = system.membus
 
    
 
