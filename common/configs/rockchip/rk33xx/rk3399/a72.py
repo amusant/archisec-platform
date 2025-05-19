@@ -27,10 +27,10 @@ def A72_Simple_Int(lat,_count):
         opList = [OpDesc(opClass="IntAlu", opLat=lat,pipelined=True)]
         count = _count
     return _A72_Simple_Int
-def A72_System_Reg(lat1=4,lat2=2,_count=1):
+def A72_System_Reg(latMisc=4,lat2=2,_count=1):
     class _A72_System_Reg(FUDesc):
         opList = [
-            OpDesc(opClass="MiscReg", opLat=lat1, pipelined=True),
+            OpDesc(opClass="MiscReg", opLat=latMisc, pipelined=True),
             OpDesc(opClass="IprAccess", opLat=lat2, pipelined=True),
         ]
         count = _count
@@ -95,6 +95,12 @@ def A72_Store(lat=4,_count=1):
         count = _count
     return _A72_Store
 
+def A72_Barrier(instlat=1,memlat=1,_count=1):
+    class _A72_Barrier(FUDesc):
+        opList = [OpDesc(opClass="MemBarrier", opLat=memlat, pipelined=False),
+        OpDesc(opClass="InstBarrier", opLat=instlat, pipelined=False)]
+        count = _count
+    return _A72_Barrier
 
 # Functional Units for this CPU
 class A72_FUP(FUPool):
@@ -105,6 +111,7 @@ class A72_FUP(FUPool):
         A72_Store()(),
         A72_FP(),
         A72_System_Reg()(),
+        A72_Barrier()()
     ]
 
 
@@ -346,47 +353,50 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
 
 class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     class RK3399_A72_L2(RK3399_A72_L2):
-        tag_latency = 15#15
-        data_latency = 15#15
-        response_latency =80#15
-        mshrs = 32
-        tgts_per_mshr = 4
-        write_buffers = 4
+        tag_latency = 10#15
+        data_latency = 10#15
+        response_latency =20#15
+        mshrs = 1
+        tgts_per_mshr = 2
+        write_buffers = 16
         prefetch_on_access = True
         wb_invalidate_above = False
     class RK3399_A72_L1I(RK3399_A72_L1I):
         size = '48kB'
         assoc = 3
-        mshrs = 8
-        tag_latency = 6#2
-        data_latency = 6#2
-        response_latency = 1#2
+        mshrs = 1
+        tgts_per_mshr = 1
+        tag_latency = 5#2
+        data_latency =5#2
+        response_latency = 5#2
         is_read_only = True
 
 
     class RK3399_A72_L1D(RK3399_A72_L1D):
         size = '32kB'
-        tag_latency = 54#2
-        data_latency =54#2
-        response_latency = 4#2
+        tag_latency = 5#2
+        data_latency =5#2
+        response_latency =5#2
         assoc = 2
-        mshrs = 8
+        tgts_per_mshr = 1
+        mshrs = 1
+        write_buffers = 4
     class A72_PMU_EXP(ArmPMU):
-        pmccntr_correction_factor=4
-        pmccntr_correction_divider=8
+        pmccntr_correction_factor=1
+        pmccntr_correction_divider=1
     
     #Most of this cases are related to reversing wrong branch effect
     decodeToFetchDelay = 1
-    renameToFetchDelay = 1
-    iewToFetchDelay = 1
+    renameToFetchDelay = 5#5
+    iewToFetchDelay = 5#5
     commitToFetchDelay = 1
     
     renameToDecodeDelay = 1
-    iewToDecodeDelay = 1
-    commitToDecodeDelay = 1
+    iewToDecodeDelay = 3#3
+    commitToDecodeDelay = 3#3
     
-    iewToRenameDelay = 1
-    commitToRenameDelay = 1
+    iewToRenameDelay =2#2
+    commitToRenameDelay = 1#2
     
     #The Cortex-A72 pipeline has 15 stages.
     # [On-line sources disagree on the length; some sources claim 14 stages.] T
@@ -404,7 +414,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     
     #10 stage from fetch to dispatch
     #Dispatch : 2 stage (rename to IEW)
-    renameToIEWDelay = 1
+    renameToIEWDelay = 2
     issueToExecuteDelay = 1
     
     decodeToRenameDelay = 3
@@ -420,7 +430,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     #port -> buffer <=width=> fetchqueue
     fetchBufferSize = 16 #byte
     fetchWidth = 4 # 16 byte > 4 inst
-    fetchQueueSize=16 #in inst
+    fetchQueueSize=4 #in inst
     
     # 3 ARMv8 instructions --> 3 macro-ops --> 5 micro-ops 
     #       Decode              Rename          Dispatch 
@@ -440,7 +450,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     wbWidth = 8
 
 
-    commitWidth = 8#8?
+    commitWidth = 1#8?
     squashWidth = 1
     trapLatency = 1
     fetchTrapLatency=1
@@ -452,19 +462,20 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     numROBEntries = 128#
     
     #operator
-    LQEntries = 32
-    SQEntries = 32
+    LQEntries = 1
+    SQEntries = 1
     LSQDepCheckShift = 0
     LFSTSize = 2048
     SSITSize = 2048
     class A72_FUP_EXP(FUPool):
         FUList = [
-            A72_Simple_Int(1,4)(),
+            A72_Simple_Int(1,2)(),
             A72_Complex_Int(1,12,2)(),
-            A72_Load(1,4)(),
-            A72_Store(1,4)(),
+            A72_Load(4,1)(),
+            A72_Store(1,1)(),
             A72_FP(),#count2
-            A72_System_Reg(1,1,4)(),
+            A72_System_Reg(10,1,1)(),
+            A72_Barrier(15,15,1)(),
         ]
 
 

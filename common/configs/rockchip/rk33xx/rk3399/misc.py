@@ -37,11 +37,11 @@ class MemBus(SystemXBar):
 
 class RK3399_Main_Interconnect(NoncoherentXBar):
     width=128
-    frontend_latency = 1
-    forward_latency = 1
-    response_latency = 1
+    frontend_latency = 0
+    forward_latency = 0
+    response_latency = 0
     #snoop_response_latency = 4
-    clk_domain=SrcClockDomain(clock="600MHz")
+    clk_domain=SrcClockDomain(clock="1000MHz")
 
     
     badaddr_responder = BadAddr(warn_access="warn")
@@ -53,9 +53,9 @@ class RK3399_CCI_Interconnect(SystemXBar):
     forward_latency = 0
     response_latency = 0
     snoop_response_latency = 1
-    clk_domain=SrcClockDomain(clock="600MHz")
+    clk_domain=SrcClockDomain(clock="10000MHz")
     # Use a snoop-filter by default
-    snoop_filter = SnoopFilter(lookup_latency=1)
+    snoop_filter = SnoopFilter(lookup_latency=0)
 
     # This specialisation of the coherent crossbar is to be considered
     # the point of coherency, as there are no (coherent) downstream
@@ -73,12 +73,12 @@ class RK3399_CCI_Interconnect(SystemXBar):
     default = Self.badaddr_responder.pio
    
 class RK3399_PeriSlave_Interconnect(NoncoherentXBar):
-    width=64
-    frontend_latency = 1
-    forward_latency = 1
-    response_latency = 1
+    width=128
+    frontend_latency = 0
+    forward_latency = 0
+    response_latency = 0
     #snoop_response_latency = 4
-    clk_domain=SrcClockDomain(clock="600MHz")
+    clk_domain=SrcClockDomain(clock="500MHz")
     # Use a snoop-filter by default
     #snoop_filter = SnoopFilter(lookup_latency=1)
 #
@@ -99,9 +99,9 @@ class RK3399_PeriSlave_Interconnect(NoncoherentXBar):
     
 class RK3399_PeriHP_Interconnect(NoncoherentXBar):
     width=32
-    frontend_latency = 10
-    forward_latency = 5
-    response_latency = 6
+    frontend_latency = 0
+    forward_latency = 0
+    response_latency = 0
     #snoop_response_latency = 4
     clk_domain=SrcClockDomain(clock="300MHz")
     # Use a snoop-filter by default
@@ -124,9 +124,9 @@ class RK3399_PeriHP_Interconnect(NoncoherentXBar):
     
 class RK3399_PeriLP_Interconnect(NoncoherentXBar):
     width=32
-    frontend_latency = 10
-    forward_latency = 10
-    response_latency = 10
+    frontend_latency = 0
+    forward_latency = 0
+    response_latency = 0
     #snoop_response_latency = 4
     clk_domain=SrcClockDomain(clock="300MHz")
     # Use a snoop-filter by default
@@ -205,8 +205,8 @@ class RK3399_CCI_Bridge(Bridge):
     #    cpu_side_port, "`slave` is now called `cpu_side_port`"
     #)
     #clk_domain=SrcClockDomain(clock="400MHz")
-    req_size = 16#Param.Unsigned(16, "The number of requests to buffer")
-    resp_size = 16# Param.Unsigned(16, "The number of responses to buffer")
+    req_size = 1#Param.Unsigned(16, "The number of requests to buffer")
+    resp_size = 1# Param.Unsigned(16, "The number of responses to buffer")
     #100MB/s@600Mhz,128bit(16 byte)
     delay ="0ns" # Param.Latency("0ns", "The latency of this bridge")
     

@@ -51,7 +51,7 @@ class FullPoint(DataPoint):
     """
     id,
     """
-    def __init__(self,id,t,length,timings):
+    def __init__(self,id,t,length,timings,index=0):
         self.id=id
         self.__ignored_attr__=[]
         self.t=t
@@ -59,6 +59,7 @@ class FullPoint(DataPoint):
         self.length=length
         self.timings=timings
         self._thre=None
+        self.index=index
         self._copyable=[]
         for i in range(len(self.timings)):
             self.__set_auto_attr__(f"_timing_{i}",lambda self:self.timings[i])
@@ -78,6 +79,7 @@ class FullPoint(DataPoint):
         """
         match=re.match(FullPoint.REGEX,line)
         if match:
+            index=int(match.group(1))
             id=str(match.group(2))
             start=int(match.group(3))
             end=int(match.group(4))
@@ -105,7 +107,7 @@ class FullPoint(DataPoint):
                 print("data_i",data)
                 print("l",)
                 raise BaseException()
-            return FullPoint(id,start,end-start,data_i)
+            return FullPoint(id,start,end-start,data_i,index)
         return False
     def set_copiable(self,name,value):
         setattr(self,name,value)
@@ -114,7 +116,7 @@ class FullPoint(DataPoint):
         for prop in args:
             self._copyable.append(prop)
     def copy(self):
-        p=FullPoint(self.id,self.t,self.length,self.timings)
+        p=FullPoint(self.id,self.t,self.length,self.timings,self.index)
         if hasattr(self,"_timing_avg"):
             p._timing_avg=self._timing_avg
         p._copyable=self._copyable

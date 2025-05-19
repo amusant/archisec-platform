@@ -130,16 +130,16 @@
     "python.autoComplete.extraPaths": [
         "gdb","gdb/gdb_tools","gdb/tools","config/","gdb/common",
         "gdb/vs_lib","scripts",
-        "../../../../configs",
+        "../../../../gem5/configs",
         "../../../../configs/example",
-        "../../../../src/python/"
+        "../../../../gem5/src/python/"
     ],
     "python.analysis.extraPaths": [
         "gdb","gdb/gdb_tools/","gdb/tools","config/","gdb/common",
         "gdb/vs_lib/","scripts",
-        "../../../../configs",
+        "../../../../gem5/configs",
         "../../../../configs/example",
-        "../../../../src/python/"
+        "../../../../gem5/src/python/"
     ],
     "C_Cpp.default.configurationProvider": "ms-vscode.makefile-tools",
     "python.analysis.typeCheckingMode": "basic",

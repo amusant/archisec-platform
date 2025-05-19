@@ -38,7 +38,7 @@ export ATTACK_TA_ELF:=$(realpath bin/$(ATTACK_TA_UUID).elf)
 export U_BOOT_ELF:=$(RK_DIR)/u-boot/u-boot
 export GDB_SYMBOL_ELFS:= $(GDB_SYMBOL_ELFS)
 export GDB_SYMBOL_DIRS:=$(GDB_SYMBOL_DIRS)
-GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\
+export GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\
 	$(addprefix -d , $(PY_SOURCE_DIR)) 
 
 #****************************************************************************************************

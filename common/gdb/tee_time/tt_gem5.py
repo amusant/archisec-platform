@@ -4,7 +4,9 @@ from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GD
 from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
 from attack_helper.res_extract import AttackResExtracter
 from tee_time.implem.base.base import ScriptHandlerBase
+import re
 class TEETimeGem5Interface (ScriptHandlerBase):
+    #Integrate configuration acquisition from INI and gem5 access
     TRACKER_MODE="n_hit"
     L2_FLUSH=True
     L1_FLUSH=True
@@ -58,6 +60,12 @@ class TEETimeGem5Interface (ScriptHandlerBase):
         return self.INI["general"]("M5_EXIT").flag(False)
     def VS_REPORT_FILE(self):
         return "report.txt"
+    def VS_LOG_FILE(self):
+        return "victim_scan.log"
+    def ASSOC(self):
+        if not hasattr(self,"__assoc"):
+            self.__asoc=int(gdb.execute(f"monitor exec:print(str({self.L2_SIMOBJECT()}.assoc))",to_string=True))
+        return self.__asoc
     def WAIT_AT_ATTACK_END(self):
         return self.INI["attack_monitor"]("WAIT_AT_ATTACK_END").flag(True)
     def WAIT_AT_ATTACK_START(self):
@@ -143,3 +151,21 @@ class TEETimeGem5Interface (ScriptHandlerBase):
         _elf_offset=self.INI["general"]("ATTACK_ELF_OFFSET").hex()
         _elf_thread=self.INI["general"]("attack_thread").int()+1
         return self._get_elfi(_elf_file,_elf_type,_elf_file_system_name,_elf_offset,_elf_thread)
+    #tool to extract from an UART file __executable_start location
+    def auto_executable_offset(self,uart_file,help_str="attack"):
+        try:
+            with open(uart_file,"r") as f:
+                for l in f.readlines():
+                    if help_str in l:
+                        #print(l)
+                        m=re.search(r"__executable_start=([a-fA-F\d]+)",l)
+                        if m:
+                            #print(m.group(1))
+                            try:
+                                off=int(m.group(1),16)
+                                return off
+                            except:
+                                pass
+        except:
+            pass
+        return 0xaaaaaaaaa000

@@ -16,7 +16,7 @@ ObjectList.inspect
 def main_args():
     parser = argparse.ArgumentParser(epilog=__doc__) 
 
-
+    
     #WORKLOAD (FS)
     parser.add_argument("--disk-img", type=str,
                         default="system/semihosting/rockpi4.img",
@@ -65,7 +65,9 @@ def main_args():
     parser.add_argument("--create-m5out", action="store_true",
                       help="create the m5out and its backup in m5out_ll"
     )
-    
+    #OffShoot
+    parser.add_argument("--offshoot-gdb", type=str,default="",
+                      help="launch GDB with the specified script")
     
     
     parser.add_argument("--restore", type=str, default=None)

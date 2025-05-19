@@ -32,7 +32,7 @@ class KEPScript_SetupBreakpoint (RawElfBp):
                 print(e)
                 traceback.print_exc(file=sys.stdout)
                 return True
-
+            #gdb.execute("interrupt")
             #self.handler.l2_flush()
             if self.handler.IS_FULLSYSTEM():
                 if self.handler.GO_FAST_ENABLED():

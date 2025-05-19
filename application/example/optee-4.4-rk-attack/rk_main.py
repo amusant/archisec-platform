@@ -25,8 +25,10 @@ root=None
 
 def run(args):
     import optee_gdbmon
+    from rk_firstcycle import FirstCycleEvent
     global root
     print("M5OUT:",m5.options.outdir)
+    FirstCycleEvent(root,args)
     while True:   
             event = m5.simulate()
             exit_msg = event.getCause()
@@ -57,6 +59,7 @@ def run(args):
 
 def main():
     from optee_args import main_args
+    
     global root
     args = main_args()
     #backup mode (updating backup if needed)

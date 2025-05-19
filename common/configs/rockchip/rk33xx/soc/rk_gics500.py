@@ -16,9 +16,9 @@ class RK_Gics500(Gicv3):
     #its = Param.Gicv3Its(NULL, "GICv3 Interrupt Translation Service")
 
     #dist_addr = Param.Addr("Address for distributor")
-    dist_pio_delay ="0ns" #Param.Latency("10ns", "Delay for PIO r/w to distributor")
+    dist_pio_delay ="000ns" #Param.Latency("10ns", "Delay for PIO r/w to distributor")
     #redist_addr = Param.Addr("Address for redistributors")
-    redist_pio_delay ="0ns" #Param.Latency(
+    redist_pio_delay ="000ns" #Param.Latency(
     #    "10ns", "Delay for PIO r/w to redistributors"
     #)
     interrupts_latency="1ns"

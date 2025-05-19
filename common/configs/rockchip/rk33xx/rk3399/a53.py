@@ -238,7 +238,7 @@ class RK3399_A53_MemFU(MinorFU):
     cantForwardFromFUIndices = [5] # Mem (this FU)
 
 class RK3399_A53_MiscFU(MinorFU):
-    opClasses = minorMakeOpClassSet(['MiscReg','IprAccess', 'InstPrefetch',"IntAlu"])
+    opClasses = minorMakeOpClassSet(['MiscReg','IprAccess', 'InstPrefetch',"IntAlu","InstBarrier","MemBarrier"])
     opLat = 1
 
 class RK3399_A53_FUPool(MinorFUPool):
