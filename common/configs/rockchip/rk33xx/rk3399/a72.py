@@ -247,7 +247,7 @@ class RK3399_A72_indirectBP(SimpleIndirectPredictor):
     #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
     indirectHashGHR=True
     indirectHashTargets=True
-    indirectSets=64
+    indirectSets=256
     indirectWays=4
     indirectTagSize=16
     indirectPathLength=3
@@ -355,9 +355,9 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     class RK3399_A72_L2(RK3399_A72_L2):
         tag_latency = 10#15
         data_latency = 10#15
-        response_latency =20#15
+        response_latency =0#15
         mshrs = 1
-        tgts_per_mshr = 2
+        tgts_per_mshr = 4
         write_buffers = 16
         prefetch_on_access = True
         wb_invalidate_above = False
@@ -366,16 +366,16 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         assoc = 3
         mshrs = 1
         tgts_per_mshr = 1
-        tag_latency = 5#2
-        data_latency =5#2
+        tag_latency = 2#2
+        data_latency =2#2
         response_latency = 5#2
         is_read_only = True
 
 
     class RK3399_A72_L1D(RK3399_A72_L1D):
         size = '32kB'
-        tag_latency = 5#2
-        data_latency =5#2
+        tag_latency = 2#2
+        data_latency =2#2
         response_latency =5#2
         assoc = 2
         tgts_per_mshr = 1
@@ -438,7 +438,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
 
     renameWidth = 3
 
-    dispatchWidth = 5
+    dispatchWidth = 3
     #    One micro-op using the Branch pipeline
     #Up to two micro-ops using the Integer pipelines
     #Up to two micro-ops using the Multi-cycle pipeline
@@ -447,23 +447,23 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     #Up to two micro-ops using the Load or Store pipeline 
     ##8 issue queue
     issueWidth = 8
-    wbWidth = 8
+    wbWidth = 3
 
 
-    commitWidth = 1#8?
-    squashWidth = 1
-    trapLatency = 1
-    fetchTrapLatency=1
+    commitWidth = 3#8?
+    squashWidth = 3
+    trapLatency = 15
+    fetchTrapLatency=15
     backComSize = 32
     forwardComSize = 32
     numPhysIntRegs = 64
     numPhysFloatRegs = 64
-    numIQEntries = 128#128 OP in flight
-    numROBEntries = 128#
+    numIQEntries = 39#128 OP in flight
+    numROBEntries = 128#128 ROB which connect to 8 per schedule queue
     
     #operator
-    LQEntries = 1
-    SQEntries = 1
+    LQEntries = 32
+    SQEntries = 16
     LSQDepCheckShift = 0
     LFSTSize = 2048
     SSITSize = 2048
@@ -474,8 +474,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             A72_Load(4,1)(),
             A72_Store(1,1)(),
             A72_FP(),#count2
-            A72_System_Reg(10,1,1)(),
-            A72_Barrier(15,15,1)(),
+            A72_System_Reg(5,1,1)(),
+            A72_Barrier(18,18,1)(),
         ]
 
 

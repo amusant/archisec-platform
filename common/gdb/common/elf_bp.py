@@ -103,8 +103,11 @@ class ElfBp:
     def _remove_bp(self):
         if self._bp!=None:
             print("deleting a BP")
-            self._bp.__del__()
-            del self._bp
+            try:
+                self._bp.__del__()
+                del self._bp
+            except:
+                pass
             self._bp=None
     def _update_enable(self):
         if self._elfi.isLoaded():

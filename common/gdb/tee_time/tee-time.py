@@ -1,7 +1,10 @@
 from tee_time.attack_monitor import AttackMonitorBase
 from tee_time.vscan import VictimScanBase,TeeTimeIniFile
 from tee_time.vs_lib.kep_base_toolbox import PRINT
-from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5,GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT
+import importlib
+import sys
+import traceback
+from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5,GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT,SimpleCommand
 import gdb
 TEE_TIME_SCENARIOS={
     "attack_monitor":AttackMonitorBase,
@@ -13,53 +16,106 @@ TEE_TIME_SCENARIOS={
 global tee_time_conf,vbase,scenario_counter
 vbase=None
 tee_time_conf=None
-def tee_time_next():
+def tee_time_next(msg=""):
     global scenario_counter
     scenario_counter=scenario_counter+1
-    RESTART_GEM5()#Exit gem5 by restarting it
-class TeeTimeNextStep(gdb.Command):
-        def __init__ (self,):
-            super (TeeTimeNextStep, self).__init__ ("tt_next",gdb.COMMAND_USER)
-        def invoke (self, arg, from_tty):
-            tee_time_next()
+    RESTART_GEM5(msg)#Exit gem5 by restarting it
+
+        
 def main_f(reset_count):
     global vbase,tee_time_conf,scenario_counter
-
+    next_scenario_name=None
     if tee_time_conf is None:
         print("importing TEE-TIME conf")
         with TeeTimeIniFile("gdb.ini") as INI:
             tee_time_conf=INI["general"]["TEE_TIME"]
     if (reset_count>0):
         print("cleaning last scenario handler")
-        vbase.clean()
-        vbase.__del__()
+        next_scenario_name=vbase.get_next_scenario()
+        try:
+            vbase.clean()
+            vbase.__del__()
+        except BaseException as e:
+            traceback.print_exc(file=sys.stdout)
+            raise e
     else:
         scenario_counter=0
-        TeeTimeNextStep()
-    scenario_list=tee_time_conf.split(",")
-    if scenario_counter>=len(scenario_list):
-        #do nothing
-        GDB_GEM5_INTERRUPT()
-        return 
+        SimpleCommand("tt_next",lambda args:tee_time_next(args))
+        SimpleCommand("tt_pyend",lambda args:vbase.scenario_end())
+        SimpleCommand("tt_pyend_reload",lambda args:vbase.scenario_end(True))
+        scenario_list=tee_time_conf.split(",")
+        if scenario_counter>=len(scenario_list):
+            #do nothing
+            GDB_GEM5_INTERRUPT()
+            return 
 
-    #determining next scenario
-    next_scenario=scenario_list[scenario_counter]
-    next_hander=TEE_TIME_SCENARIOS[next_scenario]
+        #determining first scenario
+        next_scenario_name=scenario_list[scenario_counter]
+    next_hander_name=next_scenario_name
+    with TeeTimeIniFile("gdb.ini") as INI:  
+        name=INI.scenario_from_ini(next_scenario_name)
+        if name!=None:
+            print(f"found TT_SCENARIO:{name} for {next_scenario_name}")
+            next_hander_name=name
+    next_hander=TEE_TIME_SCENARIOS[next_hander_name]
 
+    class Gem5ScenarioAPI():
+        def __init__(self,tmp_handler):
+            self._handler=tmp_handler
+        def run_next(self,msg):
+            if self._handler.GEM5_EXIT_ENABLED():
+                tee_time_next(msg)
+        def get_restart_counter(self):
+            return reset_count
+        def run_restart(self,msg):
+            self._handler._next_scenario=self.curr_scenario()
+            RESTART_GEM5(msg,delayed=True)
+        def set_next_scenario(self,scen_name):
+            self._handler._next_scenario=scen_name
+        def curr_scenario(self):
+            return self._handler._tmphandlername
+        def get_gem5_info(self,path):
+            #path can not include comma
+            return gdb.execute(f"monitor exec:print(str({path}))",to_string=True)
 
-    
     class _TMPHandler(next_hander):
+        def __init__(self,name):
+            global scenario_counter
+            self._tmphandlername=name
+            with TeeTimeIniFile("gdb.ini") as INI:
+                self.tt_scenario_list=INI["general"]["TEE_TIME"].split(",")
+            self._next_scenario=None
+            if scenario_counter+1<len(self.tt_scenario_list):
+                self._next_scenario=self.tt_scenario_list[scenario_counter+1]
+            super().__init__()
+        def scenario_end(self,reload=False):
+            end_python=None
+            with TeeTimeIniFile("gdb.ini") as INI:
+                end_python=INI["general"]["tt_auto_python_script"]
+            try:
+                sys.path.append(".")
+                mod=importlib.import_module(end_python.replace(".py",""))
+                if reload:
+                    importlib.reload(mod)
+                mod.__main__(Gem5ScenarioAPI(self))
+            except:
+                traceback.print_exc(file=sys.stdout)
+        def SCENARIO_END(self):
+            self.scenario_end()
+            return      
         def GEM5_EXIT(self):
+            self.scenario_end()
             tee_time_next()
         def GEM5_EXIT_ENABLED(self):
-            global scenario_counter
             #proceed to next step if it exists
-            #do no reset if they are no more scenario to run
-            return (scenario_counter+1)<len(scenario_list)
+            #do no restart if they are no more scenario to run
+            return self._next_scenario!=None
+        def get_next_scenario(self):
+            return self._next_scenario
 
     #lets go from here
-    PRINT(f"Running[{scenario_counter}]: {next_scenario}, reset={reset_count}")
-    vbase=_TMPHandler()
+    PRINT(f"Running[{scenario_counter}]: {next_scenario_name}, reset={reset_count}")
+    vbase=_TMPHandler(next_scenario_name)
     if reset_count>0:#following reset automatically continue the execution
         GDB_GEM5_CONTINUE()
     

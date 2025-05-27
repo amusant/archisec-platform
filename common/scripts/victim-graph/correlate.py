@@ -376,7 +376,15 @@ def render_all_windows(all_p,path="res"):
         #fig1.set_tight_layout(True)
         fig1.savefig(filename,dpi=800,bbox_inches='tight',pad_inches=0)
 
-def sort(all_p : list[DataPoint]):
+def sort(all_p : list):
+    """_summary_
+
+    Args:
+        all_p (list[DataPoint]): _description_
+
+    Returns:
+        _type_: _description_
+    """
     average_period=sum([all_p[i].x -all_p[i-1].x for i in range(1,len(all_p))])/(len(all_p)-1)
     p_start=[p for p in all_p if p.isLabel() and p.isSpecial() and p.name()=="start loop"][0]
     p_end=[p for p in all_p if  p.isLabel() and p.isSpecial() and p.name()=="end loop"][0]

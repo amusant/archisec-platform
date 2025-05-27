@@ -86,7 +86,7 @@ class AttackHandler:
         if(hasattr(self,"extracter_bp")):
             self.extracter_bp.__del__()
         if(hasattr(self,"on_the_fly_bp")):
-            self.on_the_fly_bp.__del__() 
+            self.on_the_fly_bp.__del__()
              
     def create_bp(self,pos,func,*args, **kwargs):
         elfi=self.attack_elfi()

@@ -43,7 +43,7 @@ def gaussian_filter(y_vecs,x_vec,sigma,delta):
     #x_vec-=gauss_delay
     return x_vec,y_vecs
 
-def sample(points:list[DataPoint],delta,sigma=None):
+def sample(points,delta,sigma=None):
     """_summary_
 
     Args:

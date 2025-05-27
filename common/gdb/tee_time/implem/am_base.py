@@ -120,7 +120,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.atk_irq_breakpoint=[]
     def clean(self):
         super().clean()
-        self.attack_handler.remove_handler_bps()
+        if hasattr(self,"attack_handler"):
+            self.attack_handler.remove_handler_bps()
         self.remove_all_victim_bp()
         self.disable_vic_irq_breakpoint()
     def configure_attack_victims(self):
@@ -219,6 +220,7 @@ class AM_HandlerBase(ScriptHandlerBase):
             p.create()
         if(not self.attack_handler.started):
             print("Attack has not started")
+            self.SCENARIO_END()
             return BP_STOP
         return BP_CONTINUE
     #************************************
@@ -230,7 +232,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         bp.trigger_kep()
         self.remove_all_victim_bp()
         if self.IS_TERMINATE_WITH_VICTIM():
-            return BP_CONTINUE
+            self.SCENARIO_END()
+            return BP_STOP
         else:
             #self.setupBp.attack_handler.goToFinish()
             return BP_CONTINUE

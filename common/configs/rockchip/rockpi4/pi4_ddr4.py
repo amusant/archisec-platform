@@ -8,7 +8,7 @@ class LPDDR4_800(DRAMInterface):
     device_size = "2GiB"
 
     # bus with=32
-    device_bus_width = 16
+    device_bus_width = 32
 
     # Programmable and on-the-fly burst lengths (BL = 16,32)
     burst_length = 32 #burstsize: 0b01: 32

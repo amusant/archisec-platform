@@ -6,6 +6,7 @@ from random_bp import StepBp
 from binary_inv import *
 import sys
 from tee_time.vs_lib import *
+import re
 from raw_elf import RawElfInfo
 import ast
 from .base.base import ScriptHandlerBase,SimpleCommand
@@ -54,6 +55,7 @@ class AM_AttackHandlerBase(AttackHandler):
             if pmc>=cnt_stp:
                 print(f"USER COUNTER STOP TRIGGERED:{cnt_stp}")
                 self._counter_stop.remove(cnt_stp)
+                self.global_handler.SCENARIO_END()
                 return BP_STOP
         #nothing found
         return BP_CONTINUE
@@ -86,6 +88,7 @@ class AM_AttackHandlerBase(AttackHandler):
         if self.global_handler.GO_FAST_ENABLED():
             self.global_handler.GO_FAST()
         if self.global_handler.WAIT_AT_ATTACK_END():
+            self.global_handler.SCENARIO_END()
             return BP_STOP
         return BP_CONTINUE
     def getCNT(self):
@@ -106,14 +109,35 @@ class AM_AttackHandlerBase(AttackHandler):
         pass
     def deploy_extract_all_now(self,args):
         pass
+   
     def on_the_fly_stop(self):
-        print("On the fligh:",self.getCNT())
+        bp_stop=False
+        curr_i=self.res_extracter.curr_entry()["i"]
+        print("extracter on flight:",self.getCNT(),f"i:{curr_i}")
         actions=self.global_handler.ON_THE_FLY_ACTIONS()
-        if "log_bt" in actions:
-            self.global_handler.log_victim_backtrace()
-        if "extract" in actions:
-            self.res_extracter.extract_on_fly()
-        return self.check_counter_stop()
+        #regex actions:
+        for a in actions:
+            m=re.match(r"^exit_at_(\d+)",a)
+            if m:
+                if curr_i>=int(m.group(1)):
+                   return self.on_fly_exit(curr_i)
+                continue
+            if a=="log_bt":
+                self.global_handler.log_victim_backtrace()
+                continue
+            if a=="extract":
+                self.res_extracter.extract_on_fly()
+                continue
+            print("UNKOWN on the fly action:",a)
+        bp_stop|=self.check_counter_stop()
+        return  bp_stop #true => stop
+    def on_fly_exit(self,curr_i):
+        self.res_extracter.extracter_from_on_fly_stop()
+        if self.global_handler.GEM5_EXIT_ENABLED():
+            self.global_handler.GEM5_EXIT()
+        else:
+            self.global_handler.SCENARIO_END()
+        return BP_STOP
     def extracter_stop(self):
         self.elfi.activate()
         if self.finished:
@@ -121,9 +145,8 @@ class AM_AttackHandlerBase(AttackHandler):
                 self.extracter_bp)
             if self.global_handler.GEM5_EXIT_ENABLED():
                 self.global_handler.GEM5_EXIT()
+                return BP_STOP
             else:
                 return output
         else:
             return self.res_extracter.extract_on_fly()
-        
-        return BP_CONTINUE

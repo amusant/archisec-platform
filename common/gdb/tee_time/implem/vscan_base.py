@@ -215,6 +215,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         bp.stop_message(bp.getTick())
         self._log_file.close()
         self._log_file=open(self.VS_LOG_FILE(),"a")
+        self.SCENARIO_END()
         return BP_STOP
      
 

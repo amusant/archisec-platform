@@ -44,10 +44,11 @@ class ElfInfo:
     def __init__(self,elf,load_offset=0,loaded=True,thread=None,_flags=[]):
         if self.isInitied():
             return
-        if not os.path.exists(elf) or not os.path.isfile(elf):
-            print("Invalid elf file:",elf)
+        eelf=os.path.expandvars(elf)
+        if not os.path.exists(eelf) or not os.path.isfile(eelf):
+            print("Invalid elf file:",eelf)
             return
-        self._file=elf
+        self._file=eelf
         self._offset=load_offset
         self._loaded=loaded
         self._add_symbol=False

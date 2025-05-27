@@ -21,7 +21,16 @@ WSPACE=0
 HSPACE=0
 LEGEND=['upper left']
 
-def produce_windows(all_p:list[Point],double_sided=False):
+def produce_windows(all_p:list,double_sided=False):
+    """_summary_
+
+    Args:
+        all_p (list[Point]): _description_
+        double_sided (bool, optional): _description_. Defaults to False.
+
+    Returns:
+        _type_: _description_
+    """
     windows={}#window of point following a specific label
     #each entry is a tupple with the producing labels and all it following points
     all_p.sort()

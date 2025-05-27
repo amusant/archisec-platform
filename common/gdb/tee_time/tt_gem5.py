@@ -6,6 +6,13 @@ from attack_helper.res_extract import AttackResExtracter
 from tee_time.implem.base.base import ScriptHandlerBase
 import re
 class TEETimeGem5Interface (ScriptHandlerBase):
+    #allow specific scenario settings
+    _vs_scenario_name="vctim_scan"
+    _am_scenario_name="attack_monitor"
+    def am_scenario_ini_group(self):
+        return self.INI[self._am_scenario_name]
+    def vs_scenario_ini_group(self):
+        return self.INI[self._vs_scenario_name]
     #Integrate configuration acquisition from INI and gem5 access
     TRACKER_MODE="n_hit"
     L2_FLUSH=True
@@ -29,7 +36,7 @@ class TEETimeGem5Interface (ScriptHandlerBase):
     def THREAD_TO_CPU(self,thread):
         return thread-4
     def FLUSH_VICTIM(self):
-        return self.INI["victim_scan"]("flush_victim").flag(False)
+        return self.vs_scenario_ini_group()("flush_victim").flag(False)
     #Cache FLUSH CMD
     def FLUSH_L2_CMDS(self):
         return [f"monitor exec:{self.L2_SIMOBJECT()}.memEvict()"]
@@ -67,42 +74,42 @@ class TEETimeGem5Interface (ScriptHandlerBase):
             self.__asoc=int(gdb.execute(f"monitor exec:print(str({self.L2_SIMOBJECT()}.assoc))",to_string=True))
         return self.__asoc
     def WAIT_AT_ATTACK_END(self):
-        return self.INI["attack_monitor"]("WAIT_AT_ATTACK_END").flag(True)
+        return self.am_scenario_ini_group()("WAIT_AT_ATTACK_END").flag(True)
     def WAIT_AT_ATTACK_START(self):
-        return self.INI["attack_monitor"]("WAIT_AT_ATTACK_START").flag(False)
+        return self.am_scenario_ini_group()("WAIT_AT_ATTACK_START").flag(False)
     def HIGH_PRECISION_SIMU_BEFORE_ROI(self):
-        return self.INI["attack_monitor"]("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True)
+        return self.am_scenario_ini_group()("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True)
     def ATTACK_START(self):
-        return self.INI["attack_monitor"]["attack_start"]
+        return self.am_scenario_ini_group()["attack_start"]
     def ATTACK_END(self):
-        return self.INI["attack_monitor"]["attack_end"]
+        return self.am_scenario_ini_group()["attack_end"]
     def EXTRACTER_POS(self):
-        return self.INI["attack_monitor"]["extract"]
+        return self.am_scenario_ini_group()["extract"]
     def ON_THE_FLY_POS(self):
-        return self.INI["attack_monitor"]["attack_on_the_fly"]
+        return self.am_scenario_ini_group()["attack_on_the_fly"]
     def ON_THE_FLY_ACTIONS(self):
-        value=self.INI["attack_monitor"]["attack_on_the_fly"]
+        value=self.am_scenario_ini_group()["on_the_fly_actions"]
         if value=="":
             return []
         return value.split(",")
     def IRQ_POS_VICTIM(self):
-        if not "," in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"]:
+        if not "," in self.am_scenario_ini_group()["IRQ_HANDLER_ADDRESSES"]:
             return []
-        return ["*"+a for a in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"].split(",")]
+        return ["*"+a for a in self.am_scenario_ini_group()["IRQ_HANDLER_ADDRESSES"].split(",")]
     def IRQ_POS_ATTACK(self):
-        if not "," in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"]:
+        if not "," in self.am_scenario_ini_group()["IRQ_HANDLER_ADDRESSES"]:
             return []
-        return ["*"+a for a in self.INI["attack_monitor"]["IRQ_HANDLER_ADDRESSES"].split(",")]
+        return ["*"+a for a in self.am_scenario_ini_group()["IRQ_HANDLER_ADDRESSES"].split(",")]
     def GET_CNT_CMD(self):
         return "monitor PMCCNTR:1,"+str(self.attack_thread()-4)
     def IRQ_DEBUG(self):
-        return self.INI["attack_monitor"]("IRQ_DEBUG").flag(False)
+        return self.am_scenario_ini_group()("IRQ_DEBUG").flag(False)
     def ADD_WORRY_PRIME(self):
-        return self.INI["attack_monitor"]("ADD_WORRY_PRIME").flag(True)
+        return self.am_scenario_ini_group()("ADD_WORRY_PRIME").flag(True)
     def ADD_REVERSE(self):
-        return  self.INI["attack_monitor"]("ADD_REVERSE").flag(True)
+        return  self.am_scenario_ini_group()("ADD_REVERSE").flag(True)
     def HAS_1KDS_NO_REVERSE(self):
-        return self.INI["attack_monitor"]("1KDS_NO_REVERSE").flag(False)
+        return self.am_scenario_ini_group()("1KDS_NO_REVERSE").flag(False)
     def IS_SYSTEMCALL(self):
         return is_systemcall()
     def IS_FULLSYSTEM(self):

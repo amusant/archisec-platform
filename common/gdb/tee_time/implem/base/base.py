@@ -121,9 +121,16 @@ class ScriptHandlerBase:
         self.DEL_ELFIS()
         if self.setupBp is not None:
             self.setupBp.__del__()
-            
+    def SCENARIO_END(self):
+        """Define the last point where a scenarion will no longer progress
+        generally it correponds to GDB final stop.
+        if gem5 is exited before it doesn't need to be called
+        """
+        return
+        
     def __init__(self):
         self.setupBp=None
+        self._scenario_end_called=False
         KEPStepBp._init_master_handler(
             self.SCHEDULE_STEP_CALL, self.GET_GDB_REASON_CALL,self.GET_SIMULATOR_TICK_CALL)
         self._global_started=False
