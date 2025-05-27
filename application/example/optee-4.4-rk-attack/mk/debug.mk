@@ -1,18 +1,22 @@
 -include mk/common.mk
-ARM_TOOLCHAIN=$(realpath ../../../plat/arm-toolchain/)
+GDD_ARM_TOOLCHAIN_VERSION=arm-14.2.rel1-build
+GDB_TOOLCHAIN_DIR=$(realpath ../../../plat/arm-gnu-toolchain/$(GDD_ARM_TOOLCHAIN_VERSION)/)
 #Don't use RK toolchain => python 2
 RK_TOOLCHAIN=$(realpath  $(RK_DIR)/toolchains/)
-export PATH:=$(ARM_TOOLCHAIN)/local/bin/:$(PATH)
+
 
 ifndef GDB
-#export PYTHONHOME:=$(ARM_TOOLCHAIN)/local/
-#export PYTHONPATH:=$(ARM_TOOLCHAIN)/local/local/lib/python3.8/site-packages/
+#DEFAULT GDB from updated toolchain
+
 ifdef LD_LIBRARY_PATH
-export LD_LIBRARY_PATH:=$(ARM_TOOLCHAIN)/local/lib:$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
+GDB_LIBRARY_PATH=$(GDB_TOOLCHAIN_DIR)/lib:$(TOOLCHAIN_LIB_PATH):$(LD_LIBRARY_PATH)
 else
-export LD_LIBRARY_PATH:=$(ARM_TOOLCHAIN)/local/lib:$(TOOLCHAIN_LIB_PATH)
+GDB_LIBRARY_PATH=$(GDB_TOOLCHAIN_DIR)/lib:$(TOOLCHAIN_LIB_PATH)
 endif
-GDB 		?= aarch64-none-linux-gnu-gdb
+#exporting env
+export PATH:=$(GDB_TOOLCHAIN_DIR)/bin/:$(PATH)
+export LD_LIBRARY_PATH:=$(GDB_LIBRARY_PATH)
+GDB 		?=  aarch64-none-linux-gnu-gdb-py
 endif 
 #****************************************************************************************************
 #GDB

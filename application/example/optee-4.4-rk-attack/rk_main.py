@@ -57,9 +57,9 @@ def run(args):
 
 
 
-def main():
+def main(restart_msg):
     from optee_args import main_args
-    
+    from rk_restartmsg import parse_and_apply_restart_msg
     global root
     args = main_args()
     #backup mode (updating backup if needed)
@@ -90,7 +90,7 @@ def main():
     root = Root(full_system=True,sim_quantum=1)
     root.system = rk_system.RkSystem(args)
     root.apply_config(args.param)
-
+    parse_and_apply_restart_msg(args,root,restart_msg)
     if args.build_bootpoint:
         print("BOOT MODE:",args.cpu)
         m5.instantiate()

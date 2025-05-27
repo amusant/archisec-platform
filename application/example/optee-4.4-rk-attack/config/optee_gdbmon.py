@@ -33,7 +33,8 @@ import readline
 GDB_MONITOR_FUNC=[
     ("^debug_flag:(\w+)(?::(on|off)|)",0,debug_flag),
     ("^interact",0,interact),
-    ("^restart",0,restart_gem5),
+    ("^restart:(.*)",0,restart_gem5),
+    ("^restart_msg:(\d+):(.*)",0,restart_gem5_msg),
     ("^i$",1,interact),
     ("^disableAttack$",0,gdbDisableAttack),
     ("^dumpCacheRaw:",0,dumpCacheRaw),

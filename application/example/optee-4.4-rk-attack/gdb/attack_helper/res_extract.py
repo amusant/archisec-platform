@@ -7,6 +7,8 @@ class AttackResExtracter():
         self.extract_file=file
         self._on_fly_i="fres_it"
         self._on_fly_fres="i"
+        self._res_array="res_array"
+        self._res_array_i="i"
         self._older_frame_i=1
         #f=open(self.extract_file,"w")
         #f.close()
@@ -56,6 +58,18 @@ class AttackResExtracter():
             except:
                 gdb.selected_frame().older().select()
         return self.extract_all_and_stop(bp,m5_exit)
+    def extracter_from_on_fly_stop(self):
+        def_frame=gdb.selected_frame()
+        array,i=None,None
+        for i in range(5):
+            try:
+                array=gdb.parse_and_eval(self._res_array)
+                i=int(gdb.parse_and_eval(self._res_array_i))
+                break
+            except:
+                gdb.selected_frame().older().select()
+        def_frame.select()
+        self.extract_all(array,i)
     def extract_all_cmd(self,args):
         _args=args.split(",")
         res_table=gdb.parse_and_eval(_args[0])
@@ -89,3 +103,26 @@ class AttackResExtracter():
         if hasattr(bp,'enabled'):
             bp.enabled=False
         return BP_STOP
+    def resolve_entry(self,array:gdb.Value,i:int):
+        v=(array+i).dereference()
+        v.fetch_lazy()
+        return {"i":i,"res":[int(v["res"][j]) for j in range(int(v["count"]))],
+                "start":int(v["start"]),"timel":int(v["time_length"]),"id":self.res_id(i)}
+    def curr_entry(self):#extract current entry
+        def_frame=gdb.selected_frame()
+        array,i=None,None
+        for i in range(5):
+            try:
+                array=gdb.parse_and_eval(self._res_array)
+                i=int(gdb.parse_and_eval(self._res_array_i))
+                break
+            except:
+                gdb.selected_frame().older().select()
+        def_frame.select()
+        if array is not None and i is not None:
+            i-=1
+            if(i<0):
+                return {"i":i}
+            return self.resolve_entry(array,i)
+        else:
+            return {"i":-2,}

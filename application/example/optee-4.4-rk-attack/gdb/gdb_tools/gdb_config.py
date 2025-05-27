@@ -56,6 +56,7 @@ def CONNECT_GHIDRA(mi2):
 
 RESETABLE_GDB_GEM5_MAIN=None     
 GEM5_RESTARTING=False    
+BONUS_RESTART_DELAY=0
 def RESETABLE_GDB_GEM5(main_func,*args, **kwargs):
     global GEM5_RESET_COUNT,RESETABLE_GDB_GEM5_MAIN
     GEM5_RESET_COUNT=0
@@ -72,23 +73,37 @@ def RESETING_GDB_RUN():
     else:
         print("RESETABLE_GDB_GEM5_MAIN not defined")
 
-def RESTART_GEM5():
-    global GEM5_RESTARTING
+def RESTART_GEM5(msg="",delayed=False):
+    global GEM5_RESTARTING,BONUS_RESTART_DELAY
     GEM5_RESTARTING=True
-    gdb.execute("monitor restart")
+    msg=msg.replace("\n","§")
+    BONUS_RESTART_DELAY=len(msg)/20
+    #avoiding too long messages
+    i=0
+    while (len(msg)-i)>100:
+        gdb.execute(f"monitor restart_msg:{i}:{msg[i:i+100]}")
+        i+=100
+    if delayed:
+        gdb.post_event(Executor(f"monitor restart:{msg[i:]}"))
+    else:
+        print(f"RESTARTING WITH {msg[i:]}")
+        gdb.execute(f"monitor restart:{msg[i:]}")
+         
+        
+        
     
-class RestartGem5Cmd(gdb.Command):
-    def __init__ (self,):
-        super (RestartGem5Cmd, self).__init__ ("restart_gem5",gdb.COMMAND_USER)
-    def invoke (self, arg, from_tty):
-        RESTART_GEM5()
+#class RestartGem5Cmd(gdb.Command):
+#    def __init__ (self,):
+#        super (RestartGem5Cmd, self).__init__ ("restart_gem5",gdb.COMMAND_USER)
+#    def invoke (self, arg, from_tty):
+#        RESTART_GEM5()
 def GDB_GEM5_CONTINUE():
     gdb.post_event(Executor("c"))
 def GDB_GEM5_INTERRUPT():
     gdb.post_event(Executor("interrupt"))
 def INIT_GDB_GEM5(NO_SYMBOL=False):
     global M5OUT_DIR,GDB_PORT,CONNECT_TIME
-    SimpleCommand("restart_gem5",lambda args:RESTART_GEM5())
+    SimpleCommand("restart_gem5",lambda args:RESTART_GEM5(args))
     SimpleCommand("print_m5out",lambda args:print(GET_M5OUT_DIR()))
     
     GDB_PORT=os.environ["GDB_PORT"]
@@ -102,7 +117,7 @@ def INIT_GDB_GEM5(NO_SYMBOL=False):
     gdb.execute("set confirm off")
     gdb.execute("set pagination off")
     gdb.execute("set max-value-size unlimited")
-
+    os.environ["MAIN"]=os.path.realpath(".")
     
     if not "GDB_CONNECT_LOOP" in os.environ.keys():
         os.environ["GDB_CONNECT_LOOP"]="0"
@@ -111,13 +126,16 @@ def INIT_GDB_GEM5(NO_SYMBOL=False):
     loop=(GDB_CONNECT_LOOP=="1")
     
     def delayed_reconnect_handler():
-        global RESETABLE_GDB_GEM5_MAIN
-        time.sleep(1)
+        global RESETABLE_GDB_GEM5_MAIN,BONUS_RESTART_DELAY
+        time.sleep(1+BONUS_RESTART_DELAY)
         print("DELAYED CONNECT")
         #time.sleep(5)
         CONNECT_GEM5(GDB_PORT,loop)
         #continue
-
+        #maybe m5out changed ?
+        M5OUT_DIR=tools.m5out()
+        os.chdir(M5OUT_DIR)
+        print("m5out",M5OUT_DIR)
         RESETING_GDB_RUN()
 
     def connect_handler(event):

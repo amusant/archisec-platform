@@ -1,11 +1,13 @@
 import m5
 import os
 import shutil
+
+import m5.options
 FILES_TO_BACKUP=[
     "gdb.ini",
     "label.csv",
 ]
-
+FILES_NEEDED= FILES_TO_BACKUP+["report.txt"]
 
 def backup_m5out_file(file,m5out,m5out_ll):
     file_path=f"{m5out}/{file}"
@@ -68,11 +70,15 @@ def backup_m5out(args,m5out=m5.options.outdir,update_m5out=True):
     os.makedirs(m5out_ll,exist_ok=True)
     for file in FILES_TO_BACKUP:
         backup_m5out_file(file,m5out,m5out_ll)
+        
+    for file in os.listdir(m5out_ll):#creating symlink of everything in m5out_ll
+        if file not in FILES_TO_BACKUP: #we already backup thouse
+            backup_m5out_file(file,m5out,m5out_ll)
     #Special case for readfile
     #m5out/readfile exist -> use this and backup it in m5out_ll if it is not
     #m5out_ll/readfile exist -> use this version as a backup
     #m5out/readfile does not exist -> create a tmpfile (no backup)
-    #tmpfile hasbeen modified (timestamp>original_timestamp), transform into a real readfile
+    #tmpfile has been modified (timestamp>original_timestamp), transform into a real readfile
     readfile=args.readfile
     if readfile!="":
         tmpfile=f"{m5out}/{readfile}.tmp"
@@ -93,18 +99,34 @@ def backup_m5out(args,m5out=m5.options.outdir,update_m5out=True):
                 os.remove(tmpfile)
             os.symlink(os.path.relpath(tmpfile_ll,m5out),tmpfile)
 
+def create_subrun(args):
+    #create a new subrun directory
+    i=0
+    new_name=m5.options.outdir+"/"+f"subrun-{i}"
+    while os.path.exists(new_name):
+        i+=1
+        new_name=m5.options.outdir+"/"+f"subrun-{i}"
+    os.mkdir(new_name)
+    #    FILES_NEEDED
+    for f in FILES_NEEDED:
+        os.symlink("../"+f,new_name+"/"+f)
+    m5.core.setOutputDir(new_name)
+    m5.options.outdir=new_name
     
 def init_m5out(args):
     
     backup_m5out(args)
     #backup_m5out updates "m5.options.outdir" if neeeded
-    print("M5OUT:",m5.options.outdir)
+
     m5out=m5.options.outdir
     #updating arg.readfile
     if os.path.exists(f"{m5out}/{args.readfile}"):
         args.readfile=f"{m5out}/{args.readfile}"
     elif os.path.exists(f"{m5out}/{args.readfile}.tmp"):
         args.readfile=f"{m5out}/{args.readfile}.tmp"
+    #prepare sub-runs
+    #create_subrun(args)
+    print("M5OUT:",m5.options.outdir)
     
 def backup_all_m5out(args):
     all_m5out_dir= [root for root, subdirs, files in os.walk("m5out") if len(set(FILES_TO_BACKUP).intersection(files))>0 and root!="m5out/root" ]
