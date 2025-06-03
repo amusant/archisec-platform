@@ -29,6 +29,8 @@ class AM_HandlerBase(ScriptHandlerBase):
         return False
     def ATTACK_START(self):
         return "main"
+    def launching_from_attack_start(self):
+        return False
     def ATTACK_END(self):
         return "output"
     def EXTRACTER_POS(self):
@@ -118,6 +120,7 @@ class AM_HandlerBase(ScriptHandlerBase):
         self.kep_bp_list=[]
         self.vic_irq_breakpoint=[]
         self.atk_irq_breakpoint=[]
+            
     def clean(self):
         super().clean()
         if hasattr(self,"attack_handler"):

@@ -35,7 +35,7 @@ class VictimScanBase(TEETimeGem5Interface,VictimScanHandlerBase):
         self.INI=TeeTimeIniFile("gdb.ini")
 
         #monitor("fast")
-
+        
         #Configuring
         self.TRACKER_MODE=self.vs_scenario_ini_group()["TRACKER_MODE"]
         self.TRACKER_ADD_ORIGIN=(self.vs_scenario_ini_group()("TRACKER_ADD_ORIGIN").flag(True))

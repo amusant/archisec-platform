@@ -17,7 +17,7 @@ from common import ObjectList
 from optee_args import *
 from optee_tools import *
 from contextlib import redirect_stderr
-import rk_fork_handler
+import g5_fork_handler
 import code
 import readline
 
@@ -47,13 +47,13 @@ def establish_pipe(root,code,m,line):
 def restart_gem5(root,code,m,line):
     _sendToGdb(root,"Restarting GEM5\n")
     msg=m.group(1)
-    rk_fork_handler.restart_gem5(msg.replace("§","\n"))
+    g5_fork_handler.restart_gem5(msg.replace("§","\n"))
  
 def restart_gem5_msg(root,code,m,line):
     _sendToGdb(root, "Updating restart GEM5\n")
     counter=int(m.group(1))
     msg=m.group(2)
-    rk_fork_handler.append_restart_message(counter,msg.replace("§","\n"))   
+    g5_fork_handler.append_restart_message(counter,msg.replace("§","\n"))   
 def debug_flag(root,code,m,line):
     f=m.group(1)
     on_off=m.group(2)

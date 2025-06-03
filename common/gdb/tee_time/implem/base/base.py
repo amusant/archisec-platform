@@ -91,6 +91,7 @@ class ScriptHandlerBase:
                                     
             else:
                 print("error")
+                return None
         else:
             print("System Call mode")#no load offset
             return RawElfInfo(_elf_file,thread=_threads)

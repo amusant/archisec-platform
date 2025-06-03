@@ -122,7 +122,7 @@ class AttackResExtracter():
         if array is not None and i is not None:
             i-=1
             if(i<0):
-                return {"i":i}
+                return {"i":-1}
             return self.resolve_entry(array,i)
         else:
             return {"i":-2,}

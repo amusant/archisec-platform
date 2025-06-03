@@ -4,6 +4,9 @@ import m5
 from m5.objects import *
 from m5.options import *
 import re
+import os
+
+import m5.options
 
 #"Set a SimObject parameter relative to the root node. "
 #"An extended Python multi range slicing syntax can be used "
@@ -23,5 +26,14 @@ def parse_and_apply_restart_msg(cl_args,root:Root,msg:str):
         if m:
             params.append(m.group(1))
             continue
+        m=re.match(r"^cpt:(.+)",l)
+        if m:
+            cpt=m.group(1)
+            cpt_dir=m5.options.outdir+"/"+cpt
+            if os.path.exists(cpt_dir):
+                root._cpt=cpt_dir
+                print(">registering restart cpt:",cpt_dir)
+            continue
         print(">unknown restart config arg:",l)
+    #applying params
     root.apply_config(params)

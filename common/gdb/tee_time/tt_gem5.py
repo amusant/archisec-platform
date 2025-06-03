@@ -73,10 +73,16 @@ class TEETimeGem5Interface (ScriptHandlerBase):
         if not hasattr(self,"__assoc"):
             self.__asoc=int(gdb.execute(f"monitor exec:print(str({self.L2_SIMOBJECT()}.assoc))",to_string=True))
         return self.__asoc
+    def launching_from_attack_start(self):
+        cpt=gdb.execute(f" monitor exec:print(root._cpt)",to_string=True)
+        cpt=cpt.split("/")[-1]
+        return "attack_start" in cpt
     def WAIT_AT_ATTACK_END(self):
         return self.am_scenario_ini_group()("WAIT_AT_ATTACK_END").flag(True)
     def WAIT_AT_ATTACK_START(self):
         return self.am_scenario_ini_group()("WAIT_AT_ATTACK_START").flag(False)
+    def CPT_AT_ATTACK_START(self):
+        return self.am_scenario_ini_group()("CPT_AT_ATTACK_START").flag(False)
     def HIGH_PRECISION_SIMU_BEFORE_ROI(self):
         return self.am_scenario_ini_group()("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True)
     def ATTACK_START(self):
@@ -118,6 +124,8 @@ class TEETimeGem5Interface (ScriptHandlerBase):
         return m5setenv(k,var)
     def GO_FAST_ENABLED(self):
         return self.INI["general"]("FAST").flag(True)
+    def take_checkpoint(self,name):
+        gdb.execute(f"monitor checkpoint:{name}")
     def GO_FAST(self):
         goFast()
     def GO_SLOW(self):

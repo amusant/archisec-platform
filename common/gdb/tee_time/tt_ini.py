@@ -67,7 +67,7 @@ class TeeTimeIniFile(IniFile):
         self["attack_monitor"]("DETECTABLE_STATES").string("",default_complete=True)
         self["attack_monitor"]("WAIT_AT_ATTACK_END").flag(True,default_complete=True)
         self["attack_monitor"]("WAIT_AT_ATTACK_START").flag(False,default_complete=True)
-       
+        self["attack_monitor"]("CPT_AT_ATTACK_START").flag(False,default_complete=True)
         self["attack_monitor"]("HIGH_PRECISION_SIMU_BEFORE_ROI").flag(True,default_complete=True)
         self["attack_monitor"]("attack_start").string("")
         self["attack_monitor"]("attack_end").string("")

@@ -1,10 +1,12 @@
 import re
 import numpy as np
 import random
+import os
+import json
 class Gem5ScenarioAPI():
     def run_next(self,msg:str):
         return
-    def run_restart(self,msg:str):
+    def run_restart(self,msg:str,from_cpt:str):
         return
     def set_next_scenario(self,scen_name:str):
         return
@@ -184,6 +186,7 @@ def expand_paths(paths,expansions):
     return out
 def expand_name(name,expansion):
     return (expansion+"." if len(expansion)>0 else "")+name
+from .repro_params import ReproParam
 class ReprodutionExplorer:
     #each parameter
     #-check each direction
@@ -195,7 +198,9 @@ class ReprodutionExplorer:
         self._curr_explore_param=None
         self._last_metric=np.infty
         self._log_file=None
+        self._reset_pick_token=False
         self.number_params()
+        self.reset_pick_param()
     def log(self,stra):
         if self._log_file is None:
             self._log_file="repro-explo.log"
@@ -203,101 +208,7 @@ class ReprodutionExplorer:
                 f.write("LOGGING EXPLORATION:\n")
         with open(self._log_file,"a+") as f:
                 f.write(stra)
-    class ReproParam:
-        def __init__(self,explorer,name,paths:list,accessW, accessR,value_type):
-            self.paths=paths
-            self.name=name
-            self.accessW=accessW
-            self.accessR=accessR
-            self.value_type=value_type
-            self._value=None
-            self._curr_explore_dir=0
-            self.explorer=explorer
-        def __str__(self) -> str:
-            return f"{self.name}={self._value}"
-        def __repr__(self):
-            return str(self)
-        def read_path(self):
-            added="."+self.accessR if len(self.accessR)>0 else ""
-            out_path=self.paths[0]+added
-            return fix_param_path(out_path)
-        def write_paths(self):
-            added="."+self.accessW  if len(self.accessW)>0 else ""
-            return [p+added for p in self.paths]
-        def set_value(self,v):
-            self._value=v
-        def get_value(self):
-            return self._value
-        def _inc_dec_int(self,dir):
-            self._value=int(self._value)
-            self._value=self._value+dir
-            if self._value>=self.value_type[1]:
-                self._value=self.value_type[1]
-            if self._value<=self.value_type[0]:
-                    self._value=self.value_type[0]
-        def _inc_dec_decode(self,dir):
-             if self.value_type[2]=="MHZ":
-                self._inc_dec_suffix(dir,"MHz")
-             elif self.value_type[2]=="ns":
-                 self._inc_dec_suffix(dir,"ns")
-        def _inc_dec_suffix(self,dir,suff):
-            m=re.match(f"^(\d+){suff}",str(self._value))
-            value_nosuff=int(m.group(1))
-            value_nosuff+=dir
-            if value_nosuff<=self.value_type[0]:
-                value_nosuff=self.value_type[0]
-            if value_nosuff>=self.value_type[1]:
-                value_nosuff=self.value_type[1]
-            self._value=f"{value_nosuff}{suff}"
-        def increase(self):
-            self.explorer.log(f"increasing {self}\n")
-            if len(self.value_type)==2:
-                #integer bound
-                self._inc_dec_int(+1)
-            elif len(self.value_type)==3:
-                self._inc_dec_decode(+1)
-        def decrease(self):
-            self.explorer.log(f"decreasing {self}\n")
-            if len(self.value_type)==2:
-                #integer bound
-                self._inc_dec_int(-1)
-            elif len(self.value_type)==3:
-                self._inc_dec_decode(-1)
-        def assess_exploration(self,new_met,old_met):
-            dir=self._curr_explore_dir
-            if dir==0:#exploration successfull
-                return False #no change to revert
-            _reverting_change=False
-            if new_met<old_met:#progressing
-                dir+=dir/abs(dir)
-                #continue in the same direction
-            else:#regression
-                #reverting last update
-                _reverting_change=True
-                if dir>0:
-                    self.decrease()
-                elif dir<0:
-                    self.increase()
-                if dir<0:
-                    #changing dir
-                    dir=+1
-                elif dir>0:
-                    #stoping 
-                    dir=0    
-            self._curr_explore_dir=dir
-            return _reverting_change
-            
-        def explore_next(self,):
-            """Update value according to current explore direction
-            """
-            dir=self._curr_explore_dir
-            if dir==0:
-               dir=-1#chosing first dir
-            if dir>0:
-                self.increase()
-            elif dir<0:
-                self.decrease()
-            self._curr_explore_dir=dir
+
             
     def _repro_params(self,rdict):
         out=[]
@@ -340,38 +251,146 @@ class ReprodutionExplorer:
             W=p[2]
             R=p[3]
             ty=p[4]
-            self.repro_params.append(ReprodutionExplorer.ReproParam(self,name,paths,W,R,ty))
-        
-    def explore_next(self,curr_metric):
-        last_metric=self._last_metric
-        self._last_metric=curr_metric
-        self.log(f"comparing metric values new:{curr_metric}, prev:{last_metric}\n")
-        #assessing last exploration
-        if self._curr_explore_param is not None:
-            i=self._curr_explore_param
-            self.log(f"assessing exploration of {self.repro_params[i]}\n")
-            reverting=self.repro_params[i].assess_exploration(curr_metric,last_metric)
-            if reverting:
-                self.log("Exploration reverted\n")
-                #we are reverting last changes so metric should keep its old value
-                self._last_metric=last_metric
+            self.repro_params.append(ReproParam(self,name,paths,W,R,ty))
+    def reset_pick_param(self):
+        self._reset_pick_token=False
+        self._already_explored_params=[]
+        self._in_plateau_params=[]
+    def _pick_param(self,avoid_plateau=True):
+        valid_ind_list=[i for i in range(0,len(self.repro_params)) if not i in self._already_explored_params and not i in self._in_plateau_params]
+        if not avoid_plateau and len(valid_ind_list)==0:
+            valid_ind_list=[i for i in range(0,len(self.repro_params)) if not i in self._already_explored_params]
+        if len(valid_ind_list)==0:
+            return None
+        i=random.randint(0,len(valid_ind_list)-1)
+        return valid_ind_list[i]
+    def pick_param(self):
+        p=self._pick_param(avoid_plateau=True)
+        if p is not None:
+            return p
+        #using token
+        if self._reset_pick_token:
+            self.reset_pick_param()
+        #trying while including plateau
+        return self._pick_param(avoid_plateau=False)
+
+    def explore_next(self,curr_metric=None):
+        if curr_metric is not None:
+            last_metric=self._last_metric
+            self._last_metric=curr_metric
+            self.log(f"comparing metric values new:{curr_metric}, prev:{last_metric}\n")
+            #assessing last exploration
+            if self._curr_explore_param is not None:
+                i=self._curr_explore_param
+                self.log(f"assessing exploration of {self.repro_params[i]}\n")
+                reverting=self.repro_params[i].assess_exploration(curr_metric,last_metric)
+                if reverting:
+                    self.log("Exploration reverted\n")
+                    #we are reverting last changes so metric should keep its old value
+                    self._last_metric=last_metric
+                    #checking if param have been completly explored
+                    if self.repro_params[i].exploration_finished():
+                        self._already_explored_params.append(i)
+                else:
+                    if curr_metric<last_metric:#only if strict progression
+                        self._reset_pick_token=True
+                        self.save_json("explorer.bu.json",metric=self._last_metric)
+                        #self.reset_pick_param()#other param might need to be rechecked
+                    else:#no strict progression but no revert -> plateau
+                        self._in_plateau_params.append(i)
+                        self.log(f"{self.repro_params[i]} is in plateau\n")
+        else:
+            if self._curr_explore_param is not None:
+                i=self._curr_explore_param
+                self.repro_params[i].revert()#revert unassessed exploration
+                self.log(f"Unassessed Exploration reverted for {self.repro_params[i]}\n")
+
+        #correspond to metric value associated withq current state
+        self.save_json(metric=self._last_metric)
         #pick a new param to explore
-        i=random.randint(0,len(self.repro_params)-1)
+        self.log(f"Already explored:{self._already_explored_params}\n")
+        i=self.pick_param()
+        if i is None:
+            return False
         self.log(f"Now exploring {self.repro_params[i]}\n")
         self.repro_params[i].explore_next()
+        while(not self.repro_params[i].valid_dir()):
+            #changing dir(nothing to reverse if dir is invalid)
+            self.log(f"Reversing dir {self.repro_params[i]}\n")
+            self.repro_params[i].reverse_dir()
+            self.repro_params[i].explore_next()
+            if not self.repro_params[i].valid_dir():
+                #no dir are valid
+                self._already_explored_params.append(i)
+                i=self.pick_param()
+                if i is None:
+                    return False
+                self.log(f"picking new param:{self.repro_params[i]}\n")
+                self.repro_params[i].explore_next()
         self._curr_explore_param=i
+        self.log(f"Simulation ready with {self.repro_params[i]}\n")
         return True
+    def save_json(self,file="explorer.json",metric=None):
+        saved_dict={"params":{}}
+        for i in range(len(self.repro_params)):
+            p=self.repro_params[i]
+            saved_dict["params"][p.name]={"value":p.get_value(),"i":i}
+        saved_dict["explore_stall"]=self._already_explored_params
+        saved_dict["in_plateau"]=self._in_plateau_params
+        saved_dict["reset_pick_token"]=self._reset_pick_token
+        if metric is not None:
+            saved_dict["metric_value"]=metric
+        with open(file,"w+") as f:  
+            f.write(json.dumps(saved_dict,indent=2))
+    def _json_coresp_i(self,file_coresp_dict,in_list):
+        out=[]
+        for in_i in in_list:
+                in_i=int(in_i)
+                if not in_i in file_coresp_dict:
+                        continue
+                real_i=file_coresp_dict[in_i]
+                out.append(real_i)
+        return out
+    def load_json(self,file="explorer.json"):
+        if not os.path.exists(file):
+            return False
+        with open(file,"r+") as f:
+            saved_json=f.read()
+            saved_dict=json.loads(saved_json)
+            file_coresp_dict={}
+            for in_p in saved_dict["params"]:
+                in_v= saved_dict["params"][in_p]["value"]
+                in_i=int(saved_dict["params"][in_p]["i"])
+                for i in range(len(self.repro_params)):
+                    p=self.repro_params[i]
+                    if p.name==in_p:
+                        p.set_value(in_v)
+                        file_coresp_dict[in_i]=i
+            self._already_explored_params=self._json_coresp_i(file_coresp_dict,saved_dict["explore_stall"])
+            self._in_plateau_params=self._json_coresp_i(file_coresp_dict,saved_dict["in_plateau"])
+            self._reset_pick_token=saved_dict["reset_pick_token"]
+            if "metric_value"in saved_dict:
+                self._last_metric=saved_dict["metric_value"]
+            self.log("load values from json\n")
+            self.log_state()
+            return self._last_metric!=np.inf#is ini state valid ?
+    def log_state(self):
+        for p in self.repro_params:
+            self.log(f"{str(p)}\n")
+        self.log(f"Already explored:{self._already_explored_params}\n")
+        self.log(f"last_metric:{self._last_metric}\n")
+        self.log(f"in_plateau:{self._in_plateau_params}\n")
     def extract_simvalues(self,gemapi:Gem5ScenarioAPI):
         self.log("extracting values\n")
         for p in self.repro_params:
             v=gemapi.get_gem5_info(p.read_path())
             p.set_value(v)
             self.log(f"{str(p)}\n")
-    def export_simvalues_and_restart(self,gemapi:Gem5ScenarioAPI):
+    def export_simvalues_and_restart(self,gemapi:Gem5ScenarioAPI,from_cpt:str):
         restart_msg=""
         for p in self.repro_params:
             val=p.get_value()
             pws=p.write_paths()
             for pw in pws:
                 restart_msg+=f"param:{pw}='{val}'\n"
-        gemapi.run_restart(restart_msg)
+        gemapi.run_restart(restart_msg,from_cpt)

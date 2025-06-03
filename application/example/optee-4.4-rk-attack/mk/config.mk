@@ -13,7 +13,7 @@ M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 #*******************************************************
 #Automatic Variable
 #*******************************************************
-CONFIG_FILE=rk_main.py
+CONFIG_FILE=config/rockchip/main/rk_main.py
 
 
 CONFIG_CPUS_OPTIONS= --cpu $(CPU_TYPE) --add-l1 --add-l2 --autolock-cache

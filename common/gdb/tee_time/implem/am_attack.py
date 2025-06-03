@@ -49,8 +49,9 @@ class AM_AttackHandlerBase(AttackHandler):
                 self._counter_stop.append(cnt)
         except:
             pass
-    def check_counter_stop(self):
-        pmc=self.getCNT()
+    def check_counter_stop(self,pmc=None):
+        if pmc is None:
+            pmc=self.getCNT()
         for cnt_stp in self._counter_stop:
             if pmc>=cnt_stp:
                 print(f"USER COUNTER STOP TRIGGERED:{cnt_stp}")
@@ -75,6 +76,9 @@ class AM_AttackHandlerBase(AttackHandler):
         if self.global_handler.HIGH_PRECISION_SIMU_BEFORE_ROI():
             self.global_handler.GO_SLOW()
         SimpleCommand("getAttackCNT",lambda arg: self.getCNT()) 
+        if not self.global_handler.launching_from_attack_start():
+            if self.global_handler.CPT_AT_ATTACK_START():
+                self.global_handler.take_checkpoint("attack_start")
         if self.global_handler.WAIT_AT_ATTACK_START():
             return BP_STOP
         else:
@@ -112,8 +116,15 @@ class AM_AttackHandlerBase(AttackHandler):
    
     def on_the_fly_stop(self):
         bp_stop=False
-        curr_i=self.res_extracter.curr_entry()["i"]
-        print("extracter on flight:",self.getCNT(),f"i:{curr_i}")
+        curr_e=self.res_extracter.curr_entry()
+        curr_i=curr_e["i"]
+        cnt=None
+        #print("curre:",list(curr_e.keys()))
+        if "start" in curr_e:
+            cnt=curr_e["start"]
+        else:
+            cnt=self.getCNT()
+        print("extracter on flight:",cnt,f"i:{curr_i}")
         actions=self.global_handler.ON_THE_FLY_ACTIONS()
         #regex actions:
         for a in actions:
@@ -129,7 +140,7 @@ class AM_AttackHandlerBase(AttackHandler):
                 self.res_extracter.extract_on_fly()
                 continue
             print("UNKOWN on the fly action:",a)
-        bp_stop|=self.check_counter_stop()
+        bp_stop|=self.check_counter_stop(cnt)
         return  bp_stop #true => stop
     def on_fly_exit(self,curr_i):
         self.res_extracter.extracter_from_on_fly_stop()

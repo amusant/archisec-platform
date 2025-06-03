@@ -13,5 +13,5 @@ class AM_AttackResExtracter:
        return
    def extract_all_cmd(self,args):
        return 
-   def curr_entry(self):
+   def curr_entry(self)->dict:
        return {"i":0}

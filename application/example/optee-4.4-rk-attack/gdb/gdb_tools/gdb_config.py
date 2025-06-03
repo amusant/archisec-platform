@@ -73,11 +73,13 @@ def RESETING_GDB_RUN():
     else:
         print("RESETABLE_GDB_GEM5_MAIN not defined")
 
-def RESTART_GEM5(msg="",delayed=False):
+def RESTART_GEM5(msg="",delayed=False,from_cpt=None):
     global GEM5_RESTARTING,BONUS_RESTART_DELAY
     GEM5_RESTARTING=True
+    if from_cpt is not None:
+        msg=f"cpt:{from_cpt}\n"+msg
     msg=msg.replace("\n","§")
-    BONUS_RESTART_DELAY=len(msg)/20
+    BONUS_RESTART_DELAY=len(msg)/200
     #avoiding too long messages
     i=0
     while (len(msg)-i)>100:

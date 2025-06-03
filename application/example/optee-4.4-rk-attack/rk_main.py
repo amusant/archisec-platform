@@ -94,6 +94,8 @@ def main(restart_msg):
     if args.build_bootpoint:
         print("BOOT MODE:",args.cpu)
         m5.instantiate()
+    elif hasattr(root,"_cpt"):
+        m5.instantiate(root._cpt)
     elif args.from_bootpoint:
         if os.path.exists("m5out/boot/bootpoint"):
             m5.instantiate("m5out/boot/bootpoint")

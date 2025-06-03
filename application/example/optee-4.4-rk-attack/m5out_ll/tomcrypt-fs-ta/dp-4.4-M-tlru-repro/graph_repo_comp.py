@@ -12,9 +12,9 @@ relevant_config={
             "l1d":{None:"dcache",
             "data_tag":{
                 None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10)],
+                "latency":["","",(0,10,"minus")],#increasing this param tend to decrease the norm
             },
-            "response_latency":(0,10),
+            "response_latency":(0,10,"minus"),
             "mshrs":(1,4),
             "tgts_per_mshr":(1,16),
             "write_buffers":(1,32),
@@ -22,51 +22,63 @@ relevant_config={
             "l1i":{None:"icache",
             "data_tag":{
                 None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10)],
+                "latency":["","",(0,10,"minus")],
             },
-            "response_latency":(0,10),
+            "response_latency":(0,10,"minus"),
             "mshrs":(1,4),
-            "tgts_per_mshr":(1,16),
+            "tgts_per_mshr":(1,16,),
+            },
+            "commitWidth":(1,16),
+            "squashWidth":(1,16),
+            "wbWidth":(1,16),
+            "issueWidth":(1,16),
+            "dispatchWidth":(1,16),
+            "branchPred":{
+                "localPredictorSize":(256,8192,"2pow"),
+                "localCtrBits":(4,8),
+                "BTBEntries":(256,8192,"2pow"),
+                "BTBTagSize":(4,32,),
+                "RASSize":(16,128,),
             },
             "ALU":{
                 None:"fuPool.FUList[0].opList[0]",
-                "opLat":(1,3),
+                "opLat":(1,3,"minus"),
             },
             "ComplexIntMul":{
                 None:"fuPool.FUList[1].opList[0]",
-                "opLat":(1,10),
+                "opLat":(1,10,"minus"),
             },
             "ComplexIntDiv":{
                 None:"fuPool.FUList[1].opList[1]",
-                "opLat":(1,12),
+                "opLat":(1,12,"minus"),
             },
             "Load":{
                 None:"fuPool.FUList[2].opList[0]",
-                "opLat":(1,10),
+                "opLat":(1,10,"minus"),
             },
             "Store":{
                 None:"fuPool.FUList[3].opList[0]",
-                "opLat":(1,10),
+                "opLat":(1,10,"minus"),
             },
             "miscReg":{
                 None:"fuPool.FUList[5].opList[0]",
-                "opLat":(1,10),
+                "opLat":(1,10,"minus"),
             },
             "InstBarrier":{
                 None:"fuPool.FUList[6].opList[0]",
-                "opLat":(1,30),
+                "opLat":(1,30,"minus"),
             },
             "MemBarrier":{
                 None:"fuPool.FUList[6].opList[1]",
-                "opLat":(1,30),
+                "opLat":(1,30,"minus"),
             }
         },
         "l2":{
         "data_tag":{
                 None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10)],
+                "latency":["","",(0,10,"minus")],
             },
-        "response_latency":(0,20),
+        "response_latency":(0,20,"minus"),
         "mshrs":(1,32),
         "tgts_per_mshr":(1,16),
         "write_buffers":(1,32),
@@ -74,37 +86,38 @@ relevant_config={
     },
     "cci_inter":{
         None:"membus",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ")]#W,R,values
+        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
         },
     "cci_master":{
         None:("platform.cci_m0","platform.cci_m1"),
         "req_size":(1,32),
         "resp_size":(1,32),
-        "delay":["delay","_hr_values['delay']",(0,10000,"ns")]#W,R,values
+        "delay":["delay","_hr_values['delay']",(0,100000,"ns",10)]#W,R,values
     },
     "main_inter":{
         None:"platform.main_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ")]#W,R,values
+        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
     },
     "perihp_inter":{
         None:"platform.perihp_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ")]#W,R,values
+        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
     },
     "perilp_inter":{
         None:"platform.perilp_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ")]#W,R,values
+        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
     },
     "perislv_inter":{
         None:"platform.perislv_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ")]#W,R,values
+        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
     }
 }
 
 __main__call_counter=0
 __explore_manager=None
+ref_rec,data_rec,old_rec=None,None,None
 def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     global __main__call_counter,__explore_manager
-
+    global ref_rec,data_rec,old_rec
     __main__call_counter+=1
     print("global_test:",__main__call_counter)
     if scen_api.curr_scenario()!="attack_monitor":
@@ -114,24 +127,12 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     import os
     import importlib
     import matplotlib
-    global ref_ref,data_rec,old_rec
+
     sys.path.append("../../../")
     def reload_module(module):
         importlib.reload(module)
     from scripts.victim_graph import extract,raw,correlate,label_relate
     print(extract.Point.all_subclasses())
-    try:
-        if ref_rec is None:
-            pass
-        if data_rec is None:
-            pass
-        if old_rec is None:
-            pass
-    except:
-
-        ref_rec=None
-        data_rec=None
-        old_rec=None
     print(ref_rec,data_rec)
 
 
@@ -282,9 +283,22 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
         importlib.reload(auto_tt)
         __explore_manager=auto_tt.ReprodutionExplorer(relevant_config)
         __explore_manager.extract_simvalues(scen_api)
-    if __main__call_counter>0:#start exploration at first call
+        ini_loaded=__explore_manager.load_json()
+        print("ini loaded:",ini_loaded)
+        if ini_loaded:
+            __explore_manager.explore_next(None)#no new value to provide
+            __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+            return
+        else:
+            __explore_manager.extract_simvalues(scen_api)
+            if __explore_manager.explore_next(metric):
+                #recreating attack_start checkpoint
+                __explore_manager.export_simvalues_and_restart(scen_api,None)
+                return
+    else:
         __explore_manager.extract_simvalues(scen_api)
         if __explore_manager.explore_next(metric):
-            __explore_manager.export_simvalues_and_restart(scen_api)
+            __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+            return
 
 

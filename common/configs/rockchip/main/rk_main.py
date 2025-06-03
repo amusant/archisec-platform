@@ -9,20 +9,26 @@ import argparse
 import sys
 m5.util.addToPath('../..')
 m5.util.addToPath('config')
+from m5.util.dot_writer import do_dot, do_dvfs_dot
+from m5.util.dot_writer_ruby import do_ruby_dot
 import m5.debug
 import m5.core
-from optee_args import *
-from rk_system import *
+
+
 from optee_tools import *
-import optee_gdbmon
+
 from contextlib import redirect_stderr
 import optee_m5out
-import rk_fork_handler
+import g5_fork_handler
+import importlib
 root=None
 
 def run(args):
+    import optee_gdbmon
+    from rk_firstcycle import FirstCycleEvent
     global root
     print("M5OUT:",m5.options.outdir)
+    FirstCycleEvent(root,args)
     while True:   
             event = m5.simulate()
             exit_msg = event.getCause()
@@ -41,6 +47,7 @@ def run(args):
             elif exit_msg == "m5_fail instruction encountered":
                 handle_m5fail(event.getCode(),args)
             elif "GDB_MONITOR:" in exit_msg:
+                print("gdb:",exit_msg)
                 msg=exit_msg.split(":",1)[1]
                 if optee_gdbmon.handle_GBD_MONITOR(msg,root,args):
                     sys.exit(event.getCode())
@@ -50,7 +57,9 @@ def run(args):
 
 
 
-def main():
+def main(restart_msg):
+    from optee_args import main_args
+    from rk_restartmsg import parse_and_apply_restart_msg
     global root
     args = main_args()
     #backup mode (updating backup if needed)
@@ -75,14 +84,18 @@ def main():
         m5.core.setOutputDir(m5.options.outdir)
     else:
         optee_m5out.init_m5out(args)
-    
+    #late import
+    import rk_system
+    importlib.reload(rk_system)
     root = Root(full_system=True,sim_quantum=1)
-    root.system = RkSystem(args)
+    root.system = rk_system.RkSystem(args)
     root.apply_config(args.param)
-
+    parse_and_apply_restart_msg(args,root,restart_msg)
     if args.build_bootpoint:
         print("BOOT MODE:",args.cpu)
         m5.instantiate()
+    elif hasattr(root,"_cpt"):
+        m5.instantiate(root._cpt)
     elif args.from_bootpoint:
         if os.path.exists("m5out/boot/bootpoint"):
             m5.instantiate("m5out/boot/bootpoint")
@@ -93,7 +106,9 @@ def main():
         m5.instantiate(args.restore)
     else:
         m5.instantiate()
-        
+    if args.build_bootpoint:
+        do_dot(root,m5.options.outdir, "system.dot")
+        do_ruby_dot(root,m5.options.outdir, "system.dot")
     root.system.post_instantiation_init()
     
     #INSTANTIATED
@@ -108,4 +123,4 @@ def main():
 
 
 if __name__ == "__m5_main__":
-    rk_fork_handler.fork_gem5(main)
+    g5_fork_handler.fork_gem5(main)

@@ -6,7 +6,7 @@ from tee_time.implem.am_base import AM_HandlerBase
 import os
 from tee_time.tt_ini import TeeTimeIniFile
 
-from tee_time.vs_lib import kep
+from tee_time.vs_lib import kep,run_function_on_thread
 
 
 from tee_time.vs_lib.ini_param import IniFile
@@ -23,6 +23,10 @@ class AttackMonitorBase(TEETimeGem5Interface,AM_HandlerBase,):
         return #M5env applied here
     def scenario_end(self):
         pass #user defined scenario end
+    def GO_FAST_ENABLED(self):
+        if self.launching_from_attack_start():
+            return False
+        return super().GO_FAST_ENABLED()
     def __init__(self,scen_name="attack_monitor"):
         gdb.execute("set pagination off")
         #my_commands.TelnetHandler.open("system.terminal")
@@ -56,6 +60,9 @@ class AttackMonitorBase(TEETimeGem5Interface,AM_HandlerBase,):
             #from INI
             self.KD_states=self.am_scenario_ini_group()["DETECTABLE_STATES"].split(" ")
         self.INI.save("gdb.ini",True)
+        if self.launching_from_attack_start():
+            self.setupBp.stop()
+            run_function_on_thread(self.GET_ATTACK_ELFI().thread()-1,self.attack_handler.start_stop)
 vbase=None
 def main_f(reset_count):
     global vbase
