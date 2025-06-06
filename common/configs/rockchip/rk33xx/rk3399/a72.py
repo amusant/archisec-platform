@@ -282,7 +282,7 @@ class RK3399_A72_mainBP_EXP(LocalBP):
     #choicePredictorSize = 1024
     #choiceCtrBits = 3
     BTBEntries = 2*2048
-    BTBTagSize = 18
+    BTBTagSize = 16
     RASSize = 64
     instShiftAmt = 2
     indirectBranchPred=RK3399_A72_indirectBP()
@@ -355,10 +355,10 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     class RK3399_A72_L2(RK3399_A72_L2):
         tag_latency = 10#15
         data_latency = 10#15
-        response_latency =0#15
-        mshrs = 1
-        tgts_per_mshr = 4
-        write_buffers = 16
+        response_latency =2#15
+        mshrs = 2
+        tgts_per_mshr = 2
+        write_buffers = 14
         prefetch_on_access = True
         wb_invalidate_above = False
     class RK3399_A72_L1I(RK3399_A72_L1I):
@@ -366,21 +366,19 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         assoc = 3
         mshrs = 1
         tgts_per_mshr = 1
-        tag_latency = 2#2
-        data_latency =2#2
+        tag_latency = 3#2
+        data_latency =3#2
         response_latency = 5#2
         is_read_only = True
-
-
     class RK3399_A72_L1D(RK3399_A72_L1D):
         size = '32kB'
-        tag_latency = 2#2
-        data_latency =2#2
-        response_latency =5#2
+        tag_latency = 4#2
+        data_latency =4#2
+        response_latency =9#2
         assoc = 2
         tgts_per_mshr = 1
         mshrs = 1
-        write_buffers = 4
+        write_buffers = 5
     class A72_PMU_EXP(ArmPMU):
         pmccntr_correction_factor=1
         pmccntr_correction_divider=1
@@ -399,9 +397,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     commitToRenameDelay = 1#2
     
     #The Cortex-A72 pipeline has 15 stages.
-    # [On-line sources disagree on the length; some sources claim 14 stages.] T
-    # he front-end stages are:
-    #
+    # [On-line sources disagree on the length; some sources claim 14 stages.] 
+    # The front-end stages are:
     #Fetch (5 stages)
     #Decode (3 stages)
     #Rename (1 stage)
@@ -446,12 +443,12 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     #One micro-op using the F1 pipeline
     #Up to two micro-ops using the Load or Store pipeline 
     ##8 issue queue
-    issueWidth = 8
+    issueWidth = 6
     wbWidth = 3
 
 
-    commitWidth = 3#8?
-    squashWidth = 3
+    commitWidth = 1#8?
+    squashWidth = 1
     trapLatency = 15
     fetchTrapLatency=15
     backComSize = 32
@@ -471,17 +468,59 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         FUList = [
             A72_Simple_Int(1,2)(),
             A72_Complex_Int(1,12,2)(),
-            A72_Load(4,1)(),
-            A72_Store(1,1)(),
+            A72_Load(6,1)(),
+            A72_Store(2,1)(),
             A72_FP(),#count2
-            A72_System_Reg(5,1,1)(),
-            A72_Barrier(18,18,1)(),
+            A72_System_Reg(6,1,1)(),
+            A72_Barrier(21,19,1)(),
         ]
 
 
     fuPool = A72_FUP_EXP()
+
+    class RK3399_A72_mainBP_EXP(LocalBP):
+        #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
+        class RK3399_A72_indirectBP_EXP(SimpleIndirectPredictor):
+            #indirectHashGHR = Param.Bool(True, "Hash branch predictor GHR")
+            #indirectHashTargets = Param.Bool(True, "Hash path history targets")
+            #indirectSets = Param.Unsigned(256, "Cache sets for indirect predictor")
+            #indirectWays = Param.Unsigned(2, "Ways for indirect predictor")
+            #indirectTagSize = Param.Unsigned(16, "Indirect target cache tag bits")
+            #indirectPathLength = Param.Unsigned(
+            #    3, "Previous indirect targets to use for path history"
+            #)
+            #indirectGHRBits = Param.Unsigned(13, "Indirect GHR number of bits")
+            #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
+            indirectHashGHR=True
+            indirectHashTargets=True
+            indirectSets=256
+            indirectWays=4
+            indirectTagSize=16
+            indirectPathLength=3
+            indirectGHRBits=13
+            instShiftAmt=2
+        #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
+        #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
+        #BTBTagSize = Param.Unsigned(16, "Size of the BTB tags, in bits")
+        #RASSize = Param.Unsigned(16, "RAS size") return adress stack
+        #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
+
+        #LocalBP:
+        #localPredictorSize = Param.Unsigned(2048, "Size of local predictor")
+        #localCtrBits = Param.Unsigned(2, "Bits per counter")
+
+        localPredictorSize = 8192
+        localCtrBits = 4
+        #choicePredictorSize = 1024
+        #choiceCtrBits = 3
+        BTBEntries = 2048
+        BTBTagSize = 16
+        RASSize = 64
+        instShiftAmt = 2
+        indirectBranchPred=RK3399_A72_indirectBP_EXP()
+
     branchPred = RK3399_A72_mainBP_EXP()
-    
+
     mmu=RK3399_A72_MMU()
     def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):
         RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)

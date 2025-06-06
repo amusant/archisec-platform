@@ -8,11 +8,11 @@ import gdb_mem
 
 TEE_ELF=os.environ["TEE_ELF"]
 OS_ELF=os.environ["OS_ELF"]
-HOST_ELF=os.environ["HOST_ELF"]
-HOST_SE_ELF=os.environ["HOST_SE_ELF"]
-ATTACK_ELF=os.environ["ATTACK_ELF"]
-ATTACK_TA_ELF=os.environ["ATTACK_TA_ELF"]
-HOST_TA_ELF=os.environ["HOST_TA_ELF"]
+#HOST_ELF=os.environ["HOST_ELF"]
+#HOST_SE_ELF=os.environ["HOST_SE_ELF"]
+#ATTACK_ELF=os.environ["ATTACK_ELF"]
+#ATTACK_TA_ELF=os.environ["ATTACK_TA_ELF"]
+#HOST_TA_ELF=os.environ["HOST_TA_ELF"]
 GDB_SYMBOL_ELFS=os.environ["GDB_SYMBOL_ELFS"]
 GDB_SYMBOL_DIRS=os.environ["GDB_SYMBOL_DIRS"]
 
