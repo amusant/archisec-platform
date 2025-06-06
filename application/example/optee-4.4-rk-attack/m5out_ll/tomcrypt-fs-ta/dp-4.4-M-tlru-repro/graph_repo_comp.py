@@ -16,7 +16,7 @@ relevant_config={
             },
             "response_latency":(0,10,"minus"),
             "mshrs":(1,4),
-            "tgts_per_mshr":(1,16),
+            #"tgts_per_mshr":(1,16),
             "write_buffers":(1,32),
             },
             "l1i":{None:"icache",
@@ -26,19 +26,28 @@ relevant_config={
             },
             "response_latency":(0,10,"minus"),
             "mshrs":(1,4),
-            "tgts_per_mshr":(1,16,),
+            #"tgts_per_mshr":(1,16,),
             },
             "commitWidth":(1,16),
             "squashWidth":(1,16),
             "wbWidth":(1,16),
             "issueWidth":(1,16),
             "dispatchWidth":(1,16),
+            "LQEntries":(1,64),
+            "SQEntries":(1,64),
             "branchPred":{
                 "localPredictorSize":(256,8192,"2pow"),
-                "localCtrBits":(4,8),
+                "localCtrBits":(1,8,"2pow"),
                 "BTBEntries":(256,8192,"2pow"),
                 "BTBTagSize":(4,32,),
                 "RASSize":(16,128,),
+                "indirectBranchPred":{
+                    "indirectSets":(16,1024,"2pow"),
+                    "indirectWays":(2,32,"2pow"),
+                    "indirectTagSize":(2,32,),
+                    "indirectPathLength":(1,16,),
+                    "indirectGHRBits":(2,24,),
+                }
             },
             "ALU":{
                 None:"fuPool.FUList[0].opList[0]",
@@ -111,13 +120,32 @@ relevant_config={
         "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
     }
 }
+from scripts.victim_graph import extract,raw,correlate,label_relate
+
+def metric_v(p_vec,i):
+        if i>0:
+            return (p_vec[i].t-p_vec[i-1].t)
+        else:
+            return p_vec[i].t
+def compute_metric(data:extract.DataRecord,ref:extract.DataRecord):
+    data_p=data_rec.data_p()
+    max_i=len(data_p)
+    p_d=[p for p in data_p if p.index<max_i]
+    p_ref=[p for p in ref_rec.data_p() if p.index<max_i]
+    metric_yvec=[abs(metric_v(p_d,i)-metric_v(p_ref,i)) for i in range(len(p_d))if p_d[i].index==i and p_ref[i].index==i]
+    metric=sum(metric_yvec)
+    return metric
+def add_datap_to_draw_dict(draw_dict:dict,in_list:list,name="old"):
+    for i in range(len(in_list)):
+        r=old_recs[i]
+        draw_dict[f"{name}[{i}]"]=r.data_p()
 
 __main__call_counter=0
 __explore_manager=None
-ref_rec,data_rec,old_rec=None,None,None
+ref_rec,data_rec,best_recs,old_recs=None,None,{},[]
 def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     global __main__call_counter,__explore_manager
-    global ref_rec,data_rec,old_rec
+    global ref_rec,data_rec,best_recs,old_recs
     __main__call_counter+=1
     print("global_test:",__main__call_counter)
     if scen_api.curr_scenario()!="attack_monitor":
@@ -131,7 +159,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     sys.path.append("../../../")
     def reload_module(module):
         importlib.reload(module)
-    from scripts.victim_graph import extract,raw,correlate,label_relate
+
     print(extract.Point.all_subclasses())
     print(ref_rec,data_rec)
 
@@ -158,7 +186,8 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
         data_rec=new_data_rec
     elif data_rec.all_t()[0:10]!=new_data_rec.all_t()[0:10]:
         print("new data rec")
-        old_rec=data_rec
+        best_recs[data_rec._metric]=data_rec
+        old_recs=[data_rec]+old_recs
         data_rec=new_data_rec
     else:
         newmax_t=max([p.t for p in new_data_rec.data_p()])
@@ -167,17 +196,22 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
             data_rec=new_data_rec#updating current data rec
         else:
             print("new:",oldmax_t,"old=",newmax_t)
-    print(old_rec,data_rec,ref_rec)
-
+    #keeping only recent oldrec
+    old_recs=old_recs[:4]
+    #sorting best_dict (and removing entry off podium)
+    best_recs=dict(sorted(best_recs.items())[:3])
 
     import matplotlib.pyplot as pyplot
-
+    metric=compute_metric(data_rec,ref_rec)
+    data_rec._metric=metric
+    print("curr metric values:",metric)
 
     fig=pyplot.figure()
-    data_p=data_rec.data_p()
-    ref_p=ref_rec.data_p()
-    p_dict={"d":data_p,"ref":ref_p,"old":old_rec.data_p()if old_rec is not None else None}
-    max_t=max([p.t for p in data_p])
+    p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
+    add_datap_to_draw_dict(p_dict,old_recs,"old")
+    add_datap_to_draw_dict(p_dict,old_recs,"best")
+
+    max_t=max([p.t for p in p_dict["d"]])
     max_i=100000
     print(max_t)
     for p_k in p_dict:
@@ -197,9 +231,10 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
 
 
     fig=pyplot.figure()
-    data_p=data_rec.data_p()
     ref_p=ref_rec.data_p()
-    p_dict={"d":data_p,"old":old_rec.data_p()if old_rec is not None else None}
+    p_dict={"d":data_rec.data_p()}
+    add_datap_to_draw_dict(p_dict,old_recs,"old")
+    add_datap_to_draw_dict(p_dict,old_recs,"best")
     max_i=100000
     print(max_t)
     for p_key in p_dict:
@@ -215,14 +250,40 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     pyplot.legend()
     fig.savefig("measure.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
 
+    # In[4]:
+
+
+    fig=pyplot.figure()
+    ref_p=ref_rec.data_p()
+    p_dict={"d":data_rec.data_p()}
+    add_datap_to_draw_dict(p_dict,old_recs,"old")
+    add_datap_to_draw_dict(p_dict,old_recs,"best")
+    max_i=100000
+    print(max_t)
+    for p_key in p_dict:
+        if p_dict[p_key] is None:
+            continue
+        p_d=[p for p in p_dict[p_key] if p.index<max_i]
+        p_ref=[p for p in ref_p if p.index<max_i]
+        print(len(p_ref),len(p_d))
+        xvec=[p.index for p in p_d]
+        yvec=[]
+        v=0
+        for i in range(len(p_d)):
+            if p_d[i].index==i and p_ref[i].index==i:
+                v+=abs(metric_v(p_d,i)-metric_v(p_ref,i))
+            yvec.append(v)
+        pyplot.plot(xvec,yvec,label=f"met_v{p_key}-met_ref")
+    fig.set_size_inches(18.5, 10.5)
+    pyplot.legend()
+    fig.savefig("measure_v.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
+
     # In[5]:
 
 
     import numpy as np
-    data_p=data_rec.data_p()
-    ref_p=ref_rec.data_p()
-    p_dict={"d":data_p,"ref":ref_p,"old":old_rec.data_p()if old_rec is not None else None}
-    max_t=max([p.t for p in data_p])
+    p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
+    max_t=max([p.t for p in p_dict["d"]])
     max_i=2000
     fig,axes=pyplot.subplots(len(p_dict),1)
     i=0
@@ -245,11 +306,10 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
 
 
     import numpy as np
-    data_p=data_rec.data_p()
-    ref_p=ref_rec.data_p()
-    p_dict={"d":data_p,"ref":ref_p,"old":old_rec.data_p()if old_rec is not None else None}
-    max_t=max([p.t for p in data_p])
-    max_i=2000
+    p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
+    max_t=max([p.t for p in p_dict["d"]])
+    max_i=len(p_dict["d"])
+    print("max_i:",max_i)
     fig,axes=pyplot.subplots(len(p_dict),1)
     i=0
     for p_key in p_dict:
@@ -273,12 +333,8 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #print(config)
     #rst_msg=gen_restart_msg_params(relevant_config,config,)
     #computing metric
-    max_i=2000
-    p_d=[p for p in data_rec.data_p() if p.index<max_i]
-    p_ref=[p for p in ref_rec.data_p() if p.index<max_i]
-    metric_yvec=[abs(p_d[i].t-p_ref[i].t) for i in range(len(p_d))if p_d[i].index==i and p_ref[i].index==i]
-    metric=sum(metric_yvec)
-    print("curr metric values:",metric)
+
+    
     if __explore_manager is None:
         importlib.reload(auto_tt)
         __explore_manager=auto_tt.ReprodutionExplorer(relevant_config)
@@ -286,9 +342,13 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
         ini_loaded=__explore_manager.load_json()
         print("ini loaded:",ini_loaded)
         if ini_loaded:
-            __explore_manager.explore_next(None)#no new value to provide
-            __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-            return
+            if __explore_manager.metric_valid():
+                __explore_manager.explore_next(None)#no new value to provide
+                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+                return
+            else:#acquiring value for current state
+                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+                return
         else:
             __explore_manager.extract_simvalues(scen_api)
             if __explore_manager.explore_next(metric):

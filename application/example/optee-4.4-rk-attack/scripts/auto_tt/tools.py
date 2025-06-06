@@ -318,7 +318,8 @@ class ReprodutionExplorer:
             #changing dir(nothing to reverse if dir is invalid)
             self.log(f"Reversing dir {self.repro_params[i]}\n")
             self.repro_params[i].reverse_dir()
-            self.repro_params[i].explore_next()
+            if self.repro_params[i].valid_dir():
+                self.repro_params[i].explore_next()
             if not self.repro_params[i].valid_dir():
                 #no dir are valid
                 self._already_explored_params.append(i)
@@ -373,7 +374,9 @@ class ReprodutionExplorer:
                 self._last_metric=saved_dict["metric_value"]
             self.log("load values from json\n")
             self.log_state()
-            return self._last_metric!=np.inf#is ini state valid ?
+            return True#
+    def metric_valid(self):
+        return self._last_metric!=np.inf
     def log_state(self):
         for p in self.repro_params:
             self.log(f"{str(p)}\n")

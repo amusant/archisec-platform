@@ -84,13 +84,14 @@ class ReproParam:
             self.increase()
             return +1
         def valid_dir(self):
-            return self._last_value!=self._value
+            return self._last_value!=self._value and self._curr_explore_dir!=0
         def reverse_dir(self):
             self._last_explore_dirs=self._curr_explore_dir,self._last_explore_dirs[0]
             if self._curr_explore_dir>0:
                 self._curr_explore_dir=-1
             else:
                 self._curr_explore_dir=+1
+            self.stop_test()
         def increase(self):
             self._last_value=self._value
             self.explorer.log(f"increasing {self}\n")
@@ -112,6 +113,19 @@ class ReproParam:
         def revert(self):
             self.explorer.log(f"reverting {self}\n")
             self._value=self._last_value
+        def update_dir(self,dir):
+            self._last_explore_dirs=self._curr_explore_dir,self._last_explore_dirs[0]
+            self._curr_explore_dir=dir
+        def stop_test(self):
+            #stop test
+            if (abs(self._curr_explore_dir)==abs(self._last_explore_dirs[0]) and
+                    abs(self._last_explore_dirs[0])==abs(self._last_explore_dirs[1]))==1:
+                    self.explorer.log(f"Stoping for {self}\n")
+                    #we never went in a specific direction
+                    #we are stopping
+                    self._last_explore_dirs=0,0#ensuring next time this param is pickup
+                    #it is not abandon immediately
+                    self._curr_explore_dir=0
         def assess_exploration(self,new_met,old_met):
             dir=self._curr_explore_dir
             if dir==0:#exploration successfull
@@ -120,6 +134,7 @@ class ReproParam:
             if new_met<=old_met:#progressing
                 dir+=dir/abs(dir)
                 #continue in the same direction
+                self.update_dir(dir)
             else:#regression
                 #reverting last update
                 _reverting_change=True
@@ -129,17 +144,10 @@ class ReproParam:
                     dir=+1
                 elif dir>0:
                     dir=-1
+                self.update_dir(dir)
                 #should we stop
-                if (abs(self._curr_explore_dir)==abs(self._last_explore_dirs[0]) and
-                    abs(self._last_explore_dirs[0])==abs(self._last_explore_dirs[1]))==1:
-                    self.explorer.log(f"Stoping for {self}\n")
-                    #we never went in a specific direction
-                    #we are stopping
-                    self._last_explore_dirs=0,0#ensuring next time this param is pickup
-                    #it is not abandon immediately
-                    dir=0
-            self._last_explore_dirs=self._curr_explore_dir,self._last_explore_dirs[0]
-            self._curr_explore_dir=dir
+                self.stop_test()
+                #dir set to 0 if needed
             return _reverting_change
         def exploration_finished(self):
             return self._curr_explore_dir==0
