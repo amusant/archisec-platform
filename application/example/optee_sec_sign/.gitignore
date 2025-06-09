@@ -5,6 +5,7 @@ bin
 *.img
 *.log
 *.ignore
+*.out
 mnt
 lib/libteec.so
 obj/
