@@ -1,0 +1,9 @@
+Global frequency set at 1000000000000 ticks per second
+============================================================
+EventQueue Dump  (cycle 0)
+------------------------------------------------------------
+<No Events>
+============================================================
+0 s (=) : sc_main Start of Simulation
+1080616 ns (=) : SCSlavePort recvAtomic hasn't been tested much
+1080616 ns (=) : Target Address out of range. Did you set an appropriate size and offset?

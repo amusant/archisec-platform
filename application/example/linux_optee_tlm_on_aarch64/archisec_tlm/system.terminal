@@ -1,0 +1,9 @@
+[    0.288271] /dev/vdb: Can't open blockdev
+mount: mounting /dev/vdb on /mnt failed: No such file or directory
+[    0.288822] EXT4-fs error (device vda): ext4_get_branch:171: inode #693: block 4181777462: comm sh: invalid block
+/usr/bin/xtest: line 1: syntax error: unexpected word (expecting ")")
+sh: /mnt/main: not found
+m5 bash script finished
+
+Welcome to Buildroot
+buildroot login: 
