@@ -35,6 +35,8 @@ install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	rm -rf $<
 pip-install:#$(install)
 	$(PREFIX)/bin/pip3 install $(install)
+pip-upgrade:#$(install)
+	$(PREFIX)/bin/pip3 install --upgrade pip
 python3:
 	LD_LIBRARY_PATH=$(PREFIX)/lib $(PREFIX)/bin/python3
 $(DL_DIR)/Python-%.tgz:$(DL_DIR)

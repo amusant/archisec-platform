@@ -25,7 +25,9 @@ TOOLCHAIN_LIB_PATH=$(RK_TOOLCHAIN)/local/lib64/:$(RK_TOOLCHAIN)/aarch64/aarch64-
 default:all
 
 auto: 
-	make -j$(JOBS) toolchains toolchains_python toolchains_openssl
+	make -j$(JOBS) toolchains toolchains_python 
+#	make -j$(JOBS) toolchains_openssl 
+	make -j$(JOBS) toolchains_pip_install_default
 	make -j$(JOBS) all
 #export AARCH32_PATH = $(ARM_TOOLCHAIN)
 #export AARCH32_CROSS_COMPILE= $(AARCH32_PATH)/bin/arm-none-linux-gnueabihf-
@@ -104,12 +106,13 @@ toolchains:
 #make toolchains_python
 toolchains_python:|toolchains
 	make -f build/python.mk
-	make toolchains_pip_install_default
 toolchains_openssl:|toolchains
 	make -f build/openssl.mk
 toolchains_pip:
+	make -f build/python.mk pip-upgrade
 	make -f build/python.mk pip-install 
 toolchains_pip_install_default:
+	make -f build/python.mk pip-upgrade
 	CRYPTOGRAPHY_DONT_BUILD_RUST=1 make -f build/python.mk pip-install install="telnetlib3 matplotlib pyelftools scons cryptography==3.4"
 
 toolchains_clean:
