@@ -3,16 +3,33 @@ import re
 def fix_param_path(path):
     return re.sub("\[(\d)(?:,.*?)\]","[\g<1>]",path)
 class ReproParam:
-        def __init__(self,explorer,name,paths:list,accessW, accessR,value_type):
+        def __init__(self,explorer,i,name,paths:list,accessW, accessR,value_type):
             self.paths=paths
             self.name=name
             self.accessW=accessW
             self.accessR=accessR
             self.value_type=value_type
             self._value=None
+            self._i=i
+            self._stalled=False
+            self._in_plateau=False
             self._curr_explore_dir=0
             self._last_explore_dirs=0,0
             self.explorer=explorer
+        def to_dict(self):
+            return {
+                "value": self._value,
+                "i":self._i,
+                "stalled":self._stalled,
+                "in_plateau":self._in_plateau,
+                "dirs":[self._curr_explore_dir,]+list(self._last_explore_dirs)
+            }
+        def from_dict(self,d):
+            self._value=d["value"]
+            self._in_plateau=d["in_plateau"]
+            self._stalled=d["stalled"]
+            self._curr_explore_dir=d["dirs"][0]
+            self._last_explore_dirs=d["dirs"][1:2]
         def __str__(self) -> str:
             return f"{self.name}={self._value}"
         def __repr__(self):
@@ -50,7 +67,6 @@ class ReproParam:
         def _inc_dec_minus(self,dir):
             #invert both direction
             self._inc_dec_int(-dir)
-            
         def _inc_dec_decode(self,dir):
              if self.value_type[2]=="MHZ":
                 self._inc_dec_suffix(dir,"MHz")
@@ -126,6 +142,8 @@ class ReproParam:
                     self._last_explore_dirs=0,0#ensuring next time this param is pickup
                     #it is not abandon immediately
                     self._curr_explore_dir=0
+                    self._stalled=True
+                    
         def assess_exploration(self,new_met,old_met):
             dir=self._curr_explore_dir
             if dir==0:#exploration successfull
@@ -156,6 +174,8 @@ class ReproParam:
             """
             dir=self._curr_explore_dir
             if dir==0:#choosing the best direction
+               self._stalled=False
+               self._in_plateau=False#avoid inconsitant states
                dir=self.go_best_dir()
             elif dir>0:
                 self.increase()

@@ -245,21 +245,24 @@ class ReprodutionExplorer:
         self.repro_params=[]
         #each entry is a ReproParam
         tmp=self._repro_params(self._config_dict)
+        i=0
         for p in tmp:
             name=p[1]
             paths=["system."+pa for pa in p[0]]
             W=p[2]
             R=p[3]
             ty=p[4]
-            self.repro_params.append(ReproParam(self,name,paths,W,R,ty))
+            self.repro_params.append(ReproParam(self,i,name,paths,W,R,ty))
+            i+=1
     def reset_pick_param(self):
         self._reset_pick_token=False
-        self._already_explored_params=[]
-        self._in_plateau_params=[]
+        for p in self.repro_params:
+            p._stalled=False
+            p._in_plateau=False
     def _pick_param(self,avoid_plateau=True):
-        valid_ind_list=[i for i in range(0,len(self.repro_params)) if not i in self._already_explored_params and not i in self._in_plateau_params]
+        valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i]._stalled and not self.repro_params[i]._in_plateau]
         if not avoid_plateau and len(valid_ind_list)==0:
-            valid_ind_list=[i for i in range(0,len(self.repro_params)) if not i in self._already_explored_params]
+            valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i]._stalled]
         if len(valid_ind_list)==0:
             return None
         i=random.randint(0,len(valid_ind_list)-1)
@@ -273,7 +276,12 @@ class ReprodutionExplorer:
             self.reset_pick_param()
         #trying while including plateau
         return self._pick_param(avoid_plateau=False)
-
+    def set_in_plateau(self,i):
+        self.repro_params[i]._in_plateau=True
+        self.log(f"{self.repro_params[i]} is in plateau\n")
+    def set_stalled(self,i):
+        self.repro_params[i]._stalled=True
+        self.log(f"{self.repro_params[i]} is stalled\n")
     def explore_next(self,curr_metric=None):
         if curr_metric is not None:
             last_metric=self._last_metric
@@ -288,17 +296,15 @@ class ReprodutionExplorer:
                     self.log("Exploration reverted\n")
                     #we are reverting last changes so metric should keep its old value
                     self._last_metric=last_metric
-                    #checking if param have been completly explored
-                    if self.repro_params[i].exploration_finished():
-                        self._already_explored_params.append(i)
+                    #if the current exploration dir is set to 0 the param is automatically set to stalled
+                        
                 else:
                     if curr_metric<last_metric:#only if strict progression
                         self._reset_pick_token=True
                         self.save_json("explorer.bu.json",metric=self._last_metric)
                         #self.reset_pick_param()#other param might need to be rechecked
                     else:#no strict progression but no revert -> plateau
-                        self._in_plateau_params.append(i)
-                        self.log(f"{self.repro_params[i]} is in plateau\n")
+                        self.set_in_plateau(i)
         else:
             if self._curr_explore_param is not None:
                 i=self._curr_explore_param
@@ -308,7 +314,6 @@ class ReprodutionExplorer:
         #correspond to metric value associated withq current state
         self.save_json(metric=self._last_metric)
         #pick a new param to explore
-        self.log(f"Already explored:{self._already_explored_params}\n")
         i=self.pick_param()
         if i is None:
             return False
@@ -322,7 +327,7 @@ class ReprodutionExplorer:
                 self.repro_params[i].explore_next()
             if not self.repro_params[i].valid_dir():
                 #no dir are valid
-                self._already_explored_params.append(i)
+                self.set_stalled(i)
                 i=self.pick_param()
                 if i is None:
                     return False
@@ -335,10 +340,7 @@ class ReprodutionExplorer:
         saved_dict={"params":{}}
         for i in range(len(self.repro_params)):
             p=self.repro_params[i]
-            saved_dict["params"][p.name]={"value":p.get_value(),"i":i}
-        saved_dict["explore_stall"]=self._already_explored_params
-        saved_dict["in_plateau"]=self._in_plateau_params
-        saved_dict["reset_pick_token"]=self._reset_pick_token
+            saved_dict["params"][p.name]=p.to_dict()
         if metric is not None:
             saved_dict["metric_value"]=metric
         with open(file,"w+") as f:  
@@ -358,17 +360,11 @@ class ReprodutionExplorer:
         with open(file,"r+") as f:
             saved_json=f.read()
             saved_dict=json.loads(saved_json)
-            file_coresp_dict={}
             for in_p in saved_dict["params"]:
-                in_v= saved_dict["params"][in_p]["value"]
-                in_i=int(saved_dict["params"][in_p]["i"])
                 for i in range(len(self.repro_params)):
                     p=self.repro_params[i]
                     if p.name==in_p:
-                        p.set_value(in_v)
-                        file_coresp_dict[in_i]=i
-            self._already_explored_params=self._json_coresp_i(file_coresp_dict,saved_dict["explore_stall"])
-            self._in_plateau_params=self._json_coresp_i(file_coresp_dict,saved_dict["in_plateau"])
+                        p.from_dict(saved_dict["params"][in_p])
             self._reset_pick_token=saved_dict["reset_pick_token"]
             if "metric_value"in saved_dict:
                 self._last_metric=saved_dict["metric_value"]
@@ -380,9 +376,7 @@ class ReprodutionExplorer:
     def log_state(self):
         for p in self.repro_params:
             self.log(f"{str(p)}\n")
-        self.log(f"Already explored:{self._already_explored_params}\n")
         self.log(f"last_metric:{self._last_metric}\n")
-        self.log(f"in_plateau:{self._in_plateau_params}\n")
     def extract_simvalues(self,gemapi:Gem5ScenarioAPI):
         self.log("extracting values\n")
         for p in self.repro_params:

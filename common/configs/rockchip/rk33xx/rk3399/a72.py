@@ -264,28 +264,6 @@ class RK3399_A72_mainBP(BiModeBP):
     RASSize = 48
     instShiftAmt = 2
   
-class RK3399_A72_mainBP_EXP(LocalBP):
-    #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
-    
-    #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
-    #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
-    #BTBTagSize = Param.Unsigned(16, "Size of the BTB tags, in bits")
-    #RASSize = Param.Unsigned(16, "RAS size") return adress stack
-    #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
-    
-    #LocalBP:
-    #localPredictorSize = Param.Unsigned(2048, "Size of local predictor")
-    #localCtrBits = Param.Unsigned(2, "Bits per counter")
-    
-    localPredictorSize = 2*4096
-    localCtrBits = 4
-    #choicePredictorSize = 1024
-    #choiceCtrBits = 3
-    BTBEntries = 2*2048
-    BTBTagSize = 16
-    RASSize = 64
-    instShiftAmt = 2
-    indirectBranchPred=RK3399_A72_indirectBP()
     
     
 class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
@@ -358,7 +336,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         response_latency =2#15
         mshrs = 2
         tgts_per_mshr = 2
-        write_buffers = 14
+        write_buffers = 1
         prefetch_on_access = True
         wb_invalidate_above = False
     class RK3399_A72_L1I(RK3399_A72_L1I):
@@ -366,9 +344,9 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         assoc = 3
         mshrs = 1
         tgts_per_mshr = 1
-        tag_latency = 3#2
-        data_latency =3#2
-        response_latency = 5#2
+        tag_latency = 4#2
+        data_latency =4#2
+        response_latency = 6#2
         is_read_only = True
     class RK3399_A72_L1D(RK3399_A72_L1D):
         size = '32kB'
@@ -378,7 +356,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         assoc = 2
         tgts_per_mshr = 1
         mshrs = 1
-        write_buffers = 5
+        write_buffers = 4
     class A72_PMU_EXP(ArmPMU):
         pmccntr_correction_factor=1
         pmccntr_correction_divider=1
@@ -443,7 +421,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     #One micro-op using the F1 pipeline
     #Up to two micro-ops using the Load or Store pipeline 
     ##8 issue queue
-    issueWidth = 6
+    issueWidth = 5
     wbWidth = 3
 
 
@@ -459,8 +437,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     numROBEntries = 128#128 ROB which connect to 8 per schedule queue
     
     #operator
-    LQEntries = 32
-    SQEntries = 16
+    LQEntries = 1
+    SQEntries = 1
     LSQDepCheckShift = 0
     LFSTSize = 2048
     SSITSize = 2048
@@ -471,8 +449,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             A72_Load(6,1)(),
             A72_Store(2,1)(),
             A72_FP(),#count2
-            A72_System_Reg(6,1,1)(),
-            A72_Barrier(21,19,1)(),
+            A72_System_Reg(8,1,1)(),
+            A72_Barrier(21,18,1)(),
         ]
 
 
@@ -495,9 +473,9 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             indirectHashTargets=True
             indirectSets=256
             indirectWays=4
-            indirectTagSize=16
-            indirectPathLength=3
-            indirectGHRBits=13
+            indirectTagSize=8
+            indirectPathLength=1
+            indirectGHRBits=8
             instShiftAmt=2
         #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
         #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
@@ -510,12 +488,12 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         #localCtrBits = Param.Unsigned(2, "Bits per counter")
 
         localPredictorSize = 8192
-        localCtrBits = 4
+        localCtrBits = 2
         #choicePredictorSize = 1024
         #choiceCtrBits = 3
-        BTBEntries = 2048
-        BTBTagSize = 16
-        RASSize = 64
+        BTBEntries = 1024
+        BTBTagSize = 8
+        RASSize = 32
         instShiftAmt = 2
         indirectBranchPred=RK3399_A72_indirectBP_EXP()
 

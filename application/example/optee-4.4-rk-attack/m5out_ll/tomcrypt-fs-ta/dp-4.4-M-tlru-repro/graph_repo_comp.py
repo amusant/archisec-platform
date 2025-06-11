@@ -89,7 +89,7 @@ relevant_config={
             },
         "response_latency":(0,20,"minus"),
         "mshrs":(1,32),
-        "tgts_per_mshr":(1,16),
+        #"tgts_per_mshr":(1,16),
         "write_buffers":(1,32),
         },
     },

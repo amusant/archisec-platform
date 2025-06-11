@@ -53,7 +53,7 @@ class RK3399_CCI_Interconnect(SystemXBar):
     forward_latency = 0
     response_latency = 0
     snoop_response_latency = 1
-    clk_domain=SrcClockDomain(clock="1600MHz")
+    clk_domain=SrcClockDomain(clock="1500MHz")
     # Use a snoop-filter by default
     snoop_filter = SnoopFilter(lookup_latency=0)
 
@@ -206,7 +206,7 @@ class RK3399_CCI_Bridge(Bridge):
     #)
     #clk_domain=SrcClockDomain(clock="400MHz")
     req_size = 1#Param.Unsigned(16, "The number of requests to buffer")
-    resp_size = 2# Param.Unsigned(16, "The number of responses to buffer")
+    resp_size = 4# Param.Unsigned(16, "The number of responses to buffer")
     #100MB/s@600Mhz,128bit(16 byte)
     delay ="10ns" # Param.Latency("0ns", "The latency of this bridge")
     
