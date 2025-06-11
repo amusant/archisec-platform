@@ -142,24 +142,9 @@ ubuntu_deps:
 #Clean specific optee-build
 deep-clean-rk-build-optee-%:rk-build-optee-%
 	rm -rf $<
-#OLD CLEAN
-clean_rkbuild:
-	rm -rf .repo
-	rm -rf buildroot
-	rm -rf dl
-	rm -rf linux
-	rm -rf out
-	rm -rf optee_benchmark
-	rm -rf optee_client
-	rm -rf optee_examples
-	rm -rf optee_os
-	rm -rf optee_test
-	rm -rf out-br
-	rm -rf rkdeveloptool
-	rm -rf trusted-firmware-a
-	rm -rf u-boot
-	rm -rf module_output
-	rm -rf firmware
+
+clean_all_rkbuild:
+	rm -rf rk-build-optee-*
 clean_all:
-	make clean_rkbuild
+	make clean_all_rkbuild
 	rm -rf toolchains
