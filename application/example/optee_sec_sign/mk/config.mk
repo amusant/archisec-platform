@@ -22,7 +22,7 @@ SE_LD_ROOT=$(TFA_TARGETROOT)
 #*******************************************************
 #Automatic Variable
 #*******************************************************
-CONFIG_FILE=optee_main.py
+CONFIG_FILE=config/optee_vexpress/optee_main.py
 
 
 CONFIG_CPUS_OPTIONS= --num-cores $(CPU_COUNT) --cpu-freq 1GHz --cpu $(CPU_TYPE) --add-l2

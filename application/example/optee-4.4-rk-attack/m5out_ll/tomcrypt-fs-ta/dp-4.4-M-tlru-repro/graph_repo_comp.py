@@ -253,7 +253,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     # In[4]:
 
 
-    fig=pyplot.figure()
+    fig,axes=pyplot.subplots(2,1)
     ref_p=ref_rec.data_p()
     p_dict={"d":data_rec.data_p()}
     add_datap_to_draw_dict(p_dict,old_recs,"old")
@@ -267,13 +267,15 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
         p_ref=[p for p in ref_p if p.index<max_i]
         print(len(p_ref),len(p_d))
         xvec=[p.index for p in p_d]
-        yvec=[]
+        yvecs=[[],[]]
         v=0
         for i in range(len(p_d)):
             if p_d[i].index==i and p_ref[i].index==i:
-                v+=abs(metric_v(p_d,i)-metric_v(p_ref,i))
-            yvec.append(v)
-        pyplot.plot(xvec,yvec,label=f"met_v{p_key}-met_ref")
+                yvecs[0].append(abs(metric_v(p_d,i)-metric_v(p_ref,i)))
+                v+=yvecs[0][-1]
+            yvecs[1].append(v)
+        axes[0].plot(xvec,yvecs[0],label=f"met_v{p_key}-met_ref")
+        axes[1].plot(xvec,yvecs[1],label=f"met_v{p_key}-met_ref")
     fig.set_size_inches(18.5, 10.5)
     pyplot.legend()
     fig.savefig("measure_v.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
