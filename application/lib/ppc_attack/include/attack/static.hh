@@ -1,0 +1,67 @@
+#include <array>
+#include <vector>
+#include <stddef.h>
+#include <cstdbool>
+#include <cstdint>
+#include <string>
+#include "easy_static.hh"
+#include "mode.hh"
+
+
+//time
+STATIC_INCLUDE_DEF(size_t PROGRAM_START,0);
+//size_t ATTACK_START;
+//size_t ATTACK_END;
+STATIC_INCLUDE_DEF(size_t PROGRAM_END,0);
+
+STATIC_INCLUDE_DEF(ATTACK_MODE_E ATTACK_MODE,FULL);
+STATIC_INCLUDE_DEF(uint32_t  AUTO_OFFSET,0x10);
+STATIC_INCLUDE_DEF(uint32_t  DEMO_INDEX,0x10);
+STATIC_INCLUDE_DEF(uint16_t  ASSOC,0);
+STATIC_INCLUDE_DEF(uint16_t  L1_ALIAS,0);
+STATIC_INCLUDE_DEF(uint16_t  VICTIM_THREAD,5);
+STATIC_INCLUDE_DEF(int16_t  ATTACK_THREAD,-1);
+STATIC_INCLUDE_DEF(int  PERFC_THREAD,1);
+
+//notifies the victim has entered the critical part
+STATIC_INCLUDE_DEF(volatile bool  USR_READY,false);
+//notifies that the victim has finished
+STATIC_INCLUDE_DEF(volatile bool  USR_FINISH,false);
+STATIC_INCLUDE_DEF(uint16_t  ANGRY_FLUSHER,0xffffu);
+STATIC_INCLUDE_DEF(bool  M5_MODE,false);
+STATIC_INCLUDE_DEF(bool  NO_VICTIM_MODE,false);
+
+STATIC_INCLUDE_DEF(bool  REVERSE,false);
+STATIC_INCLUDE_DEF(bool  ALWAYS_PRIME,false);
+STATIC_INCLUDE_DEF(bool  PRE_PRIME,false);
+
+STATIC_INCLUDE_DEF(bool  EXIT_RESET,false);
+STATIC_INCLUDE_DEF(bool  RES_UNCACHED,false);
+STATIC_INCLUDE_DEF(bool  VIC_UNCACHED,false);
+STATIC_INCLUDE_DEF(bool  TLRU_SHUFFLE,false);
+STATIC_INCLUDE_DEF(bool  NORMAL_SHUFFLE,false);
+STATIC_INCLUDE_DEF(std::string  PP_SHUFFLE_STR,"");
+STATIC_INCLUDE_DEF(const char*  PP_SHUFFLE_C_STR,NULL);
+STATIC_INCLUDE_DEF(bool  KERNEL_SMCC_HIGHJACK,false);
+STATIC_INCLUDE_DEF(bool  KERNEL_NO_RES_RESET,false);
+STATIC_INCLUDE_DEF(int  VICTIM_CACHE_UNSTUCKING,0);
+STATIC_INCLUDE_DEF(int  ATTACK_CACHE_UNSTUCKING,0);
+STATIC_INCLUDE_DEF(uint32_t  AUTO_BIT_COUNT,0);
+
+STATIC_INCLUDE_DEF(std::string  ATTACK_MOD_EN,"");
+STATIC_INCLUDE_DEF(std::string  CZOOM_KTHREAD,"");
+
+STATIC_INCLUDE_DEF(std::string VICTIM_PS_NAME,"");
+STATIC_INCLUDE_DEF(const char* VICTIM_PS_NAME_C_STR,NULL);
+STATIC_INCLUDE_DEF(std::string  AUTO_VICTIM_MODE,"autolock");
+STATIC_INCLUDE_DEF(size_t  FLUSH_ALL_PERIOD,0);
+STATIC_INCLUDE_DEF(uint64_t  MAX_ITT,0);
+STATIC_INCLUDE_DEF(std::vector<std::string>  victim_code_list,{});
+STATIC_INCLUDE_DEF(uint64_t  RES_SIZE_FROM_ARGS,0);
+
+STATIC_INCLUDE_DEF(size_t  ATTACK_SLOW_DOWN,0);
+
+extern"C" {//declared in tools.c
+    extern _Bool RT_PRIORITY_ENABLED;
+
+}

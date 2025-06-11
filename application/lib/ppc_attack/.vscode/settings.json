@@ -1,0 +1,17 @@
+{
+    "files.associations": {
+        "variant": "c",
+        "hugetlb.h": "c"
+    },
+    "C_Cpp.default.includePath": [
+        "../../../plat/arm-toolchain/local/aarch64-none-linux-gnu/include/",
+        "../../../plat/optee-rk/rk-build-optee-4.4.0/optee_os/out/arm/export-ta_arm64/include/",
+        "../../../plat/optee-rk/rk-build-optee-4.4.0/optee_os/out/arm/export-ta_arm64/host_include/",
+        "../../../plat/optee-rk/rk-build-optee-4.4.0/out-br/host/aarch64-buildroot-linux-gnu/sysroot/usr/include/",
+        "include/",
+        "../../../plat/optee-rk/rk-build-optee-4.4.0/linux/include",
+        "../../../plat/optee-rk/rk-build-optee-4.4.0/linux/arch/arm64/include",
+        "ppc",
+        "src/attack_mod",
+    ],
+}
