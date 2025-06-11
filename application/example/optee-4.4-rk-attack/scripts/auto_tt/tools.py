@@ -337,12 +337,13 @@ class ReprodutionExplorer:
         self.log(f"Simulation ready with {self.repro_params[i]}\n")
         return True
     def save_json(self,file="explorer.json",metric=None):
-        saved_dict={"params":{}}
+        saved_dict={"params":{},"reset_pick_token":False}
         for i in range(len(self.repro_params)):
             p=self.repro_params[i]
             saved_dict["params"][p.name]=p.to_dict()
         if metric is not None:
             saved_dict["metric_value"]=metric
+        saved_dict["reset_pick_token"]=self._reset_pick_token
         with open(file,"w+") as f:  
             f.write(json.dumps(saved_dict,indent=2))
     def _json_coresp_i(self,file_coresp_dict,in_list):

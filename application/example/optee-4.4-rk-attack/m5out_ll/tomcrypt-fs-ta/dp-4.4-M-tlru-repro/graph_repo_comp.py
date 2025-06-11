@@ -118,6 +118,12 @@ relevant_config={
     "perislv_inter":{
         None:"platform.perislv_inter",
         "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
+    },
+    "gics500":{
+        None:"platform.gics500",
+        "interrupts_latency":["interrupts_latency","_hr_values['interrupts_latency']",(0,100000,"ns",1)],#W,R,values
+        "dist_pio_delay":["dist_pio_delay","_hr_values['dist_pio_delay']",(0,100000,"ns",10)],#W,R,values
+        "redist_pio_delay":["redist_pio_delay","_hr_values['redist_pio_delay']",(0,100000,"ns",10)]#W,R,values
     }
 }
 from scripts.victim_graph import extract,raw,correlate,label_relate
