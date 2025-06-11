@@ -6,12 +6,13 @@ SRC_DIR=toolchains/src
 INSTALL_DIR=toolchains/local
 OPENSSL_SRC=$(SRC_DIR)/openssl
 
-default: $(OPENSSL_SRC) $(INSTALL_DIR)
+default: 
+
+	rm -rf $<
+$(INSTALL_DIR)/lib/libssl.so: | $(OPENSSL_SRC) $(INSTALL_DIR)
 	cd $< && ./Configure --prefix=$(realpath $(INSTALL_DIR)) linux-x86_64
 	make -C $<
 	make -C $< install
-	rm -rf $<
-
 $(SRC_DIR):
 	mkdir -p $@
 $(INSTALL_DIR):
