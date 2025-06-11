@@ -23,16 +23,19 @@ $(INSTALL_DIR):
 	mkdir -p $@/lib
 	ln -s lib $@/lib64
 
-install-python-%:$(SRC_DIR)/Python-% $(INSTALL_DIR)
+$(INSTALL_DIR)/lib/libpython3.so:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	cd $< && ./configure $(PYTHON_CONFIGURE_CMD) --enable-shared --with-suffix=d
 	make -C $< clean
 	make -C $< -j$(JOBS)
 	make -C $< install -j$(JOBS)
+$(INSTALL_DIR)/bin/python3.6:$(SRC_DIR)/Python-% $(INSTALL_DIR)
 	cd $< && ./configure $(PYTHON_CONFIGURE_CMD) --disable-shared 
 	make -C $< clean
 	make -C $< -j$(JOBS)
 	make -C $< install -j$(JOBS)
-	rm -rf $<
+install-python-%:
+	make $(INSTALL_DIR)/bin/python3.6 $(INSTALL_DIR)/lib/libpython3.so
+	rm -rf $(SRC_DIR)/Python-$*
 pip-install:#$(install)
 	$(PREFIX)/bin/pip3 install $(install)
 pip-upgrade:#$(install)
