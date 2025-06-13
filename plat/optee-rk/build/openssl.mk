@@ -10,9 +10,9 @@ default:
 
 	rm -rf $<
 $(INSTALL_DIR)/lib/libssl.so: | $(OPENSSL_SRC) $(INSTALL_DIR)
-	cd $< && ./Configure --prefix=$(realpath $(INSTALL_DIR)) linux-x86_64
-	make -C $<
-	make -C $< install
+	cd $(OPENSSL_SRC) && ./Configure --prefix=$(realpath $(INSTALL_DIR)) linux-x86_64
+	make -C $(OPENSSL_SRC)
+	make -C $(OPENSSL_SRC) install
 $(SRC_DIR):
 	mkdir -p $@
 $(INSTALL_DIR):
