@@ -92,7 +92,7 @@ rk-build-optee-%:
 	ln -s ../build $@/build 
 	ln -s ../toolchains $@/toolchains
 	ln -s ../build/makefile.mk $@/makefile
-rk-build-optee-%-all:rk-build-optee-%
+rk-build-all-optee-%:rk-build-optee-%
 	make -C $< all
 
 all: rk-build-optee-$(OPTEE_VERSION)
