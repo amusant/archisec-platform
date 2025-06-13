@@ -82,6 +82,27 @@ class ClusterBasedSystem():
         if args.add_l2:
             for cluster in self._clusters:
                 cluster.addL2(cluster.clk_domain)
+        #Configuring ISA cache proxies
+        for cluster in self._clusters:
+            for cpu in cluster.active_cpus():
+                cpu.isa[0].dcaches=[]
+                if hasattr(cpu,"icache"):
+                    print(cpu,"icache:",type(cpu.icache))
+                    cpu.isa[0].icache=cpu.icache
+                else:
+                    cpu.isa[0].icache=m5.objects.NULL
+                if hasattr(cpu,"dcache"):
+                    print(cpu,"dcache:",type(cpu.dcache))
+                    cpu.isa[0].dcaches.append(cpu.dcache)
+                else:
+                    cpu.isa[0].dcaches.append(m5.objects.NULL)
+                if hasattr(cluster,"l2"):
+                    print(cpu,"L2 cache:",type(cluster.l2))
+                    cpu.isa[0].dcaches.append(cluster.l2)
+                else:
+                    cpu.isa[0].dcaches.append(cpu.dcache)
+                cpu._peer_cpu.isa[0].icache=cpu.isa[0].icache
+                cpu._peer_cpu.isa[0].dcaches=cpu.isa[0].dcaches
         #if args.add_l3:
         #    max_clock_cluster = max(self._clusters,
         #                            key=lambda c: c.clk_domain.clock[0])
@@ -201,7 +222,7 @@ class ClusterBasedSystem():
             cpu.workload = workload
     
     def generic_init(self,args, **kwargs):
-        cpu_class = cpu_types[args.cpu][0]
+        cpu_class = cpu_types[args.cpu]
         mem_mode = cpu_class.memory_mode()
         mem_size=args.mem_size
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
@@ -287,7 +308,7 @@ class ClusterBasedSystem():
             CpuCluster(self,
                            self.num_cores(),
                            args.cpu_freq, "1.0V",
-                           *cpu_types[args.cpu],
+                           cpu_types[args.cpu],
                            ),
         ]
         if self.is_fullsystem():
@@ -308,7 +329,7 @@ class SESystem(System,ClusterBasedSystem):
     def __init__(self, args, **kwargs):
         self._fullsystem=False
                 
-        cpu_class = cpu_types[args.cpu][0]
+        cpu_class = cpu_types[args.cpu]
         mem_mode = cpu_class.memory_mode()
         mem_size=args.mem_size
         self._num_needed_core=min(len(args.se_binary),args.num_cores)
@@ -333,7 +354,7 @@ class OpteeSystem(ArmSystem,ClusterBasedSystem):
     def __init__(self, args, **kwargs):
         self._fullsystem=True
         self._num_needed_core=args.num_cores 
-        cpu_class = cpu_types[args.cpu][0]
+        cpu_class = cpu_types[args.cpu]
         mem_mode = cpu_class.memory_mode()
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
         if args.readfile and not os.path.isfile(args.readfile):
@@ -354,6 +375,6 @@ def create_cow_image(name):
     return image;
 
 def system_accelerate(system):
-    cpu_class = cpu_types["atomic"][0]
+    cpu_class = cpu_types["atomic"]
     mem_mode = cpu_class.memory_mode()
     system.cpu_cluster=FastCpuCluster()

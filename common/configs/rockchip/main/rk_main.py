@@ -1,21 +1,14 @@
 import os
-import shutil
 import m5
 from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
-import signal
-import argparse
 import sys
 m5.util.addToPath('../..')
 m5.util.addToPath('config')
 from m5.util.dot_writer import do_dot, do_dvfs_dot
 from m5.util.dot_writer_ruby import do_ruby_dot
-import m5.debug
 import m5.core
-
-
-from optee_tools import *
 
 from contextlib import redirect_stderr
 import optee_m5out
@@ -55,11 +48,17 @@ def run(args):
                 print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
                 sys.exit(event.getCode())
 
-
+def build_gem5_root_and_system(args):
+    #late import
+    import rk_system
+    importlib.reload(rk_system)
+    root = Root(full_system=True,sim_quantum=1)
+    root.system = rk_system.RkSystem(args)
+    return root
 
 def main(restart_msg):
     from optee_args import main_args
-    from rk_restartmsg import parse_and_apply_restart_msg
+    from g5_restartmsg import parse_and_apply_restart_msg
     global root
     args = main_args()
     #backup mode (updating backup if needed)
@@ -84,11 +83,8 @@ def main(restart_msg):
         m5.core.setOutputDir(m5.options.outdir)
     else:
         optee_m5out.init_m5out(args)
-    #late import
-    import rk_system
-    importlib.reload(rk_system)
-    root = Root(full_system=True,sim_quantum=1)
-    root.system = rk_system.RkSystem(args)
+    
+    root = build_gem5_root_and_system(args)
     root.apply_config(args.param)
     parse_and_apply_restart_msg(args,root,restart_msg)
     if args.build_bootpoint:

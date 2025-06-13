@@ -29,7 +29,7 @@ class ReproParam:
             self._in_plateau=d["in_plateau"]
             self._stalled=d["stalled"]
             self._curr_explore_dir=d["dirs"][0]
-            self._last_explore_dirs=d["dirs"][1:2]
+            self._last_explore_dirs=d["dirs"][1:]
         def __str__(self) -> str:
             return f"{self.name}={self._value}"
         def __repr__(self):

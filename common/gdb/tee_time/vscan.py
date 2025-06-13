@@ -8,21 +8,21 @@ from tee_time.tt_ini import TeeTimeIniFile
 import my_commands
 
 from tee_time.vs_lib import kep
-from tee_time.tt_gem5 import TEETimeGem5Interface
+from tee_time.tt_gem5 import TTGem5_ScriptHandler,TEETimeGem5Interface
 
 
 
 
 
 
-class VictimScanBase(TEETimeGem5Interface,VictimScanHandlerBase):
+class VictimScanBase(TTGem5_ScriptHandler,VictimScanHandlerBase):
    
     def setup(self):
         kep_list=kep.gen_label_list(self.LABEL_CSV_FILE())
         super().setup_vs(kep_list)
     def scenario_end(self):
         pass #user defined scenario end
-    def __init__(self,scenario_name="victim_scan"):
+    def __init__(self,scenario_name="victim_scan",tt_gem5_intf=TEETimeGem5Interface()):
 
         self._vs_scenario_name=scenario_name
         gdb.execute("set pagination off")
@@ -32,7 +32,7 @@ class VictimScanBase(TEETimeGem5Interface,VictimScanHandlerBase):
         #*****************auto configure script***********************
         print("Auto configure")
         THREAD_COUNT=len(gdb.selected_inferior().threads())
-        self.INI=TeeTimeIniFile("gdb.ini")
+        self.setup_tt_interface(tt_gem5_intf)
 
         #monitor("fast")
         

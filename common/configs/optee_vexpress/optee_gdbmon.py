@@ -20,13 +20,9 @@ import m5.debug
 import workloads
 from common.Caches import *
 from common import ObjectList
-from optee_misc import *
-from optee_cluster import *
 from optee_args import *
-from optee_system import *
 from optee_tools import *
 from contextlib import redirect_stderr
-from optee_cachecheck import *
 from optee_monfun import *
 import code
 import readline
@@ -35,8 +31,10 @@ import readline
 #fun are function like fun(root,code,match,line)
 #return True to quit
 GDB_MONITOR_FUNC=[
-    ("^debug_flag:(\w+):(on|off)",0,debug_flag),
+    ("^debug_flag:(\w+)(?::(on|off)|)",0,debug_flag),
     ("^interact",0,interact),
+    ("^restart:(.*)",0,restart_gem5),
+    ("^restart_msg:(\d+):(.*)",0,restart_gem5_msg),
     ("^i$",1,interact),
     ("^disableAttack$",0,gdbDisableAttack),
     ("^dumpCacheRaw:",0,dumpCacheRaw),
@@ -58,9 +56,11 @@ GDB_MONITOR_FUNC=[
     ("^m5out",0,m5out),
     ("^translate:(\d+),(\d+)",0,translate),
     ("^phyWp:(.+)",0,setPhysicalWp),
-    ("^setenv:(.+),(.*)",0,setenv),
+    ("^setenv:([^,]+),(.*)",0,setenv),
     ("exec:(.+)",0,mon_exec),
-    ("^fs_se",0,fullsystem_systemcall)
+    ("^fs_se",0,fullsystem_systemcall),
+    ("^elf:(\d+),(.+)",0,add_elf_file),
+    ("^updateStats",0,update_stats)
 ]
 
 def handle_GBD_MONITOR(message,root,args):

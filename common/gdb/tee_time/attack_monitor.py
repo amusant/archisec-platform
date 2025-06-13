@@ -10,13 +10,13 @@ from tee_time.vs_lib import kep,run_function_on_thread
 
 
 from tee_time.vs_lib.ini_param import IniFile
-from tee_time.tt_gem5 import TEETimeGem5Interface
+from tee_time.tt_gem5 import TTGem5_ScriptHandler,TEETimeGem5Interface
 from attack_helper.res_extract import AttackResExtracter
 
 
 
 
-class AttackMonitorBase(TEETimeGem5Interface,AM_HandlerBase,):
+class AttackMonitorBase(TTGem5_ScriptHandler,AM_HandlerBase,):
     def setup(self):
         kep_list=kep.gen_label_list(self.LABEL_CSV_FILE())
         super().setup_am(kep_list)
@@ -27,7 +27,7 @@ class AttackMonitorBase(TEETimeGem5Interface,AM_HandlerBase,):
         if self.launching_from_attack_start():
             return False
         return super().GO_FAST_ENABLED()
-    def __init__(self,scen_name="attack_monitor"):
+    def __init__(self,scenario_name="attack_monitor",tt_gem5_intf=TEETimeGem5Interface()):
         gdb.execute("set pagination off")
         #my_commands.TelnetHandler.open("system.terminal")
 
@@ -35,8 +35,8 @@ class AttackMonitorBase(TEETimeGem5Interface,AM_HandlerBase,):
         #*****************auto configure script***********************
         print("Auto configure")
         THREAD_COUNT=len(gdb.selected_inferior().threads())
-        self.openINI()
-        self._am_scenario_name=scen_name
+        self.setup_tt_interface(tt_gem5_intf)
+        self._am_scenario_name=scenario_name
         #fix INI
         #if self.am_scenario_ini_group()!=None and self.INI["attack"]!=None:
         #    for p in self.INI["attack"].keys():
@@ -45,7 +45,7 @@ class AttackMonitorBase(TEETimeGem5Interface,AM_HandlerBase,):
         
         #normal init
         m5env=self.INI["m5env"].__dict__()
-        attack_monitor_m5env=self.INI.scenario_m5env_ini(scen_name)
+        attack_monitor_m5env=self.INI.scenario_m5env_ini(scenario_name)
         super().__init__("schedule",m5env)
         self.setupBp.set_m5env(attack_monitor_m5env)
         #configuring scan

@@ -18,19 +18,20 @@ from common.Caches import *
 from common import ObjectList
 from optee_misc import *
 from contextlib import redirect_stderr
+import optee_cpu
 have_kvm = "ArmV8KvmCPU" in ObjectList.cpu_list.get_names()
 have_fastmodel = "FastModelCortexA76" in ObjectList.cpu_list.get_names()
 class CpuCluster(SubSystem):
     def __init__(self, system,  num_cpus, cpu_clock, cpu_voltage,
-                 cpu_type,fast_cpu_type, l1i_type, l1d_type, wcacheI_type, wcacheD_type, l2_type):
+                 cpu_config:optee_cpu.Vexpress_cpu_config):
         super(CpuCluster, self).__init__()
-        self._cpu_type = cpu_type
-        self._fast_cpu_type=fast_cpu_type
-        self._l1i_type = l1i_type
-        self._l1d_type = l1d_type
-        self._wcacheI_type = wcacheI_type
-        self._wcacheD_type = wcacheD_type
-        self._l2_type = l2_type
+        self._cpu_type = cpu_config.slow_cpu_type
+        self._fast_cpu_type=cpu_config.fast_cpu_type
+        self._l1i_type = cpu_config.l1i_type
+        self._l1d_type = cpu_config.l1d_type
+        self._wcacheI_type = cpu_config.tlbi_type
+        self._wcacheD_type = cpu_config.tlbd_type
+        self._l2_type = cpu_config.l2_type
         self._system= system
         self._fast_mode=False
         
@@ -131,6 +132,7 @@ class CpuCluster(SubSystem):
         #for idx in range(len(oth_cpus)):
             #oth_cpus[idx].mmu.connectWalkerPorts(self.toL2Bus.cpu_side_ports,self.toL2Bus.cpu_side_ports)
         self.toL2Bus.mem_side_ports = self.l2.cpu_side
+        self.l2.tags=TagTracker(tags=self.l2.tags)
 
     def addPMUs(self, ints, events=[]):
         """

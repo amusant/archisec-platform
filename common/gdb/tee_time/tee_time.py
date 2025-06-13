@@ -5,29 +5,26 @@ from tee_time.vs_lib.kep_base_toolbox import PRINT
 import importlib
 import sys
 import traceback
-from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5,GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT,SimpleCommand
+from gdb_config import RESETABLE_GDB_GEM5,SimpleCommand
 import gdb
-
+from tee_time.tt_gem5 import TEETimeGem5Interface,TTGem5_ScriptHandler
 
 global tee_time_conf,vbase,scenario_counter
 vbase=None
 tee_time_conf=None
-def tee_time_next(msg=""):
-    global scenario_counter
-    scenario_counter=scenario_counter+1
-    RESTART_GEM5(msg)#Exit gem5 by restarting it
+
 class Gem5ScenarioAPI():
-    def __init__(self,tmp_handler,reset_count):
+    def __init__(self,tmp_handler:TTGem5_ScriptHandler,reset_count):
         self._reset_count=reset_count
         self._handler=tmp_handler
     def run_next(self,msg):
         if self._handler.GEM5_EXIT_ENABLED():
-            tee_time_next(msg)
+            self._handler.tee_time_next(msg)
     def get_restart_counter(self):
         return self._reset_count
     def run_restart(self,msg,from_cpt):
         self._handler._next_scenario=self.curr_scenario()
-        RESTART_GEM5(msg,delayed=True,from_cpt=from_cpt)
+        self._handler.GEM5().restart_gem5(msg,delayed=True,from_cpt=from_cpt)
     def set_next_scenario(self,scen_name):
         self._handler._next_scenario=scen_name
     def curr_scenario(self):
@@ -42,7 +39,7 @@ TEE_TIME_SCENARIOS={
     "vscan":VictimScanBase,
     "m5env":M5envScriptHandler,
 }
-def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS):
+def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS,tt_gem5_intf_type=TEETimeGem5Interface):
     def main_f(reset_count,):
         global vbase,tee_time_conf,scenario_counter
         next_scenario_name=None
@@ -61,13 +58,14 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS):
                 raise e
         else:
             scenario_counter=0
-            SimpleCommand("tt_next",lambda args:tee_time_next(args))
+            SimpleCommand("tt_next",lambda args:vbase.tee_time_next(args))
             SimpleCommand("tt_pyend",lambda args:vbase.scenario_end())
             SimpleCommand("tt_pyend_reload",lambda args:vbase.scenario_end(True))
             scenario_list=tee_time_conf.split(",")
             if scenario_counter>=len(scenario_list):
                 #do nothing
-                GDB_GEM5_INTERRUPT()
+                if vbase is not None:
+                    vbase.GEM5().gdb_gem5_interrupt()
                 return 
 
             #determining first scenario
@@ -91,11 +89,17 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS):
                 self._next_scenario=None
                 if scenario_counter+1<len(self.tt_scenario_list):
                     self._next_scenario=self.tt_scenario_list[scenario_counter+1]
-                super().__init__()
+                super().__init__(scenario_name=name,tt_gem5_intf=tt_gem5_intf_type())
+            def tee_time_next(self,msg=""):
+                global scenario_counter
+                scenario_counter=scenario_counter+1
+                self.GEM5().restart_gem5(msg)#Exit gem5 by restarting it
             def scenario_end(self,reload=False):
                 end_python=None
                 with TeeTimeIniFile("gdb.ini") as INI:
                     end_python=INI["general"]["tt_auto_python_script"]
+                if end_python is None or end_python=="":
+                    self.tee_time_next()
                 try:
                     sys.path.append(".")
                     mod=importlib.import_module(end_python.replace(".py",""))
@@ -106,10 +110,10 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS):
                     traceback.print_exc(file=sys.stdout)
             def SCENARIO_END(self):
                 self.scenario_end()
-                return      
+                return
             def GEM5_EXIT(self):
                 self.scenario_end()
-                tee_time_next()
+                self.tee_time_next()
             def GEM5_EXIT_ENABLED(self):
                 #proceed to next step if it exists
                 #do no restart if they are no more scenario to run
@@ -121,7 +125,7 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS):
         PRINT(f"Running[{scenario_counter}]: {next_scenario_name}, reset={reset_count}")
         vbase=_TMPHandler(next_scenario_name)
         if reset_count>0:#following reset automatically continue the execution
-            GDB_GEM5_CONTINUE()
+            vbase.GEM5().gdb_gem5_continue()
     return main_f
 if __name__ == "__main__":
-    RESETABLE_GDB_GEM5(tt_main_f(TEE_TIME_SCENARIOS))
+    RESETABLE_GDB_GEM5(tt_main_f(TEE_TIME_SCENARIOS,tt_gem5_intf_type=TEETimeGem5Interface))

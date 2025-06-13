@@ -1,13 +1,107 @@
 import gdb
 from tee_time.tt_ini import TeeTimeIniFile
-from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
+from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5, GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT
 from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
 from attack_helper.res_extract import AttackResExtracter
 from tee_time.implem.base.base import ScriptHandlerBase
 import re
-class TEETimeGem5Interface (ScriptHandlerBase):
+class TEETimeGem5Interface():
+    def set_ini(self,tt_ini:TeeTimeIniFile):
+        self.tt_ini=tt_ini
+    #basic gem5 functions
+    def get_5out_dir(self):
+        return GET_M5OUT_DIR()
+    def take_checkpoint(self,name):
+        gdb.execute(f"monitor checkpoint:{name}")
+    def restart_gem5(self,msg,delayed=False,from_cpt=None):
+        RESTART_GEM5(msg,delayed,from_cpt)
+    def gdb_gem5_continue(self):
+        GDB_GEM5_CONTINUE()
+    def gdb_gem5_interrupt(self):
+        GDB_GEM5_INTERRUPT()
+    def get_simulator_cpt(self):
+        cpt=gdb.execute(f" monitor exec:print(root._cpt)",to_string=True)
+        return cpt
+    def is_systemcall(self):
+        return is_systemcall()
+    def is_fullsystem(self):
+        return is_fullsystem()
+    def m5_setenv(self,k,var):
+        return m5setenv(k,var)
+    def go_fast(self):
+        goFast()
+        th_count=len(gdb.selected_inferior().threads())
+        for thread in range(th_count):
+            cluster_i,cpu_i=self.thread_to_cluster_cpu(thread)
+            gdb.execute(f"anotateMMU {cluster_i}:{cpu_i}:off")
+    def go_slow(self):
+        goSlow()
+        th_count=len(gdb.selected_inferior().threads())
+        for thread in range(th_count):
+            cluster_i,cpu_i=self.thread_to_cluster_cpu(thread)
+            gdb.execute(f"anotateMMU {cluster_i}:{cpu_i}:on")
+    #GDB breakpoint and tick
+    def schedule_step(self,thread,inst_count,reason):
+        return gdb.execute(f"monitor step:{thread},{inst_count},{reason}")
+    def get_gdb_reason(self):
+        return gdb.execute("monitor getGdbReason",to_string=True)
+    def get_simulator_tick(self):
+        return int(gdb.execute("monitor tick",to_string=True))
+    def thread_to_cluster_cpu(self,thread):
+        if thread <4:
+            return 0,thread
+        else:
+            return 1,thread-4
+    #Cache FLUSH CMD
+    def CLUSTER_SIMOBJECT(self,cluster_i):
+        return f'system.cpu_cluster[{cluster_i}]'
+    def L2_SIMOBJECT(self,thread):
+        cluster_i,cpu_i=self.thread_to_cluster_cpu(thread)
+        return f"{self.CLUSTER_SIMOBJECT(cluster_i)}.l2"
+    def L1_SIMOBJECT(self,thread,cache):
+        cluster_i,cpu_i=self.thread_to_cluster_cpu(thread)
+        cluster_simobject=self.CLUSTER_SIMOBJECT(cluster_i)
+        return f"{cluster_simobject}.active_cpus()[{cpu_i}].{cache}"
+    def CACHE_SIMOBJECT(self,thread,cache):
+        if cache=="l2":
+            return self.L2_SIMOBJECT(thread)
+        elif cache in ["dcache","icache"]:
+            return self.L1_SIMOBJECT(thread,cache)
+        else:
+            raise BaseException(f"unknown cache type:{cache}")
+    def dump_cache_cmd(self,thread,cache="l2"):
+        cluster_i,cpu_i=self.thread_to_cluster_cpu(thread)
+        if cache=="l2":
+            return f"monitor dumpCacheRaw:{cluster_i},{cache}"
+        elif cache in ["dcache","icache"]:
+            return f"monitor dumpCacheRaw:{cluster_i},{cpu_i},{cache}"
+        else:
+            raise BaseException(f"unknown cache type:{cache}")
+    def end_track_cmd(self,thread,cache):
+        """
+        possibility for cache: "dcache, l2 , icache
+        """
+        return f"monitor exec:print({self.CACHE_SIMOBJECT(thread,cache)}.tags.finishTracking())"
+    def start_track_cmd(self,thread,cache="l2"):
+        """
+        possibility for cache: "dcache, l2 , icache
+        """
+        return f"monitor exec:{self.CACHE_SIMOBJECT(thread,cache)}.tags.startTracking()"
+    def flush_l2_cmds(self,thread):
+        return [f"monitor exec:{self.L2_SIMOBJECT(thread)}.memEvict()"]
+
+    def flush_l1_cmds(self,thread,cache="dcache"):
+        """return flush_l1_cmds
+        Args:
+            cpu (int): thread number 
+            cache (str, optional): icache or dcache. Defaults to "dcache".
+        """
+        return [f"monitor exec:{self.L1_SIMOBJECT(thread,'dcache')}.memEvict()"]
+    def get_cache_assoc(self,cpu,cache="l2"):
+        return int(gdb.execute(f"monitor exec:print(str({self.CACHE_SIMOBJECT(thread,cache)}.assoc))",to_string=True))
+class TTGem5_ScriptHandler():
     #allow specific scenario settings
-    _vs_scenario_name="vctim_scan"
+    _vs_scenario_name="victim_scan"
     _am_scenario_name="attack_monitor"
     def am_scenario_ini_group(self):
         return self.INI[self._am_scenario_name]
@@ -15,53 +109,51 @@ class TEETimeGem5Interface (ScriptHandlerBase):
         return self.INI[self._vs_scenario_name]
     #Integrate configuration acquisition from INI and gem5 access
     TRACKER_MODE="n_hit"
+    _tmp_label_file=None
     L2_FLUSH=True
     L1_FLUSH=True
     TRACKER_ADD_ORIGIN=True
     DROP_UNSECURE=True
     ATTACK_THREAD=0
     VICTIM_THREAD=1
-    def openINI(self):
+    def CACHE_TARGET(self):
+        return "l2"
+    def setup_tt_interface(self,itf:TEETimeGem5Interface):
         self.INI=TeeTimeIniFile("gdb.ini")
+        self.gem5_itf=itf
+        self.gem5_itf.set_ini(self.INI)
+    def GEM5(self)->TEETimeGem5Interface:
+        return self.gem5_itf
     def RUN_OUT_DIR(self):
-        return GET_M5OUT_DIR()
+        return self.GEM5().get_5out_dir()
     def GET_CONNECT_TIME(self):
        return GET_CONNECT_TIME()
     def SCHEDULE_STEP_CALL(self,thread,inst_count,reason):
-        return gdb.execute(f"monitor step:{thread},{inst_count},{reason}")
+        return self.GEM5().schedule_step(thread,inst_count,reason)
     def GET_GDB_REASON_CALL(self):
-        return gdb.execute("monitor getGdbReason",to_string=True)
+        return self.GEM5().get_gdb_reason()
     def GET_SIMULATOR_TICK_CALL(self):
-        return int(gdb.execute("monitor tick",to_string=True))
+        return self.GEM5().get_simulator_tick()
     def THREAD_TO_CPU(self,thread):
         return thread-4
     def FLUSH_VICTIM(self):
         return self.vs_scenario_ini_group()("flush_victim").flag(False)
     #Cache FLUSH CMD
     def FLUSH_L2_CMDS(self):
-        return [f"monitor exec:{self.L2_SIMOBJECT()}.memEvict()"]
-    def CLUSTER_SIMOBJECT(self):
-        return f'system.cpu_cluster[{self.CLUSTER_TARGET()}]'
-    def L2_SIMOBJECT(self):
-        return f"{self.CLUSTER_SIMOBJECT()}.l2"
-    def L1_SIMOBJECT(self,cpu,cache):
-        return f"{self.CLUSTER_SIMOBJECT()}.active_cpus()[{cpu}].{cache}"
+        return self.GEM5().flush_l2_cmds(self.ATTACK_THREAD)
     def FLUSH_L1_CMDS(self):
         if self.FLUSH_VICTIM():
-            return [
-            f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.ATTACK_THREAD),'dcache')}.memEvict()",
-            f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.ATTACK_THREAD),'icache')}.memEvict()",
-            f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.VICTIM_THREAD),'dcache')}.memEvict()",
-            f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.VICTIM_THREAD),'icache')}.memEvict()",
-            ]
+            return (self.GEM5().flush_l1_cmds(self.ATTACK_THREAD,"dcache")+
+            self.GEM5().flush_l1_cmds(self.ATTACK_THREAD,"icache")+
+            self.GEM5().flush_l1_cmds(self.VICTIM_THREAD,"dcache")+
+            self.GEM5().flush_l1_cmds(self.VICTIM_THREAD,"icache"))
         else:
-            return [
-            f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.ATTACK_THREAD),'dcache')}.memEvict()",
-            f"monitor exec:{self.L1_SIMOBJECT(self.THREAD_TO_CPU(self.ATTACK_THREAD),'icache')}.memEvict()",
-            ]
+            return (self.GEM5().flush_l1_cmds(self.ATTACK_THREAD,"dcache")+
+            self.GEM5().flush_l1_cmds(self.ATTACK_THREAD,"icache"))
     def LABEL_CSV_FILE(self):
         if hasattr(self,"_tmp_label_file"):
-            return self._tmp_label_file
+            if self._tmp_label_file is not None:
+                return self._tmp_label_file
         return self.INI["general"]["label"]
     def GEM5_EXIT(self):
         return self.INI["general"]("M5_EXIT").flag(False)
@@ -71,10 +163,10 @@ class TEETimeGem5Interface (ScriptHandlerBase):
         return "victim_scan.log"
     def ASSOC(self):
         if not hasattr(self,"__assoc"):
-            self.__asoc=int(gdb.execute(f"monitor exec:print(str({self.L2_SIMOBJECT()}.assoc))",to_string=True))
+            self.__asoc=self.GEM5().get_cache_assoc(self.ATTACK_THREAD,"l2")
         return self.__asoc
     def launching_from_attack_start(self):
-        cpt=gdb.execute(f" monitor exec:print(root._cpt)",to_string=True)
+        cpt=self.GEM5().get_simulator_cpt()
         cpt=cpt.split("/")[-1]
         return "attack_start" in cpt
     def WAIT_AT_ATTACK_END(self):
@@ -117,42 +209,34 @@ class TEETimeGem5Interface (ScriptHandlerBase):
     def HAS_1KDS_NO_REVERSE(self):
         return self.am_scenario_ini_group()("1KDS_NO_REVERSE").flag(False)
     def IS_SYSTEMCALL(self):
-        return is_systemcall()
+        return self.GEM5().is_systemcall()
     def IS_FULLSYSTEM(self):
-        return is_fullsystem()
+        return self.GEM5().is_fullsystem()
     def M5_SET_ENV(self,k,var):
-        return m5setenv(k,var)
+        return self.GEM5().m5_setenv(k,var)
     def GO_FAST_ENABLED(self):
         return self.INI["general"]("FAST").flag(True)
     def take_checkpoint(self,name):
-        gdb.execute(f"monitor checkpoint:{name}")
+        self.GEM5().take_checkpoint(name)
     def GO_FAST(self):
-        goFast()
+        self.GEM5().go_fast()
     def GO_SLOW(self):
-        goSlow()
-        gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{1}:on")
-        gdb.execute(f"anotateMMU {self.CLUSTER_TARGET()}:{0}:on")
+        self.GEM5().go_slow()
     def OUTPUT_GDB(self):
         return "output.gdb"
     def EXTRACT_RES_OUT(self):
         return "extract.res"
     def ATTACK_OUTPUT(self):
         return "system.platform.uart2.terminal"
-    def CACHE_TARGET(self):
-        return "l2"
-    def CLUSTER_TARGET(self):
-        return "1"
     def GET_EXTRACTER(self):
         return AttackResExtracter(self.EXTRACT_RES_OUT(),[conf.config_id for conf in self.kds_config.values()])
      #Command for VSCAN
-    def DUMP_TARGET(self):
-        return f"{self.CACHE_TARGET()},{self.DUMP_TARGET()}"
     def DUMP_CACHE_CMD(self):
-        return f"monitor dumpCacheRaw:{self.CLUSTER_TARGET()},{self.CACHE_TARGET()}"
+        return self.GEM5().dump_cache_cmd(self.VICTIM_THREAD,self.CACHE_TARGET())
     def FIN_TRACK_CMD(self):
-       return f"monitor exec:print(system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.tags.finishTracking())"
+       return self.GEM5().end_track_cmd(self.VICTIM_THREAD,self.CACHE_TARGET())
     def TRACK_CMD(self):
-        return f"monitor exec:system.cpu_cluster[{self.CLUSTER_TARGET()}].{self.CACHE_TARGET()}.tags.startTracking()"
+        return self.GEM5().start_track_cmd(self.VICTIM_THREAD,self.CACHE_TARGET())
     
     def _GET_VICTIM_ELFI(self):
         _elf_file=self.INI["general"]["VICTIM_ELF"]

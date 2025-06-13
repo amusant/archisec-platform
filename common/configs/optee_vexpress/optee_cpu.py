@@ -19,23 +19,45 @@ from optee_misc import *
 # the cache class may be 'None' if the particular cache is not present.
 HPI_WalkCacheI=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
 HPI_WalkCacheD=HPI.HPI_WalkCache if hasattr(HPI, 'HPI_WalkCache') else None
+
+class Vexpress_cpu_config:
+    fast_cpu_type=AtomicSimpleCPU
+    slow_cpu_type=MinorCPU
+    l1d_type=L1D
+    l1i_type=L1I
+    tlbd_type=WalkCache
+    tlbi_type=WalkCache
+    l2_type=L2
+    @classmethod
+    def memory_mode(cls):
+        return cls.slow_cpu_type.memory_mode()
+
+class Vexpress_Minor_config(Vexpress_cpu_config):
+    pass
+class Vexpress_Atomic_config(Vexpress_cpu_config):
+    slow_cpu_type=AtomicSimpleCPU
+    l1d_type=None
+    l1i_type=None
+    tlbd_type=None
+    tlbi_type=None
+    l2_type=None
+class Vexpress_HPI_config(Vexpress_cpu_config):
+    slow_cpu_type=HPI.HPI
+    l1d_type=HPI_DCache
+    l1i_type=HPI_ICache
+    tlbd_type=HPI_WalkCacheD
+    tlbi_type=HPI_WalkCacheI
+    l2_type=HPI_L2
+
+class Vexpress_Timing_config(Vexpress_HPI_config):
+    slow_cpu_type=TimingSimpleCPU
+class Vexpress_O3_config(Vexpress_HPI_config):
+    slow_cpu_type=DerivO3CPU
 cpu_types = {
-    "atomic" : ( AtomicSimpleCPU, AtomicSimpleCPU, None, None, None,None, None),
-    "minor" : (MinorCPU,AtomicSimpleCPU,
-               L1I, L1D,
-               WalkCache,WalkCache,
-               L2),
-    "timing" : (TimingSimpleCPU,AtomicSimpleCPU,
-               HPI_ICache, HPI_DCache,
-              HPI_WalkCacheI,HPI_WalkCacheD,
-              HPI_L2),
-    "hpi" : ( HPI.HPI,AtomicSimpleCPU,
-              HPI_ICache, HPI_DCache,
-              HPI_WalkCacheI,HPI_WalkCacheD,
-              HPI_L2),
-    "O3" : ( DerivO3CPU,AtomicSimpleCPU,
-              HPI_ICache, HPI_DCache,
-              HPI_WalkCacheI,HPI_WalkCacheD,
-              HPI_L2)
+    "atomic" : Vexpress_Atomic_config,
+    "minor" : Vexpress_Minor_config,
+    "timing" : Vexpress_Timing_config,
+    "hpi" : Vexpress_HPI_config,
+    "O3" : Vexpress_O3_config
 }
 

@@ -11,27 +11,49 @@ import argparse
 import sys
 m5.util.addToPath('../..')
 
-from common import SysPaths
-from common import MemConfig
-from common import ObjectList
-from common.cores.arm import HPI
 from m5.util.fdthelper import *
 import m5.debug
-import workloads
-from common.Caches import *
 from common import ObjectList
-from optee_misc import *
-from optee_cluster import *
 from optee_args import *
-from optee_system import *
 from optee_tools import *
 from contextlib import redirect_stderr
-from optee_cachecheck import *
+import g5_fork_handler
 import code
 import readline
 
-#function are fun(root,code,match,line):
+def update_stats(root,code,m,line):
+    m5.stats.dump()
+#tools
+def _sendToGdb(root,msg):
 
+    if hasattr(root,"_print_fifo"):
+        root._print_fifo.write(msg)
+    else:
+        root.system.workload.sendToGdb(msg)
+
+def dump_cache(cache,root):
+    tags=cache.dumpCacheTags()
+    _sendToGdb(root,tags)
+
+#monitor functions
+
+#function are fun(root,code,match,line):
+def establish_pipe(root,code,m,line):
+    fifo=m.groupe(1)
+    root._print_fifo=os.mkfifo(fifo)
+    #only fondamental signal
+    root.system.workload.sendToGdb()
+
+def restart_gem5(root,code,m,line):
+    _sendToGdb(root,"Restarting GEM5\n")
+    msg=m.group(1)
+    g5_fork_handler.restart_gem5(msg.replace("§","\n"))
+ 
+def restart_gem5_msg(root,code,m,line):
+    _sendToGdb(root, "Updating restart GEM5\n")
+    counter=int(m.group(1))
+    msg=m.group(2)
+    g5_fork_handler.append_restart_message(counter,msg.replace("§","\n"))   
 def debug_flag(root,code,m,line):
     f=m.group(1)
     on_off=m.group(2)
@@ -43,8 +65,10 @@ def debug_flag(root,code,m,line):
             m5.debug.flags[f].enable()
             print("debug flag",f,"switched on")
     else:
-        print("debug flag",f,"don't exist")
-
+        if f=="list":
+            _sendToGdb(root,",".join(m5.debug.flags))
+        else:
+            print("debug flag",f,"don't exist")
 def interact(root,c,m,line):
     try:
             code.interact(local=locals())
@@ -129,6 +153,11 @@ def restore(root,code,m,c):
     cpt_dir = os.path.join(m5.options.outdir, name)
     checkpoint_restore(root,cpt_dir)
 
+def add_elf_file(root,code,m,c):
+    offset=int(m.group(1))
+    file_name=m.group(2)
+    root.system.workload.loadSymbolFromElf(file_name,offset)
+
 def flush(root,code,m,c):
     m5.memWriteback(root)
     m5.memInvalidate(root)
@@ -145,11 +174,11 @@ def step(root,code,m,c):
 
 def fast(root,code,m,c):
     root.system.fast()
-    root.system.workload.sendToGdb("switching cpu to fast\n")
+    _sendToGdb(root,"switching cpu to fast\n")
     
 def slow(root,code,m,c):
     root.system.slow()
-    root.system.workload.sendToGdb("switching cpu to slow\n")
+    _sendToGdb(root,"switching cpu to slow\n")
 
 def stdout(root,code,m,c):
     change_stdout(m.group(1))
@@ -158,40 +187,48 @@ def pmccntr(root,code,m,c):
     i=int(m.group(1))
     j=int(m.group(2))
     print("PMCCNTR:",i,",",j,":",root.system._clusters[i].active_cpus()[j].isa[0].pmu.get_PMCCNTR())
-    root.system.workload.sendToGdb(str(root.system._clusters[i].cpus[j].isa[0].pmu.get_PMCCNTR()))
+    _sendToGdb(root,str(root.system._clusters[i].cpus[j].isa[0].pmu.get_PMCCNTR()))
 
-def tick(root,code,m,c):
-    root.system.workload.sendToGdb(str(m5.curTick()))
+def tick(root,c,m,line):
+    #try:
+    #        code.interact(local=locals())
+    #except SystemExit:
+    #        pass
+    _sendToGdb(root,str(m5.curTick()))
     
 def m5out(root,code,m,c):
-    root.system.workload.sendToGdb(os.path.abspath(m5.options.outdir))
+    _sendToGdb(root,os.path.abspath(m5.options.outdir))
     
 def translate(root,code,m,c):
     addr=int(m.group(2))
     thread_id=int(m.group(1))
     r=root.system.workload.translateAddr(thread_id,addr)
-    root.system.workload.sendToGdb(hex(r))
+    _sendToGdb(root,hex(r))
 def setenv(root,code,m,c):
     key=m.group(1)
     value=m.group(2)
     root.system.setM5env(key,value)
-    root.system.workload.sendToGdb(f"m5env[{key}]={value}\n")
+    _sendToGdb(root,f"m5env[{key}]={value}\n")
 
 def setPhysicalWp(root,code,m,c):
     r=root.system.workload.setPhysicalWatch(bool(m.group(1)))
     
 def mon_exec(root,code,m,c):
+    def _print(msg):
+        _sendToGdb(root,msg)
     try:
-        exec(m.group(1),{"root":root,"system":root.system,"print":root.system.workload.sendToGdb})
+        _globals={"root":root,"system":root.system,"print":_print}
+    
+        exec(m.group(1),_globals)
     except BaseException as e:
-        root.system.workload.sendToGdb(str(e))
+        _sendToGdb(root,str(e))
         
 def gdbReason(root,code,m,c):
     r=root.system.workload.getGDBStopReason()
-    root.system.workload.sendToGdb(r)
+    _sendToGdb(root,r)
     
 def fullsystem_systemcall(root,code,m,c):
     if root.full_system:
-        root.system.workload.sendToGdb("fs")
+        _sendToGdb(root,"fs")
     else:
-        root.system.workload.sendToGdb("se")
+        _sendToGdb(root,"se")

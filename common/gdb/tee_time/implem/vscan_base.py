@@ -73,7 +73,7 @@ class VictimScanHandlerBase(ScriptHandlerBase,CacheTracker):
         _elf_file_system_name=""
         _elf_type="ta"
         return self._get_elfi(_elf_file,_elf_type,_elf_file_system_name)
-    def SCAN(self):
+    def SCAN(self)->DynamicVScan:
         return self.scan
     def VS_POLICY(self):
         return self.vs_policy

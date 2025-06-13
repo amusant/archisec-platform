@@ -67,7 +67,7 @@ gdb-attack:
 gdb-vscan:
 	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/vscan.py'
 gdb-tee-time:
-	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/tee-time.py'
+	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/tee_time.py'
 
 gdb-monitor:
 	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/attack_monitor.py'
