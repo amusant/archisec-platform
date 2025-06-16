@@ -12,13 +12,13 @@ REPOS=buildroot linux optee_client optee_os optee_test optee_examples\
  optee_client u-boot trusted-firmware-a
 
 all:|$(REPOS) toolchains 
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make install-m5
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH) make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
+	PATH="$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH)" make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
+	PATH="$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH)" make install-m5
+	PATH="$(RK_TOOLCHAIN_LOCAL)/bin:$(PATH)" make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
 all_wsl:toolchains
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make install-m5
-	PATH=$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH) make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
+	PATH="$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH)" make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
+	PATH="$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH)" make install-m5
+	PATH="$(RK_TOOLCHAIN_LOCAL)/bin:$(SIMPLE_PATH)" make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS)
 #*****************************
 #OPTEE
 #*****************************
@@ -37,7 +37,7 @@ clean_u-boot:
 #buildroot
 #*****************************
 build_buildroot:
-	PATH=$(SIMPLE_PATH) make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS) buildroot
+	PATH="$(SIMPLE_PATH)" make -C build -f $(ROCKPI4_MK) -j$(JOBS) $(ROCKPI4_MK_OPTIONS) buildroot
 config_buildroot:
 	make -C out-br menuconfig
 clean_buildroot:

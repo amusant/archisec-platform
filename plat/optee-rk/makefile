@@ -94,6 +94,8 @@ rk-build-optee-%:
 	ln -s ../build/makefile.mk $@/makefile
 rk-build-all-optee-%:rk-build-optee-%
 	make -C $< all
+rk-build-all-wsl-optee-%:rk-build-optee-%
+	make -C $< all_wsl
 
 all: rk-build-optee-$(OPTEE_VERSION)
 	make -C $< all
