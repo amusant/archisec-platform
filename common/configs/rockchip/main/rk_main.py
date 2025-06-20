@@ -54,6 +54,7 @@ def build_gem5_root_and_system(args):
     importlib.reload(rk_system)
     root = Root(full_system=True,sim_quantum=1)
     root.system = rk_system.RkSystem(args)
+    root.system.fs_init(args)
     return root
 
 def main(restart_msg):

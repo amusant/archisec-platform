@@ -298,25 +298,18 @@ class RK3399_Platform(RkPlatform):
         int_el2_s_phys=ArmPPI(num=20, int_type="IRQ_TYPE_LEVEL_LOW"),
         int_el2_s_virt=ArmPPI(num=19, int_type="IRQ_TYPE_LEVEL_LOW"),
     )
-    def setupBootLoader(self, cur_sys, loc, boot_loader=None):
-        if boot_loader is None:
-            boot_loader = [loc("boot_foundation.arm64")]
-        super().setupBootLoader(cur_sys, boot_loader)
         
 
     def _in_cci_devices(self):
         return[self.cci500,
                self.pmucru,
-                self.intmem1, 
-            
-                
                 self.pmutimer0_1,
                 self.pmu,
                 self.pmugrf,
                 self.pmusgrf,
                ]
     def _in_cci_memory(self):
-        return []
+        return [self.intmem1,]
     def _perilp_memory(self):
         return [self.bootrom,self.intmem0_bootrom,
             self.intmem0,
@@ -460,8 +453,9 @@ class RK3399_Platform(RkPlatform):
     
     cci_m0=RK3399_CCI_Bridge()
     cci_m1=RK3399_CCI_Bridge()
-    def __init__(self,system, **kwargs):
-        super().__init__()
+    def __init__(self,args,system, **kwargs):
+        super().__init__(system=system)
+        #setup PowerManagmentUnit
         self.pmu.setup(system)
         #system.membus
         #self.uart2._function=uartPacket
@@ -478,21 +472,18 @@ class RK3399_Platform(RkPlatform):
         #self.system_watchdog.clk_domain = self.dcc.osc_sys
         #self.watchdog.clk_domain = self.clock32KHz
 
-    def attachPciDevice(self, device, *args, **kwargs):
-        device.host = self.pci_host
-        self._num_pci_dev += 1
-        device.pci_bus = 0
-        device.pci_dev = self._num_pci_dev
-        device.pci_func = 0
-        self._attach_device(device, *args, **kwargs)
-    def config_system(self,system):
+    def config_system(self):
+        system=self.system
         system.voltage_domain = VoltageDomain(voltage="1.V")
         system.clk_domain = SrcClockDomain(
             clock="60MHz",
             voltage_domain=system.voltage_domain)
+        if hasattr(self.gics500, 'cpu_addr'):
+            system.gic_cpu_addr = self.gic500.cpu_addr
+
     def attach_interconnect(self,cpu_clusters):
         for cluster in cpu_clusters:
-                print("connecting cluster to insterconnect:",cluster)
+                print("connecting cluster to interconnect:",cluster)
                 cluster.connectMemSide(self._cci_inter)
                 cluster.connectTLB(self._cci_inter)
         for d in self._in_cci_devices():

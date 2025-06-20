@@ -176,6 +176,7 @@ class ReproParam:
             if dir==0:#choosing the best direction
                self._stalled=False
                self._in_plateau=False#avoid inconsitant states
+               self._last_explore_dirs=0,0
                dir=self.go_best_dir()
             elif dir>0:
                 self.increase()

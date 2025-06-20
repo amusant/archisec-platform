@@ -3,129 +3,6 @@
 import re
 import scripts.auto_tt.tools as auto_tt
 import importlib
-
-relevant_config={
-    "a72":{
-        None:"cpu_cluster[1]",
-        "cpus":{
-            None:"cpus[0,1]",
-            "l1d":{None:"dcache",
-            "data_tag":{
-                None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10,"minus")],#increasing this param tend to decrease the norm
-            },
-            "response_latency":(0,10,"minus"),
-            "mshrs":(1,4),
-            #"tgts_per_mshr":(1,16),
-            "write_buffers":(1,32),
-            },
-            "l1i":{None:"icache",
-            "data_tag":{
-                None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10,"minus")],
-            },
-            "response_latency":(0,10,"minus"),
-            "mshrs":(1,4),
-            #"tgts_per_mshr":(1,16,),
-            },
-            "commitWidth":(1,16),
-            "squashWidth":(1,16),
-            "wbWidth":(1,16),
-            "issueWidth":(1,16),
-            "dispatchWidth":(1,16),
-            "LQEntries":(1,64),
-            "SQEntries":(1,64),
-            "branchPred":{
-                "localPredictorSize":(256,8192,"2pow"),
-                "localCtrBits":(1,8,"2pow"),
-                "BTBEntries":(256,8192,"2pow"),
-                "BTBTagSize":(4,32,),
-                "RASSize":(16,128,),
-                "indirectBranchPred":{
-                    "indirectSets":(16,1024,"2pow"),
-                    "indirectWays":(2,32,"2pow"),
-                    "indirectTagSize":(2,32,),
-                    "indirectPathLength":(1,16,),
-                    "indirectGHRBits":(2,24,),
-                }
-            },
-            "ALU":{
-                None:"fuPool.FUList[0].opList[0]",
-                "opLat":(1,3,"minus"),
-            },
-            "ComplexIntMul":{
-                None:"fuPool.FUList[1].opList[0]",
-                "opLat":(1,10,"minus"),
-            },
-            "ComplexIntDiv":{
-                None:"fuPool.FUList[1].opList[1]",
-                "opLat":(1,12,"minus"),
-            },
-            "Load":{
-                None:"fuPool.FUList[2].opList[0]",
-                "opLat":(1,10,"minus"),
-            },
-            "Store":{
-                None:"fuPool.FUList[3].opList[0]",
-                "opLat":(1,10,"minus"),
-            },
-            "miscReg":{
-                None:"fuPool.FUList[5].opList[0]",
-                "opLat":(1,10,"minus"),
-            },
-            "InstBarrier":{
-                None:"fuPool.FUList[6].opList[0]",
-                "opLat":(1,30,"minus"),
-            },
-            "MemBarrier":{
-                None:"fuPool.FUList[6].opList[1]",
-                "opLat":(1,30,"minus"),
-            }
-        },
-        "l2":{
-        "data_tag":{
-                None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10,"minus")],
-            },
-        "response_latency":(0,20,"minus"),
-        "mshrs":(1,32),
-        #"tgts_per_mshr":(1,16),
-        "write_buffers":(1,32),
-        },
-    },
-    "cci_inter":{
-        None:"membus",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
-        },
-    "cci_master":{
-        None:("platform.cci_m0","platform.cci_m1"),
-        "req_size":(1,32),
-        "resp_size":(1,32),
-        "delay":["delay","_hr_values['delay']",(0,100000,"ns",10)]#W,R,values
-    },
-    "main_inter":{
-        None:"platform.main_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
-    },
-    "perihp_inter":{
-        None:"platform.perihp_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
-    },
-    "perilp_inter":{
-        None:"platform.perilp_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
-    },
-    "perislv_inter":{
-        None:"platform.perislv_inter",
-        "clock":["clk_domain.clock","clk_domain._hr_values['clock']",(100,3000,"MHZ",100)]#W,R,values
-    },
-    "gics500":{
-        None:"platform.gics500",
-        "interrupts_latency":["interrupts_latency","_hr_values['interrupts_latency']",(0,100000,"ns",1)],#W,R,values
-        "dist_pio_delay":["dist_pio_delay","_hr_values['dist_pio_delay']",(0,100000,"ns",10)],#W,R,values
-        "redist_pio_delay":["redist_pio_delay","_hr_values['redist_pio_delay']",(0,100000,"ns",10)]#W,R,values
-    }
-}
 from scripts.victim_graph import extract,raw,correlate,label_relate
 
 def metric_v(p_vec,i):
@@ -215,7 +92,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     fig=pyplot.figure()
     p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
     add_datap_to_draw_dict(p_dict,old_recs,"old")
-    add_datap_to_draw_dict(p_dict,old_recs,"best")
+    add_datap_to_draw_dict(p_dict,best_recs,"best")
 
     max_t=max([p.t for p in p_dict["d"]])
     max_i=100000
@@ -240,7 +117,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     ref_p=ref_rec.data_p()
     p_dict={"d":data_rec.data_p()}
     add_datap_to_draw_dict(p_dict,old_recs,"old")
-    add_datap_to_draw_dict(p_dict,old_recs,"best")
+    add_datap_to_draw_dict(p_dict,best_recs,"best")
     max_i=100000
     print(max_t)
     for p_key in p_dict:
@@ -263,7 +140,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     ref_p=ref_rec.data_p()
     p_dict={"d":data_rec.data_p()}
     add_datap_to_draw_dict(p_dict,old_recs,"old")
-    add_datap_to_draw_dict(p_dict,old_recs,"best")
+    add_datap_to_draw_dict(p_dict,best_recs,"best")
     max_i=100000
     print(max_t)
     for p_key in p_dict:
@@ -334,6 +211,40 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
         ax.legend()
     fig.set_size_inches(28.5, 10.5)
     fig.savefig("delta.histo.png",dpi=200,bbox_inches='tight',pad_inches=0)
+
+
+    reload_module(raw)
+    raw.LENGTH_INCH=150
+    raw.HEIGHT_INCH=4
+    raw.ROI_FOCUS=False
+    raw.NO_SPECIAL=False
+    raw.PT_SIZE=100
+    raw.DATA_COLOR_OFFSET=2
+    raw.REVERSE_CURV_ZORDER=False
+    raw.SPLIT_DATA_POINT=True
+    raw.draw(data_rec,filename="live.raw.png")
+
+    raw.draw([data_rec,ref_rec],filename="comp.raw.png")
+
+    reload_module(correlate)  
+    correlate.HORIZON_FACTOR=20
+    correlate.HEIGHT_INCH=4
+    correlate.LENGTH_INCH=24
+    correlate.PT_SIZE=200
+    correlate.WSPACE=0.1
+    correlate.VERTICAL=False
+    correlate.HSPACE=1
+    correlate.SMALL_FONT_SIZE=12
+    correlate.MEDIUM_FONT_SIZE=12
+    correlate.BIGGER_FONT_SIZE=20
+    correlate.TICK_PER_INCH=0.5
+    correlate.REVERSE_CURV_ZORDER=True
+    correlate.SPLIT_DATA_POINT=True
+    correlate.DRAW_ONLY_WND_IND=None
+    correlate.DATA_DRAW_MODE="scatter"#
+    correlate.window_draw(data_rec.all_p,no_control_group=True,path=data_rec.path(),filename="corr.wnd.svg")
+
+
     pyplot.close('all')
 
     print("POST SCENARIO SCRIPT FINISHED")
@@ -342,31 +253,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #rst_msg=gen_restart_msg_params(relevant_config,config,)
     #computing metric
 
-    
-    if __explore_manager is None:
-        importlib.reload(auto_tt)
-        __explore_manager=auto_tt.ReprodutionExplorer(relevant_config)
-        __explore_manager.extract_simvalues(scen_api)
-        ini_loaded=__explore_manager.load_json()
-        print("ini loaded:",ini_loaded)
-        if ini_loaded:
-            if __explore_manager.metric_valid():
-                __explore_manager.explore_next(None)#no new value to provide
-                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-                return
-            else:#acquiring value for current state
-                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-                return
-        else:
-            __explore_manager.extract_simvalues(scen_api)
-            if __explore_manager.explore_next(metric):
-                #recreating attack_start checkpoint
-                __explore_manager.export_simvalues_and_restart(scen_api,None)
-                return
-    else:
-        __explore_manager.extract_simvalues(scen_api)
-        if __explore_manager.explore_next(metric):
-            __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-            return
+    return
 
 

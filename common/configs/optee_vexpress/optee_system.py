@@ -372,7 +372,7 @@ def create_cow_image(name):
     """Helper function to create a Copy-on-Write disk image"""
     image = CowDiskImage()
     image.child.image_file = name
-    return image;
+    return image
 
 def system_accelerate(system):
     cpu_class = cpu_types["atomic"]

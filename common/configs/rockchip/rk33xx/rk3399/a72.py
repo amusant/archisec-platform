@@ -437,15 +437,15 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     numROBEntries = 128#128 ROB which connect to 8 per schedule queue
     
     #operator
-    LQEntries = 1
-    SQEntries = 1
+    LQEntries = 3
+    SQEntries = 2
     LSQDepCheckShift = 0
     LFSTSize = 2048
     SSITSize = 2048
     class A72_FUP_EXP(FUPool):
         FUList = [
             A72_Simple_Int(1,2)(),
-            A72_Complex_Int(1,12,2)(),
+            A72_Complex_Int(2,12,2)(),
             A72_Load(6,1)(),
             A72_Store(2,1)(),
             A72_FP(),#count2
@@ -472,10 +472,10 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             indirectHashGHR=True
             indirectHashTargets=True
             indirectSets=256
-            indirectWays=4
+            indirectWays=8
             indirectTagSize=8
             indirectPathLength=1
-            indirectGHRBits=8
+            indirectGHRBits=9
             instShiftAmt=2
         #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
         #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
@@ -487,8 +487,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         #localPredictorSize = Param.Unsigned(2048, "Size of local predictor")
         #localCtrBits = Param.Unsigned(2, "Bits per counter")
 
-        localPredictorSize = 8192
-        localCtrBits = 2
+        localPredictorSize = 4096
+        localCtrBits = 4
         #choicePredictorSize = 1024
         #choiceCtrBits = 3
         BTBEntries = 1024

@@ -44,9 +44,6 @@ class ClusterBasedSystem(RkSystemBase):
             #self.dmabridge.cpu_side_port = self.dmabus.mem_side_ports
             #self.iobridge.mem_side_port = self.iobus.cpu_side_ports
             #self.iobridge.cpu_side_port = self.membus.mem_side_ports
-
-            if hasattr(self.platform.gics500, 'cpu_addr'):
-                self.gic_cpu_addr = self.platform.gics500.cpu_addr
             self.platform.attach_interconnect(self._clusters)
 
 
@@ -153,28 +150,6 @@ class ClusterBasedSystem(RkSystemBase):
         #tests
         #self.platform.sdmmc.tryHandlePacket(0,bytes(8),8,True)
 
-    def create_mitigiation(self,mitigation_cls,args):
-        mitigation=None
-        if mitigation_cls is not None :
-            mitigation_cls = ObjectList.rh_mitigation_list.get(
-                mitigation_cls)
-            if issubclass(mitigation_cls, m5.objects.PARA):
-                mitigation = mitigation_cls(
-                    probability = args.rowhammer_para_probability
-                )
-            elif issubclass(mitigation_cls, m5.objects.CBFBased):
-                mitigation = mitigation_cls(
-                    nb_counters = args.rowhammer_cbf_nb_counters,
-                    counter_limit = args.rowhammer_cbf_count_limit,
-                    threshold = args.rowhammer_cbf_threshold,
-                    nb_hashes = args.rowhammer_cbf_nb_hashes,
-                    multipliers = args.rowhammer_cbf_multipliers,
-                    threshold_incr = args.rowhammer_cbf_threshold_incr,
-                    level = args.rowhammer_cbf_level
-                )
-        else :
-            mitigation = m5.objects.NULL
-        return mitigation
             
     def cpu_init(self,args):
         self._clusters = []
@@ -202,7 +177,7 @@ class ClusterBasedSystem(RkSystemBase):
     def fs_init(self,args, **kwargs):
 
         mem_mode = soc_conf[args.cpu].memory_mode()
-        mem_size="4GB"
+        mem_size=pi4_ddr4.RKPI4_DRAM_config.mem_size(args)
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
         want_caches = True if mem_mode == "timing" else False
 
@@ -212,11 +187,10 @@ class ClusterBasedSystem(RkSystemBase):
         
         #initiating GEM5 foundation platform
 
-        self.platform = soc_conf[args.cpu].platform_class(self)
-        self.platform.config_system(self)
+        self.platform = soc_conf[args.cpu].platform_class(args,self)
+        self.platform.config_system()
         self.membus = self.platform.build_interconnect()
-        if hasattr(self.platform.gics500, 'cpu_addr'):
-            self.gic_cpu_addr = self.platform.gic500.cpu_addr
+        
         
 
         
@@ -250,7 +224,7 @@ class ClusterBasedSystem(RkSystemBase):
         ''' Create and configure the system object. '''
         #system = SimpleSystem(want_caches,platform=platform(),mem_mode=mem_mode,r)
         #MemConfig.config_mem(args, self)
-        pi4_ddr4.config_rkpi4_dram(args,self,self.platform.get_dram_xbar())
+        pi4_ddr4.RKPI4_DRAM_config.config_mem(args,self,self.platform.get_dram_xbar())
 
         if args.semi_enable:
             self.semihosting = ArmSemihosting(
@@ -272,19 +246,6 @@ class ClusterBasedSystem(RkSystemBase):
         self.connect()
                 # Add CPU clusters to the system
 
-       
-
-
-         # Setup gem5's minimal Linux boot loader.
-        self.auto_reset_addr = False
-        
-        # Using GICv3
-        self.platform.gics500.gicv4 = False
-        self.highest_el_is_64 = True
-        self.release=Armv8()
-        self.release.add(ArmExtension('SECURITY'))
-        self.release.add(ArmExtension('VIRTUALIZATION'))
-        
         #workload is necessarily a Arm trysted firmware
         self.workload = RkPi4FsWorkload(
             args, self)
@@ -300,7 +261,7 @@ class RkSystem(ArmSystem,ClusterBasedSystem):
     ###*****************************************************
     ##INIT HERE
     ###*****************************************************
-    def __init__(self, args, **kwargs):
+    def __init__(self,args, **kwargs):
         self._fullsystem=True
         cpu_class = soc_conf[args.cpu]
         mem_mode = cpu_class.A72_slowCPU_type.memory_mode()
@@ -309,6 +270,4 @@ class RkSystem(ArmSystem,ClusterBasedSystem):
                 print("Error: m5 script %s does not exist" % args.readfile)
                 sys.exit(1)
         super(RkSystem, self).__init__(**kwargs,readfile=args.readfile,mem_mode=mem_mode)
-        
-        self.fs_init(args)
 

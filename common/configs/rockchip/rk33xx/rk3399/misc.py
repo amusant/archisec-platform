@@ -206,7 +206,7 @@ class RK3399_CCI_Bridge(Bridge):
     #)
     #clk_domain=SrcClockDomain(clock="400MHz")
     req_size = 1#Param.Unsigned(16, "The number of requests to buffer")
-    resp_size = 4# Param.Unsigned(16, "The number of responses to buffer")
+    resp_size = 6# Param.Unsigned(16, "The number of responses to buffer")
     #100MB/s@600Mhz,128bit(16 byte)
     delay ="10ns" # Param.Latency("0ns", "The latency of this bridge")
     
