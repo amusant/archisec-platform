@@ -8,7 +8,7 @@ from common.ObjectList import ObjectList
 from common.SysPaths import binary, disk
 class Abstract_FsWorkload(ArmFsWorkload):
     dtb_addr = 0
-
+    _disk_modes=["virtual","copy","original"]
     def __init__(self, args, system, **kwargs):
         super(Abstract_FsWorkload, self).__init__(**kwargs)
 

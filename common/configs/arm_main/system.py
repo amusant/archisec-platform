@@ -102,28 +102,7 @@ class ClusterBasedSystem(ArmSystem):
         #tests
         #self.platform.sdmmc.tryHandlePacket(0,bytes(8),8,True)
 
-    def create_mitigiation(self,mitigation_cls,args):
-        mitigation=None
-        if mitigation_cls is not None :
-            mitigation_cls = ObjectList.rh_mitigation_list.get(
-                mitigation_cls)
-            if issubclass(mitigation_cls, m5.objects.PARA):
-                mitigation = mitigation_cls(
-                    probability = args.rowhammer_para_probability
-                )
-            elif issubclass(mitigation_cls, m5.objects.CBFBased):
-                mitigation = mitigation_cls(
-                    nb_counters = args.rowhammer_cbf_nb_counters,
-                    counter_limit = args.rowhammer_cbf_count_limit,
-                    threshold = args.rowhammer_cbf_threshold,
-                    nb_hashes = args.rowhammer_cbf_nb_hashes,
-                    multipliers = args.rowhammer_cbf_multipliers,
-                    threshold_incr = args.rowhammer_cbf_threshold_incr,
-                    level = args.rowhammer_cbf_level
-                )
-        else :
-            mitigation = m5.objects.NULL
-        return mitigation
+
             
     def cluster_init(self,soc_conf:SoC_Config):
         self._clusters = []

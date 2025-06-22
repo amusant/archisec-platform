@@ -28,6 +28,13 @@ relevant_config={
             "mshrs":(1,4),
             #"tgts_per_mshr":(1,16,),
             },
+            "mmu":{
+                "itb_size":["itb.size","itb.size",(8,256,"2pow")],
+                "dtb_size":["dtb.size","dtb.size",(8,256,"2pow")],
+                "tlbl2_size":["l2_shared.size","l2_shared.size",(8,256,"2pow")],
+                "itb_throughput":["itb_walker.num_squash_per_cycle","itb_walker.num_squash_per_cycle",(1,10)],
+                "dtb_throughput":["dtb_walker.num_squash_per_cycle","dtb_walker.num_squash_per_cycle",(1,10)]
+            },
             "fetchBufferSize":(1,64,"2pow"),
             "fetchWidth":(1,16),
             "fetchQueueSize":(1,16),
@@ -151,6 +158,34 @@ def add_datap_to_draw_dict(draw_dict:dict,in_list:list,name="old"):
         r=old_recs[i]
         draw_dict[f"{name}[{i}]"]=r.data_p()
 
+def explorer_main(scen_api,metric):
+    global __main__call_counter,__explore_manager
+    if __explore_manager is None:
+        importlib.reload(auto_tt)
+        __explore_manager=auto_tt.ReprodutionExplorer(relevant_config)
+        __explore_manager.extract_simvalues(scen_api)
+        ini_loaded=__explore_manager.load_json()
+        print("ini loaded:",ini_loaded)
+        if ini_loaded:
+            if __explore_manager.metric_valid():
+                __explore_manager.explore_next(None)#no new value to provide
+                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+                return
+            else:#acquiring value for current state
+                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+                return
+        else:
+            __explore_manager.extract_simvalues(scen_api)
+            #recreating attack_start checkpoint
+            __explore_manager.export_simvalues_and_restart(scen_api,None)
+            return
+    else:
+        __explore_manager.extract_simvalues(scen_api)
+        if __explore_manager.explore_next(metric):
+            __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+            return
+
+
 __main__call_counter=0
 __explore_manager=None
 ref_rec,data_rec,best_recs,old_recs=None,None,{},[]
@@ -187,13 +222,20 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     extract.FullPoint.ABNORMAL_TIMING=1000
     extract.FullPoint.ABNORMAL_DELTA=300,400
     extract.FullPoint.ABNORMAL_AVERAGE=500
+    if ref_rec is None:
+        ref_rec=extract.do_from(".","output.res.3",gdbfile=None)
+
+    
+    if __explore_manager is None:
+        #the explorer has not started this run
+        return explorer_main(scen_api,None)
+    #loading new data REC
     new_data_rec=extract.do_from(FOLDER,"extract.res",gdbfile=None)
     new_data_rec._key_files={}
     for f in KEY_FILES:
         with open(f,"r") as fi:
             new_data_rec._key_files[f]=fi.read()
-    if ref_rec is None:
-        ref_rec=extract.do_from(".","output.res.3",gdbfile=None)
+
     if data_rec is None:
         data_rec=new_data_rec
     elif data_rec.all_t()[0:10]!=new_data_rec.all_t()[0:10]:
@@ -213,6 +255,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #sorting best_dict (and removing entry off podium)
     best_recs=dict(sorted(best_recs.items())[:3])
 
+    #starting Data processing
     import matplotlib.pyplot as pyplot
     metric=compute_metric(data_rec,ref_rec)
     data_rec._metric=metric
@@ -349,29 +392,5 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #computing metric
 
     
-    if __explore_manager is None:
-        importlib.reload(auto_tt)
-        __explore_manager=auto_tt.ReprodutionExplorer(relevant_config)
-        __explore_manager.extract_simvalues(scen_api)
-        ini_loaded=__explore_manager.load_json()
-        print("ini loaded:",ini_loaded)
-        if ini_loaded:
-            if __explore_manager.metric_valid():
-                __explore_manager.explore_next(None)#no new value to provide
-                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-                return
-            else:#acquiring value for current state
-                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-                return
-        else:
-            __explore_manager.extract_simvalues(scen_api)
-            #recreating attack_start checkpoint
-            __explore_manager.export_simvalues_and_restart(scen_api,None)
-            return
-    else:
-        __explore_manager.extract_simvalues(scen_api)
-        if __explore_manager.explore_next(metric):
-            __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
-            return
-
+    explorer_main(scen_api,metric)
 

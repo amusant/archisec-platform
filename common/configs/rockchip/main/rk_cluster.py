@@ -168,14 +168,15 @@ class CpuCluster(SubSystem):
             print("connect",self.l2,"->",bus)
             self.l2.mem_side=bus.cpu_side_ports
     #connecting TLB and arch MMUs
-    def connectTLB(self,system_bus):
-        if not hasattr(self,"l2"):
-            return
+    def get_toL2bus(self):
+        if hasattr(self,"l2"):
+            return self.toL2Bus
+        return None
+    def connectTLB(self,bus):
         cpus=self.active_cpus()
         for idx in range(len(cpus)):
             for port in cpus[idx].ArchMMU.walkerPorts():
                 cpu=cpus[idx]
-                bus= system_bus if not hasattr(self,"l2") else self.toL2Bus
                 print(str(cpu), "conecting TLB ->", str(bus))
                 exec(f"cpu.{port}=bus.cpu_side_ports")#connecting
     #def memInvalidate(self):

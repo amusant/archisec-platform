@@ -15,8 +15,8 @@ from common.Caches import *
 from common import ObjectList
 import rockchip.rk33xx.rk3399.soc as rk3399_soc
 from abstract.soc_configs import SoCCluster_Config
-
-class CpuCluster(SubSystem):
+from tools.cluster_tools import CpuClusterTools
+class CpuCluster(SubSystem,CpuClusterTools):
     def __init__(self, system, cluster_config:SoCCluster_Config):
         super(CpuCluster, self).__init__()
         self._system= system
@@ -109,8 +109,12 @@ class CpuCluster(SubSystem):
     def slow(self):
         if self._fast_mode:
             self.switch_cpus()
+    def get_toL2bus(self):
+        if hasattr(self,"l2"):
+            return self.toL2Bus
+        return None
     #connecting TLB and arch MMUs
-    def connectTLB(self,system_bus):
+    def connectTLB(self,bus):
         #adding walker cache
         tlbd_cache_type=self._cluster_config.tlbd_cache_type
         tlbi_cache_type=self._cluster_config.tlbi_cache_type
@@ -130,7 +134,6 @@ class CpuCluster(SubSystem):
         for idx in range(len(cpus)):
             for port in self._tlb_port:
                 cpu=cpus[idx]
-                bus= system_bus if not hasattr(self,"l2") else self.toL2Bus
                 print(str(cpu), "conecting TLB ->", str(bus))
                 exec(f"cpu.{port}=bus.cpu_side_ports")#connecting
     def addL1(self):
@@ -140,9 +143,6 @@ class CpuCluster(SubSystem):
         for idx in range(len(cpus)):
             l1i = None if l1i_type is None else l1i_type()
             l1d = None if l1d_type is None else l1d_type()
-            #tlbi_cache = None if tlbi_cache_type is None else tlbi_cache_type()
-            #tlbd_cache  = None if tlbd_cache_type is None else tlbd_cache_type()
-            #if(l1i!=None and l1d!=None):
             if l1i is not None and l1d is not None:
                 cpus[idx].addPrivateSplitL1Caches(l1i, l1d)
                 cpus[idx]._cached_ports=["icache.mem_side", "dcache.mem_side"]
@@ -161,9 +161,7 @@ class CpuCluster(SubSystem):
             cpus[idx]._peer_l2=self.l2
         oth_cpus=self.switchedOut_cpus()
         self.toL2Bus.mem_side_ports = self.l2.cpu_side
-    def _add_tag_tracker(self,cache):
-        if type(cache.tags)!=TagTracker:
-                cache.tags=TagTracker(tags=cache.tags)
+  
     def add_cache_tracker(self,):
         if hasattr(self,"l2"):
             self._add_tag_tracker(self.l2)
@@ -178,69 +176,7 @@ class CpuCluster(SubSystem):
                 self._add_tag_tracker(cpu.itb_walker_cache)
             if hasattr(cpu,"dtb_walker_cache"):
                 self._add_tag_tracker(cpu.dtb_walker_cache)
-    def ccsidr(self,cache):
-        ccsidr=0x0
-        #CCSIDR
-        #NumSets, bits [27:13]
-        #   (Number of sets in cache) - 1,  
-        #   therefore a value of 0 indicates 1 set in the cache.
-        #   The number of sets does not have to be a power of 2.
-        ccsidr|=((int(cache.size)//int(cache.assoc)//64)-1)<<13
-        #Associativity, bits [12:3]
-        #   (Associativity of cache) - 1, 
-        #   therefore a value of 0 indicates an associativity of 1. 
-        #   The associativity does not have to be a power of 2.
-        ccsidr|=(int(cache.assoc-1))<<3
-        #LineSize, bits [2:0]
-        #   (Log2(Number of bytes in cache line)) - 4. For example:
-        #   
-        #   For a line length of 16 bytes: Log2(16) = 4, LineSize entry = 0. This is the minimum line length.
-        #   For a line length of 32 bytes: Log2(32) = 5, LineSize entry = 1.
-        #64 byte line
-        ccsidr|=(int(math.log2(64))-4)<<(0)
-    def clidr(self,cpu):
-        clidr=0x0
-        #Ctype<n>, bits [3(n-1)+2:3(n-1)], for n = 7 to 1
-        #0b000 : no cache
-        #0b001 : instruction
-        #0b010 : data
-        #0b011: separate instruction and data
-        #0b100: Unified cache.
-        dcache=hasattr(cpu,"dcache")
-        icache=hasattr(cpu,"icache")
-        if dcache:
-            clidr|=(0b010)<<(0*3)
-        if icache:
-            clidr|=(0b001)<<(0*3)
-        if hasattr(self,"l2"):
-            clidr|=(0b100)<<(1*3)
-        #ICB, bits [32:30]
-        #0b000 -> 0b111 (number of the Inner cache boundary)
-        clidr|=(0)<<30
-        #LoC, bits [26:24]
-        clidr|=(2)<<24
-        #LoUIS, bits [23:21]
-        #Level of Unification Inner Shareable for the cache hierarchy.
-        clidr|=(1)<<21#LoUIS field of 0b001 to match current ARM implementations
-        #LoUU, bits [29:27]
-        #Level of Unification Uniprocessor for the cache hierarchy.
-        clidr|=(1)<<27
-        return clidr
-    def ccsidr_map(self,cpu):
-        #CSSELR_EL1, Cache Size Selection Register
-        #Level, bits [3:1]
-        #InD, bit [0]
-        #   0b0 Data or unified cache
-        #   0b1 Instruction
-        
-        ccsidr_map={}
-        if hasattr(cpu,"dcache"):
-            ccsidr_map[0]=cpu.dcache.ccsidr()
-        if hasattr(cpu,"icache"):
-            ccsidr_map[1]=cpu.icache.ccsidr()
-        if hasattr(self,"l2"):
-            ccsidr_map[2]=self.l2.ccsidr()
-        return ccsidr_map
+    
     def addPMUs(self, ints, events=[],int_type="IRQ_TYPE_LEVEL_LOW"):
         """
         Instantiates 1 ArmPMU per PE. The method is accepting a list of
@@ -282,6 +218,7 @@ class CpuCluster(SubSystem):
                 print("connect",cpus[idx],"->",bus)
                 cpus[idx].connectCachedPorts(bus.cpu_side_ports)
         else:
+            #l2 is the highest level port
             print("connect",self.l2,"->",bus)
             self.l2.mem_side=bus.cpu_side_ports
     def init_isa_config(self,):

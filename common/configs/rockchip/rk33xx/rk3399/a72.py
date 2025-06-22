@@ -97,8 +97,10 @@ def A72_Store(lat=4,_count=1):
 
 def A72_Barrier(instlat=1,memlat=1,_count=1):
     class _A72_Barrier(FUDesc):
-        opList = [OpDesc(opClass="MemBarrier", opLat=memlat, pipelined=False),
-        OpDesc(opClass="InstBarrier", opLat=instlat, pipelined=False)]
+        opList = [
+            OpDesc(opClass="InstBarrier", opLat=instlat, pipelined=False),
+            OpDesc(opClass="MemBarrier", opLat=memlat, pipelined=False)
+       ]
         count = _count
     return _A72_Barrier
 
@@ -325,7 +327,6 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
 
     branchPred = RK3399_A72_mainBP()
     
-    mmu=RK3399_A72_MMU()
     def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):
         RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)
 
@@ -360,7 +361,36 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     class A72_PMU_EXP(ArmPMU):
         pmccntr_correction_factor=1
         pmccntr_correction_divider=1
-    
+    class RK3399_A72_MMU_EXP(RK3399_A72_MMU):
+        class RK3399_A72EXP_TLBL2(ArmTLB):
+            size=1024
+        class RK3399_A72EXP_DTB(ArmTLB):
+            #size is the number of entries
+            size = 32
+        class RK3399_A72EXP_ITB(ArmTLB):
+            size = 48
+        class RK3399_A72EXP_ITBWalker(ArmTableWalker):
+            num_squash_per_cycle=2
+        class RK3399_A72EXP_DTBWalker(ArmTableWalker):
+            num_squash_per_cycle=2
+        class RK3399_A72EXP_ITBWalkerS2(ArmStage2TableWalker):
+            num_squash_per_cycle=2
+        class RK3399_A72EXP_DTBWalkerS2(ArmStage2TableWalker):
+            num_squash_per_cycle=2
+        l2_shared = RK3399_A72EXP_TLBL2(entry_type="unified", partial_levels=["L2"])
+        # L1 TLBs
+        itb = RK3399_A72EXP_ITB(entry_type="instruction", next_level=Parent.l2_shared)
+        dtb = RK3399_A72EXP_DTB(entry_type="data", next_level=Parent.l2_shared)
+        stage2_itb=RK3399_A72EXP_ITB(entry_type="instruction", next_level=Parent.l2_shared)
+        stage2_dtb=RK3399_A72EXP_DTB(entry_type="data", next_level=Parent.l2_shared)
+        #walkers
+        itb_walker=RK3399_A72EXP_ITBWalker()
+        dtb_walker=RK3399_A72EXP_DTBWalker()
+        stage2_itb_walker = RK3399_A72EXP_ITBWalkerS2()
+        stage2_dtb_walker = RK3399_A72EXP_DTBWalkerS2()
+        
+
+
     #Most of this cases are related to reversing wrong branch effect
     decodeToFetchDelay = 1
     renameToFetchDelay = 5#5
@@ -433,8 +463,9 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     forwardComSize = 32
     numPhysIntRegs = 64
     numPhysFloatRegs = 64
-    numIQEntries = 39#128 OP in flight
-    numROBEntries = 128#128 ROB which connect to 8 per schedule queue
+
+    numIQEntries = 22#128 OP in flight
+    numROBEntries = 32#128 ROB which connect to 8 per schedule queue
     
     #operator
     LQEntries = 3
@@ -475,7 +506,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             indirectWays=8
             indirectTagSize=8
             indirectPathLength=1
-            indirectGHRBits=9
+            indirectGHRBits=7
             instShiftAmt=2
         #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
         #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
@@ -493,23 +524,22 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         #choiceCtrBits = 3
         BTBEntries = 1024
         BTBTagSize = 8
-        RASSize = 32
+        RASSize = 31
         instShiftAmt = 2
         indirectBranchPred=RK3399_A72_indirectBP_EXP()
 
     branchPred = RK3399_A72_mainBP_EXP()
 
-    mmu=RK3399_A72_MMU()
     def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):
         RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)
 
 
        
 class RK3399_A72_Atomic(RK3399_AXX_Atomic,RK3399_A72_Base):
-    mmu=RK3399_A72_MMU()
+    pass
     
 
 class RK3399_A72_Timing(RK3399_AXX_Timing,RK3399_A72_Base):
-    mmu=RK3399_A72_MMU()
+    pass
     
 
