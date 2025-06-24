@@ -7,7 +7,7 @@ RMDIR= rmdir
 MKDIR= mkdir
 PWD=$(realpath $(shell pwd))
 #*************************************************************
-GEM5_PYTHONPATH = $(realpath $(GEM5_PATH)/configs/)
+GEM5_PYTHONPATH = $(realpath $(GEM5_PATH)/configs/):$(PWD)/config/common/
 GEM5_PATH?=$(realpath $(PWD)/../../../../gem5)
 
 

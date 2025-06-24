@@ -7,7 +7,6 @@ m5.util.addToPath('../..')
 from m5.util.fdthelper import *
 import m5.debug
 from common.Caches import *
-from rk_cluster import *
 
 
 

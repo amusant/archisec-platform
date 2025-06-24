@@ -59,5 +59,11 @@
         "typeinfo": "cpp",
         "utility": "cpp",
         "variant": "cpp"
-    }
+    },
+    "python.autoComplete.extraPaths": [
+        "../../../../gem5/src/python/"
+    ],
+    "python.analysis.extraPaths": [
+        "../../../../gem5/src/python/"
+    ],
 }

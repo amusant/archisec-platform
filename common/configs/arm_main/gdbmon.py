@@ -1,31 +1,8 @@
-import os
+
 import m5
 import re
-from m5.util import addToPath
-from m5.objects import *
-from m5.options import *
-import _m5.drain
-import _m5.core
-from _m5.stats import updateEvents as updateStatEvents
-import argparse
-import sys
-m5.util.addToPath('../..')
+from monfun import *
 
-from common import SysPaths
-from common import MemConfig
-from common import ObjectList
-from common.cores.arm import HPI
-from m5.util.fdthelper import *
-import m5.debug
-import workloads
-from common.Caches import *
-from common import ObjectList
-from optee_args import *
-from optee_tools import *
-from contextlib import redirect_stderr
-from optee_monfun import *
-import code
-import readline
 
 #(match,code,fun)
 #fun are function like fun(root,code,match,line)
@@ -64,6 +41,16 @@ GDB_MONITOR_FUNC=[
 ]
 
 def handle_GBD_MONITOR(message,root,args):
+    """ret
+
+    Args:
+        message (str): message sent with the "monitor" command
+        root (Root): root SimObject
+        args (ArgParser): gem5 config args
+
+    Returns:
+        bool: return true to exit gem5
+    """
     print("GDB mon:",message)
     cmds=message.split(";")
     for c in cmds:

@@ -66,7 +66,7 @@ class Rockpi4_RK339_TimingA72_Cluster(Rockpi4_RK339_A72_Cluster):
 
 
 class Rockpi4_RK3399_SoC(SoC_Config):
-    clusters=[Rockpi4_RK339_A72_Cluster,Rockpi4_RK339_A53_Cluster]
+    clusters=[Rockpi4_RK339_A53_Cluster,Rockpi4_RK339_A72_Cluster]
     platform_class=RK3399_Platform
     fs_workload=RkPi4FsWorkload
     se_workload=RkPi4SeWorkload
@@ -75,14 +75,14 @@ class Rockpi4_RK3399_SoC(SoC_Config):
     cache_line_size=64
 
 class Rockpi4_RK3399_A72_SoC(Rockpi4_RK3399_SoC):
-    clusters=[Rockpi4_RK339_A72_Cluster,Rockpi4_RK339_TimingA53_Cluster]
+    clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72_Cluster]
 
 
 class Rockpi4_RK3399_A53_SoC(Rockpi4_RK3399_SoC):
-    clusters=[Rockpi4_RK339_TimingA72_Cluster,Rockpi4_RK339_A53_Cluster]
+    clusters=[Rockpi4_RK339_A53_Cluster,Rockpi4_RK339_TimingA72_Cluster]
 
 class Rockpi4_RK3399_Atomic_SoC(Rockpi4_RK3399_SoC):
-    clusters=[Rockpi4_RK339_AtomicA72_Cluster,Rockpi4_RK339_AtomicA53_Cluster]
+    clusters=[Rockpi4_RK339_AtomicA53_Cluster,Rockpi4_RK339_AtomicA72_Cluster]
     memory_mode="atomic"
 
 class Rockpi4_RK3399_Exp_SoC(Rockpi4_RK3399_SoC):
@@ -94,14 +94,14 @@ class Rockpi4_RK3399_Exp_SoC(Rockpi4_RK3399_SoC):
         l2_type=RK3399_A72_EXP.RK3399_A72_L2
         tlbi_cache_type=None
         tlbd_cache_type=None
-        mmu_type=RK3399_A72_MMU
+        mmu_type=RK3399_A72_EXP.RK3399_A72_MMU_EXP
         pmu_type=RK3399_A72_EXP.A72_PMU_EXP
         pmu_ints=[53]
         cpu_count=2
         cpu_clock="1.5GHz"
         cpu_voltage="0.925V"
         autolock_enabled=True
-    clusters=[Rockpi4_RK339_A72Exp_Cluster,Rockpi4_RK339_TimingA53_Cluster]
+    clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72Exp_Cluster]
 
 rockpi4_soc_conf = {
     #necessary config for rockpi4 familly

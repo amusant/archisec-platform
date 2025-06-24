@@ -12,16 +12,16 @@ import m5.debug
 
 from contextlib import redirect_stderr
 from abstract.workload import  Abstract_FsWorkload
-
+import  soc_families
 ObjectList.inspect
 def main_args():
     parser = argparse.ArgumentParser(epilog=__doc__) 
 
     
     #WORKLOAD
-    parser.add_argument("--disk-images", action="extend", nargs="+", type=str
+    parser.add_argument("--disk-image", action="extend", nargs="+", type=str,
                         help="Provide multiple disk images")
-    parser.add_argument("--disk-modes", action="extend", nargs="+", type=str
+    parser.add_argument("--disk-mode", action="extend", nargs="+", type=str
                         ,choices=Abstract_FsWorkload._disk_modes,
                         help="Specifies for each images how it should be operated")
     #FS workload
@@ -37,20 +37,22 @@ def main_args():
                         help = "LD_ROOT for SE mode")
 
     #MACHINE CONFIG
-    parser.add_argument("--soc-familly", type=str, choices=list(),
-                        default="slow",
-                        help="Type of SoC familly: target a specific family of SoC")
+    parser.add_argument("--soc-family", type=str, choices=list(soc_families.soc_families.keys()),
+                        default="rockchip",
+                        help="Type of SoC family: target a specific family of SoC")
     parser.add_argument("--soc-config", type=str,
                         default="slow",
                         help="Specific SoC configuration to use")
     
     #Machine configure HELP: can help to configure simplified version of machines
+    parser.add_argument("--num-cores", type=int, default=1,
+                        help="Number of CPU cores (ignore if the soc config is not configurable)")
     parser.add_argument("--add-l1", action="store_true",
                         help="add L1 caches to the machine")
     parser.add_argument("--add-l2", action="store_true",
                         help="add a L2 caches to the machine")
     parser.add_argument("--autolock-cache", action="store_true",
-                        help="add a L2 caches to the machine")
+                        help="Enable autolock caches")
     
     #MEMORY CONFIG (use by system that have a configurable memory layout)
     parser.add_argument("--mem-type", default="DDR3_1600_8x8",
@@ -63,7 +65,10 @@ def main_args():
     parser.add_argument("--ramulator-config", type=str,
                       dest="ramulator_config",
                       help="Specify the Ramulator configuration file")
-    
+    #Trusted memory type
+    parser.add_argument("--trusted-mem-type", default="DDR3_1600_8x8",
+                        choices=ObjectList.mem_list.get_names(),
+                        help = "type of memory to use")
     
     run_mode = parser.add_mutually_exclusive_group()
     #FS/SE/DTB_GEN/Other maintenaces options
@@ -120,9 +125,6 @@ def main_args():
                         help=('Search path for files to be loaded through '
                               'Arm Semihosting'))
     
-    parser.add_argument("--trusted-mem-type", default="DDR3_1600_8x8",
-                        choices=ObjectList.mem_list.get_names(),
-                        help = "type of memory to use")
 
     #RowHammer options
     parser.add_argument(

@@ -20,8 +20,8 @@ from .platform import Abstract_PlatformModel
 from .workload import Abstract_FsWorkload,Abstract_SeWorkload
 
 class SoCCluster_Config:
-    slow_cpu_type=ARMDerivO3
-    fast_cpu_type=ArmAtomicSimple
+    slow_cpu_type=ArmO3CPU
+    fast_cpu_type=ArmAtomicSimpleCPU
     l1d_type=None
     l1i_type=None
     l2_type=None
@@ -45,7 +45,7 @@ class SoC_Config:
     mem_config=mem_config.MemConfigurator
     memory_mode="atomic"
     cache_line_size=64
-    def __init__(self,args) -> None:
+    def __init__(self,system,args) -> None:
         """
         Initialize the CPU config using Argparser argument to tweak properties (cpu_count,etc)
         Args:

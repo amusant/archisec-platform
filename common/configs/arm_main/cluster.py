@@ -13,9 +13,8 @@ import m5.debug
 
 from common.Caches import *
 from common import ObjectList
-import rockchip.rk33xx.rk3399.soc as rk3399_soc
-from abstract.soc_configs import SoCCluster_Config
-from tools.cluster_tools import CpuClusterTools
+from arm_main.abstract.soc_configs import SoCCluster_Config
+from arm_main.tools.cluster_tools import CpuClusterTools
 class CpuCluster(SubSystem,CpuClusterTools):
     def __init__(self, system, cluster_config:SoCCluster_Config):
         super(CpuCluster, self).__init__()
@@ -26,7 +25,7 @@ class CpuCluster(SubSystem,CpuClusterTools):
         self._cpu_type=cluster_config.slow_cpu_type
         self._fast_cpu_type=cluster_config.fast_cpu_type
         self._mmu_type=cluster_config.mmu_type
-
+        self._armpmu_class=cluster_config.pmu_type
 
         self.voltage_domain = VoltageDomain(voltage=cluster_config.cpu_voltage)
         self.clk_domain = SrcClockDomain(clock=cluster_config.cpu_clock,
@@ -149,11 +148,13 @@ class CpuCluster(SubSystem,CpuClusterTools):
             else:
                 cpus[idx]._cached_ports=["icache_port", "dcache_port"]
     def addL2(self, clk_domain):
-        if self._l2_type is None:
+        l2_type=self._cluster_config.l2_type
+        if l2_type is None:
             return
-        self.toL2Bus = self._l2_type._L2XBar_type(clk_domain=clk_domain)
+        
+        self.toL2Bus = l2_type._L2XBar_type(clk_domain=clk_domain)
         print(str(self),"l2",hasattr(self,"l2"))
-        self.l2 = self._l2_type()
+        self.l2 = l2_type()
         cpus=self.active_cpus()
         for idx in range(len(cpus)):
             print(cpus[idx],cpus[idx]._cached_ports,"->",str(self.l2))
@@ -248,7 +249,7 @@ class CpuCluster(SubSystem,CpuClusterTools):
                         print(cpu,"L2 cache:",type(self.l2))
                         isa.dcaches.append(self.l2)
                     else:
-                        cpu.isa.dcaches.append(cpu.dcache)
+                        isa.dcaches.append(m5.objects.NULL)
                     #setting peer cpu ISA
                     if hasattr(cpu,"_peer_cpu"):
                         cpu._peer_cpu.isa[i].midr=cpu.isa[i].midr
@@ -258,6 +259,8 @@ class CpuCluster(SubSystem,CpuClusterTools):
                         cpu._peer_cpu.isa[i].dcaches=cpu.isa[i].dcaches
 
     def init_autolock(self):
+        if not hasattr(self,"l2"):
+            return
         l2=self.l2
         if not self._cluster_config.autolock_enabled:
             return

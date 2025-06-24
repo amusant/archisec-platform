@@ -1,6 +1,7 @@
 from m5.params import *
 from m5.proxy import *
-from m5.objects.RealView import RealView
+
+from m5.objects import *
 from arm_main.system import ClusterBasedSystem
 class OPTEE_firmware(SubSystem):
     def __init__(self, *args, **kwargs):
@@ -18,6 +19,7 @@ class OPTEE_firmware(SubSystem):
 class MemBus(SystemXBar):
     badaddr_responder = BadAddr(warn_access="warn")
     default = Self.badaddr_responder.pio
+    
 class VExpress_GEM5_Foundation_Platform(VExpress_GEM5_Foundation):
     #MemRegion for RAM
 

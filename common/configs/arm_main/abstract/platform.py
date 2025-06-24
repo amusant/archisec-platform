@@ -1,6 +1,6 @@
 from m5.params import *
 from m5.proxy import *
-from m5.objects.RealView import RealView
+from m5.objects import *
 class Abstract_PlatformModel(Platform):
     #MemRegion for RAM
     _mem_regions = [AddrRange(0, size="256MiB")]

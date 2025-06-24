@@ -4,35 +4,51 @@ from m5.options import *
 import shlex
 import os
 import _m5
+import m5
 from common.ObjectList import ObjectList
 from common.SysPaths import binary, disk
-class Abstract_FsWorkload(ArmFsWorkload):
+
+class Abstract_Workload():
+    def set_args(self,args):
+        self._args=args
+    def _disk_config(self,n=0):
+        disk_mode="virtual"
+        if n>=len(self._args.disk_image):
+            return None,None
+        img=self._args.disk_image[0]
+        if n<len(self._args.disk_mode):
+            disk_mode=self._args.disk_mode[n]
+        return img,disk_mode
+class Abstract_FsWorkload(ArmFsWorkload,Abstract_Workload):
     dtb_addr = 0
     _disk_modes=["virtual","copy","original"]
     def __init__(self, args, system, **kwargs):
         super(Abstract_FsWorkload, self).__init__(**kwargs)
+        
+        self._system=system
+        self.set_args(args)
 
         self.extras = []#no bin
         self.extras_addrs = []
 
-        # Using GICv3
-        #system.platform.gics500.gicv4 = False
-        system._have_psci = False
-        system.auto_reset_addr=False
-        system.highest_el_is_64 = True
-        system.release.add(ArmExtension('SECURITY'))
-        system.release.add(ArmExtension('VIRTUALIZATION'))
+    def bootpoint_specific(self,system):
+        #we are already in the right m5outdir
+        m5out=m5.options.outdir
+        readfile=f"{m5out}/readfile"
+        system.readfile=readfile
+        with open(readfile,"w") as f:
+            f.write(self.bootpoint_readfile())
     def bootpoint_readfile(self):
-        return "cat /proc/cpuinfo;cat /proc/meminfo;ls /sys/devices/system/cpu/cpu*;m5 checkpoint;m5 readfile|sh"
-    def start_addr(self):
-        return self._start_addr
-    def disk_image(self,disk_n=0):
-        if not hasattr(self,"_disk_image"):
-            print("No disk image to build")
-            self._disk_image=None
-        return self._disk_image
+        return ("cat /proc/cpuinfo;"+
+                "cat /proc/meminfo;"+
+                "ls /sys/devices/system/cpu/cpu*;"+
+                "m5 checkpoint;m5 readfile|sh")
+    @staticmethod
+    def _bootpoint_soc_config():
+        return "boot"
+    
 
-class Abstract_SeWorkload(ArmEmuLinux):
+class Abstract_SeWorkload(ArmEmuLinux,Abstract_Workload):
     def init_process(self,bin,args,pid):
         cwd = os.getcwd()
         argv=shlex.split(args)
@@ -51,11 +67,6 @@ class Abstract_SeWorkload(ArmEmuLinux):
             r_p.host_paths=[emu_root+p]
             system.redirect_paths.append(r_p)
         
-    def disk_image(self,disk_n=0):
-        if not hasattr(self,"_disk_image"):
-            print("No disk image to build")
-            self._disk_image=None
-        return self._disk_image
     def init_processes(self,se_binaries,se_args):
         print("SE_BINARIES:",se_binaries)
         print("SE_ARGS:",se_args)
@@ -68,6 +79,9 @@ class Abstract_SeWorkload(ArmEmuLinux):
             i+=1
     def __init__(self,args, system, **kwargs):
         super(Abstract_SeWorkload, self).__init__(self._processes[0].executable)
+        self.set_args(args)
+        self._system=system
+        
     def init_cpu_workloads(self,system):
         print("SE_WORKLOAD:",str(type(self)))
         print("CPU_COUNT:",len(system.active_cpus()))

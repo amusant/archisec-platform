@@ -169,9 +169,12 @@ class RK_PMUSGRF(RK_PioDma):
         d=self.toDataVec(self.get_cpu_entry().to_bytes(4,"little"),4)
         self.dmaWrite(0xff8c0008,d)
     def set_reset_addr(self):
-        self.print("RESET_ADDR:",hex(self.get_cpu_entry()),output=["gem5","file"])
-        self._parent._parent.reset_addr=self.get_cpu_entry()
-        self._parent._parent._ccParams.reset_addr=self.get_cpu_entry()
+        reset_addr=self.get_cpu_entry()
+        self.print("RESET_ADDR:",hex(reset_addr),output=["gem5","file"])
+        #setting system reset address:
+        system=self._parent.system
+        system.reset_addr=reset_addr
+        system._ccParams.reset_addr=reset_addr
     def sendToGdb(self,msg): 
         root=self._parent._parent._parent
         root.system.workload.sendToGdb(msg)

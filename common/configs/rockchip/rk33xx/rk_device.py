@@ -209,6 +209,9 @@ class BaseRKDeviceAmba(BaseRKDevice):
 
 
 class RK_Pio(PyAmbaPioDevice,BaseRKDevice):
+    def getCCParams(self):
+        #print("getCCParams:",self)
+        return super().getCCParams()
     def read(self,daddr,data,secure):
         p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
@@ -220,6 +223,9 @@ class RK_Pio(PyAmbaPioDevice,BaseRKDevice):
          BaseRKDevice.__init__(self)
          
 class RK_PioInt(PyAmbaIntDevice,BaseRKDeviceInt):
+    def getCCParams(self):
+        #print("getCCParams:",self)
+        return super().getCCParams()
     def read(self,daddr,data,secure):
         p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
@@ -231,6 +237,9 @@ class RK_PioInt(PyAmbaIntDevice,BaseRKDeviceInt):
          BaseRKDeviceInt.__init__(self)
          
 class RK_Amba(PyAmbaDevice,BaseRKDeviceAmba):
+    def getCCParams(self):
+        #print("getCCParams:",self)
+        return super().getCCParams()
     def read(self,daddr,data,secure):
         p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)
@@ -242,6 +251,9 @@ class RK_Amba(PyAmbaDevice,BaseRKDeviceAmba):
          BaseRKDeviceAmba.__init__(self)
          
 class RK_PioDma(PyAmbaDmaDevice,BaseRKDeviceDma):
+    def getCCParams(self):
+        #print("getCCParams:",self)
+        return super().getCCParams()
     def read(self,daddr,data,secure):
         p=BaseRKDevice.Packet(daddr,data,False,secure)
         return self.handlePacket(p)

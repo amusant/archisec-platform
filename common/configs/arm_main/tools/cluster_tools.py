@@ -23,6 +23,7 @@ class CpuClusterTools:
         #   For a line length of 32 bytes: Log2(32) = 5, LineSize entry = 1.
         #64 byte line
         ccsidr|=(int(math.log2(64))-4)<<(0)
+        return ccsidr
     def clidr(self,cpu):
         clidr=0x0
         #Ctype<n>, bits [3(n-1)+2:3(n-1)], for n = 7 to 1

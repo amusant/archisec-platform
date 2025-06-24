@@ -1,25 +1,17 @@
 import os
 import m5
 import re
-from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
 import _m5.drain
 import _m5.core
 from _m5.stats import updateEvents as updateStatEvents
-import argparse
-import sys
-m5.util.addToPath('../..')
 
 from m5.util.fdthelper import *
 import m5.debug
-from common import ObjectList
-from optee_args import *
-from optee_tools import *
 from contextlib import redirect_stderr
 import g5_fork_handler
 import code
-import readline
 
 def update_stats(root,code,m,line):
     m5.stats.dump()

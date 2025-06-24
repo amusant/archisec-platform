@@ -4,21 +4,22 @@ from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
 import sys
-m5.util.addToPath('../..')
-m5.util.addToPath('config')
 from m5.util.dot_writer import do_dot, do_dvfs_dot
 from m5.util.dot_writer_ruby import do_ruby_dot
 import m5.core
 
 from contextlib import redirect_stderr
 import m5out
+import tools
 import g5_fork_handler
 import importlib
 root=None
 
+BOOTPOINT_M5OUT="m5out/boot"
+
 def run(args):
     import gdbmon
-    from common.configs.arm_main.firstcycle import FirstCycleEvent
+    from arm_main.firstcycle import FirstCycleEvent
     global root
     print("M5OUT:",m5.options.outdir)
     FirstCycleEvent(root,args)
@@ -28,7 +29,7 @@ def run(args):
             if exit_msg == "checkpoint":
                 if args.build_bootpoint:
                     print("Dropping checkpoint at tick %d (bootmode)" % m5.curTick())
-                    cpt_dir = os.path.join(m5.options.outdir, "bootpoint")
+                    cpt_dir = os.path.join(BOOTPOINT_M5OUT, "bootpoint")
                     m5.checkpoint(os.path.join(cpt_dir))
                     print("Checkpoint done.")
                     sys.exit(0)
@@ -38,7 +39,7 @@ def run(args):
                     m5.checkpoint(os.path.join(cpt_dir))
                     print("Checkpoint done.")
             elif exit_msg == "m5_fail instruction encountered":
-                handle_m5fail(event.getCode(),args)
+                tools.handle_m5fail(event.getCode(),args)
             elif "GDB_MONITOR:" in exit_msg:
                 print("gdb:",exit_msg)
                 msg=exit_msg.split(":",1)[1]
@@ -48,12 +49,12 @@ def run(args):
                 print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
                 sys.exit(event.getCode())
 
-def build_gem5_root_and_system(args):
+def build_gem5_root_and_system(args,full_system=True):
     #late import
     import arm_main.system as system
     importlib.reload(system)
-    root = Root(full_system=True,)
 
+    root = Root(full_system=full_system,)
     root.system = system.ClusterBasedSystem(root,args)
     root.system.system_init(args)
     return root
@@ -61,8 +62,11 @@ def build_gem5_root_and_system(args):
 def main(restart_msg):
     from args import main_args
     from g5_restartmsg import parse_and_apply_restart_msg
+    import soc_families
     global root
     args = main_args()
+
+    #M5OUT MAINTENANCE
     #backup mode (updating backup if needed)
     if args.backup_all_m5out:
         m5out.backup_all_m5out(args)
@@ -72,52 +76,65 @@ def main(restart_msg):
         m5out.create_m5out(args)
         sys.exit(0)
         return
+    
+    full_system=True
     #boot mode overwrite (only boot and create)
     if args.build_bootpoint:
-        args.cpu="atomic"
-        if not os.path.exists("m5out/boot"):
-            os.mkdir("m5out/boot")
-        f=open("m5out/boot/readfile","w")
-        f.write("cat /proc/cpuinfo;cat /proc/meminfo;ls /sys/devices/system/cpu/cpu*;m5 checkpoint;m5 readfile|sh")
-        f.close()
-        args.readfile="m5out/boot/readfile"
-        m5.options.outdir="m5out/boot"
+        soc_config=soc_families.soc_conf_resolver(args)
+        args.soc_config=soc_config.fs_workload._bootpoint_soc_config()
+        if not os.path.exists(BOOTPOINT_M5OUT):
+            os.mkdir()
+        m5.options.outdir=BOOTPOINT_M5OUT
         m5.core.setOutputDir(m5.options.outdir)
     else:
         m5out.init_m5out(args)
-    
-    root = build_gem5_root_and_system(args)
+    #From this point onward, m5out dir should not change
+
+    #detecting is we are in full system mode
+    if args.run_fs or args.dtb_gen:
+        full_system=True
+    elif args.run_se:
+        full_system=False
+
+    #ROOT init
+    root = build_gem5_root_and_system(args,full_system)
     root.apply_config(args.param)
     parse_and_apply_restart_msg(args,root,restart_msg)
-    if args.build_bootpoint:
-        print("BOOT MODE:",args.cpu)
-        m5.instantiate()
-    elif hasattr(root,"_cpt"):
-        m5.instantiate(root._cpt)
-    elif args.from_bootpoint:
-        if os.path.exists("m5out/boot/bootpoint"):
-            m5.instantiate("m5out/boot/bootpoint")
+
+    #Setting checkpoint
+    if args.from_bootpoint:
+        root._cpt=f"{BOOTPOINT_M5OUT}/bootpoint"
+    if args.from_cpt is not None:
+        root._cpt=args.from_cpt
+
+    if hasattr(root,"_cpt"):#instantiate with a checkpoint
+        if os.path.exists(root._cpt):
+            print(f"Instantiating from checkpoint:{root._cpt}")
+            m5.instantiate(root._cpt)
         else:
-            print("bootpoint missing")
+            print(f"Checkpoint missing:{root._cpt}")
             sys.exit(1)
-    elif args.restore is not None:
-        m5.instantiate(args.restore)
+            return
     else:
+        if args.build_bootpoint:
+            print("BOOT MODE:",root.system.get_soc_config_str())
         m5.instantiate()
+    
     if args.build_bootpoint:
         do_dot(root,m5.options.outdir, "system.dot")
         do_ruby_dot(root,m5.options.outdir, "system.dot")
+
+    #Post-instantiation
     root.system.post_instantiation_init()
     
     #INSTANTIATED
+
     if args.dtb_gen:
         # No run, autogenerate DTB and exit
         root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
     else:
         run(args)
     
-    #signal.signal(signal.SIGINT, lambda *args: None)
-    #sleep()
 
 
 if __name__ == "__m5_main__":

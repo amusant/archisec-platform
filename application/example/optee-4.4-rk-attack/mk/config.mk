@@ -3,9 +3,7 @@
 #*******************************************************
 #Configuration
 #*******************************************************
-CPU_COUNT?=4
-CPU_TYPE?=fast#O3,atomic,hpi,...
-MEM_SIZE?=8GB 
+SOC_CONFIG?=default#O3,atomic,hpi,...
 GEM5_MODE?=opt #debug (if you want to debug gem5)
 #*******************************************************
 M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
@@ -13,16 +11,17 @@ M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 #*******************************************************
 #Automatic Variable
 #*******************************************************
-CONFIG_FILE=config/common/rockchip/main/rk_main.py
+CONFIG_FILE=config/common/arm_main/main.py
 
 
-CONFIG_CPUS_OPTIONS= --cpu $(CPU_TYPE) --add-l1 --add-l2 --autolock-cache
+CONFIG_CPUS_OPTIONS= --soc-family rockpi4 --soc-config $(SOC_CONFIG) \
+ 		--add-l1 --add-l2 --autolock-cache
 CONFIG_MEM_OPTIONS= 
 CONFIG_TRUSTED_MEM_OPTIONS= --trusted-mem-type SimpleMemory
 CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
 						--rowhammer-rand-seed 0 --rowhammer-enable-corruption
 CONFIG_SEMIHOSTING_OPTIONS=--semi-enable --semi-path system/semihosting/
-CONFIG_DISK_OPTIONS=--disk-img=$(TARGET_IMG) --disk-mode=virtual
+CONFIG_DISK_OPTIONS=--disk-image $(TARGET_IMG) --disk-mode=virtual
 
 #--dram-layout :DRAM row placement file for adjacency computatio (not needed)
 
@@ -65,12 +64,12 @@ create_m5out: |$(DEPS) $(BOOTROM)
 #RULE (w8gdb=Wait GDB)
 #*******************************************************
 gem5: $(BOOTPOINT) 
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --from-bootpoint"
 gem5_boot: $(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
 gem5_boot_test: $(DEPS) $(BOOTROM)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --wait_for_gdb"
 gem5_w8gdb: $(BOOTPOINT)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --from-bootpoint --wait_for_gdb"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --from-bootpoint --wait_for_gdb"
 gem5_boot_w8gdb: $(BOOTROM)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --wait_for_gdb --build-bootpoint"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --wait_for_gdb --build-bootpoint"

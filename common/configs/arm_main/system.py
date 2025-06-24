@@ -17,19 +17,28 @@ from rockchip.rockpi4.rk3399_workloads import RkPi4FsWorkload
 
 from common.Caches import *
 from common import ObjectList
-from common.configs.arm_main.cluster import CpuCluster
+from arm_main.cluster import CpuCluster
 from .abstract.soc_configs import SoC_Config
 
 from m5env import m5env
-
+import soc_families
 class ClusterBasedSystem(ArmSystem):
     _is_fullsystem=True
+    def get_soc_config_str(self):
+        return f"{self._soc_family},{self._soc_config_name}"
     def soc_conf_resolver(self,args)->SoC_Config:
-        return SoC_Config(args)
+        self._soc_family=args.soc_family
+        self._soc_config_name=args.soc_config
+        return soc_families.soc_conf_resolver(args)(self,args)
+    def getCCParams(self):
+        print("getCCParams:",self)
+        return super().getCCParams()
     def is_fullsystem(self):
         return self._fullsystem
     def set_caches(self,want_caches):
         self._caches = want_caches
+    def want_caches(self):
+        return self._caches
     def connect_clusters(self):
         #we call connectMemSide and connectTLB with the correct XBAR
         self.platform.attach_interconnect(self._clusters)
@@ -98,28 +107,27 @@ class ClusterBasedSystem(ArmSystem):
         for key,value in dic.items():
             self.setM5env(key,str(value))
     def post_instantiation_init(self):
+        """Call after instantiation
+        """
         self.m5env_dict_set(m5env)
-        #tests
-        #self.platform.sdmmc.tryHandlePacket(0,bytes(8),8,True)
-
 
             
     def cluster_init(self,soc_conf:SoC_Config):
         self._clusters = []
         self._num_cpus = 0
-        self.cpu_cluster = []
+        cpu_cluster = []
         for cluster_conf in soc_conf.clusters:
-            self.cpu_cluster.append(CpuCluster(self,cluster_conf))
-            self.cpu_cluster[-1].addPMUs(cluster_conf.pmu_ints)#last appened cpu cluster
+            cpu_cluster.append(CpuCluster(self,cluster_conf))
+            cpu_cluster[-1].addPMUs(cluster_conf.pmu_ints)#last appened cpu cluster
+        self.cpu_cluster=cpu_cluster
     def system_init(self,args, **kwargs):
-        soc_conf=self.soc_conf_resolver(args)
+        soc_conf=self._soc_conf
         self.cache_line_size = soc_conf.cache_line_size
-        mem_mode = soc_conf.memory_mode
+        self.mem_mode = soc_conf.memory_mode
         mem_size=soc_conf.mem_config.mem_size(args)
-        # Only simulate caches when using a timing CPU (e.g., the HPI model)
-        want_caches = True if mem_mode == "timing" else False
 
-        
+        # Only simulate caches when using a timing CPU (e.g., the HPI model)
+        want_caches = True if self.mem_mode == "timing" else False
         
         self.cluster_init(soc_conf)
         #initialize platform and bus architecture
@@ -184,20 +192,29 @@ class ClusterBasedSystem(ArmSystem):
         #Configuring ISA cache proxies and system registers
         for cluster in self.cpu_cluster:
             cluster.init_isa_config()
+
+        #readfile
+        self.readfile=args.readfile
+        if args.build_bootpoint:
+            self.workload.bootpoint_specific(self)
+
+        if self.readfile and not os.path.isfile(self.readfile):
+                print("Error: m5 script %s does not exist" % self.readfile)
+                sys.exit(1)
+
     def __init__(self, root,args, **kwargs):
         """
         Minimal system init you must call "system_init(args) after that to finish initialization"
         Args:
-            root (Root): _description_
-            args (Args): _description_
+            root (Root): Root
+            args (Args): Argparser
         """
         self._fullsystem=root.full_system
-        
+        self._soc_conf=self.soc_conf_resolver(args)
+        mem_mode = self._soc_conf.memory_mode
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
-        if args.readfile and not os.path.isfile(args.readfile):
-                print("Error: m5 script %s does not exist" % args.readfile)
-                sys.exit(1)
-        super().__init__(**kwargs,readfile=args.readfile,mem_mode=mem_mode)
+        
+        super().__init__(**kwargs)
 
 
 
