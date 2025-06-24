@@ -99,13 +99,14 @@ def main(restart_msg):
     #ROOT init
     root = build_gem5_root_and_system(args,full_system)
     root.apply_config(args.param)
-    parse_and_apply_restart_msg(args,root,restart_msg)
 
     #Setting checkpoint
     if args.from_bootpoint:
         root._cpt=f"{BOOTPOINT_M5OUT}/bootpoint"
     if args.from_cpt is not None:
         root._cpt=args.from_cpt
+    #The restart message can also modify "root._cpt"
+    parse_and_apply_restart_msg(args,root,restart_msg)
 
     if hasattr(root,"_cpt"):#instantiate with a checkpoint
         if os.path.exists(root._cpt):

@@ -7,14 +7,10 @@ class Abstract_PlatformModel(Platform):
 
     def __init__(self,args,system, **kwargs):
         self._args=args
-        self.system=system
-        super().__init__()
+        super().__init__(system=system,**kwargs)
     def config_system(self):
         system=self.system
-        system.voltage_domain = VoltageDomain(voltage="1.V")
-        system.clk_domain = SrcClockDomain(
-            clock="60MHz",
-            voltage_domain=system.voltage_domain)
+        
     def generateDeviceTree(self, state):
         node = FdtNode("/")  # Things in this module need to end up in the root
         node.append(

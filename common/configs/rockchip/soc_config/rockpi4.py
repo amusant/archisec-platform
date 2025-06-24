@@ -22,6 +22,7 @@ class Rockpi4_RK339_A72_Cluster(SoCCluster_Config):
     pmu_type=A72_PMU
     pmu_ints=[23]
     cpu_count=2
+    cpu_clock_highest="1.8GHz"#highest operating point from DTB
     cpu_clock="1.5GHz"
     cpu_voltage="0.925V"
     autolock_enabled=True
@@ -38,6 +39,7 @@ class Rockpi4_RK339_A53_Cluster(SoCCluster_Config):
     pmu_type=A53_PMU
     pmu_ints=[23]
     cpu_count=4
+    cpu_clock_highest="1.416GHz"#highest operating point from DTB
     cpu_clock="1.0GHz"
     cpu_voltage="0.925V"
     autolock_enabled=False
@@ -77,7 +79,21 @@ class Rockpi4_RK3399_SoC(SoC_Config):
 class Rockpi4_RK3399_A72_SoC(Rockpi4_RK3399_SoC):
     clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72_Cluster]
 
+class Rockpi4_RK3399_A72_LRU_SoC(Rockpi4_RK3399_SoC):
+    class Rockpi4_RK339_A72LRU_Cluster(Rockpi4_RK339_A72_Cluster):
+        l2_type=RK3399_A72_L2_LRU
+    clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72LRU_Cluster]
 
+class Rockpi4_RK3399_A72_NOAUTOLOCK_SoC(Rockpi4_RK3399_SoC):
+    class Rockpi4_RK339_A72NOAUTOLOCK_Cluster(Rockpi4_RK339_A72_Cluster):
+        autolock_enabled=False
+    clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72NOAUTOLOCK_Cluster]
+class Rockpi4_RK3399_A72NoL1_SoC(Rockpi4_RK3399_SoC):
+    class Rockpi4_RK339_A72Nol1_Cluster(Rockpi4_RK339_A72_Cluster):
+        l2_type=RK3399_A72_L2_NO_L1
+        l1i_type=None
+        l1d_type=None
+    clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72Nol1_Cluster]
 class Rockpi4_RK3399_A53_SoC(Rockpi4_RK3399_SoC):
     clusters=[Rockpi4_RK339_A53_Cluster,Rockpi4_RK339_TimingA72_Cluster]
 
@@ -111,6 +127,9 @@ rockpi4_soc_conf = {
     "atomic" : Rockpi4_RK3399_Atomic_SoC,   
     #additional config
     "a72" :Rockpi4_RK3399_A72_SoC,
+    "a72_lru":Rockpi4_RK3399_A72_LRU_SoC,
+    "a72_noautolock":Rockpi4_RK3399_A72_NOAUTOLOCK_SoC,
+    "a72_nol1":Rockpi4_RK3399_A72NoL1_SoC,
     "a53" :Rockpi4_RK3399_A53_SoC,
     "exp":Rockpi4_RK3399_Exp_SoC,
 }

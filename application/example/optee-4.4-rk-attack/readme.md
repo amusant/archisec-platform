@@ -12,7 +12,7 @@ loaded on a SD-card to run the same example on a real rockpi4.
 # Building 
 To build this example you must first build:
 - ``gem5``
-- ``plat/optee-rk``
+- ``plat/optee-rk/rk-build-optee-4.4.0``
 
 You can use the default make commands to build this example(it build the disk image):
     make disk
@@ -34,7 +34,7 @@ by simulation runs and real hardware runs.
 It creates this temporary folder:
 - ``obj`` : contains object files for building binaries
 - ``bin`` : contains the target binaries
-- ``lib`` :
+- ``lib`` : contains tee client library
 
 # Makefiles : 
 The main makefile, called ``Makefile``, is present in this folder.
@@ -104,6 +104,14 @@ You can also debug everything that is not dynamically loaded: Trusted firmware, 
 To debug the attack binary you can use :
 
     make gdb-attack
+
+# TEE-Time
+Tee-time is an automated tool intergrated in GDB to run typical analysis that monitor an attack
+scenario to extract information and configure attack target.
+Tee-time is configured through the ``gdb.ini`` file automatically created in the ``m5out/***`` folder
+associted with the monitor gem5 run.
+
+    make gdb-tee-time GDB_PORT=7000
 
 
 # Trusted application

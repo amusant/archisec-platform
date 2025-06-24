@@ -390,7 +390,15 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #print(config)
     #rst_msg=gen_restart_msg_params(relevant_config,config,)
     #computing metric
-
+    with open("system.platform.uart2.terminal","r") as f:
+        lcount=0
+        for l in f.readlines():
+            print("UART2:",l,end='')
+            if "PP_KERN_MODULE" in l:
+                lcount=0
+            lcount+=1
+        if lcount<6:
+            metric=np.inf#ignore case for which execution has not advanced
     
     explorer_main(scen_api,metric)
 

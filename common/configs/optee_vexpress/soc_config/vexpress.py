@@ -1,10 +1,11 @@
 from m5.objects import *
 from m5.options import *
 from arm_main.abstract.soc_configs import SoC_Config,SoCCluster_Config
-from optee_vexpress.soc_config.vexpress_config.workload import Vexpress_OpteeWorkload,Vexpress_SeWorkload
+
 from arm_main.simple.mem_config import SimpleMemConfigurator
-from optee_vexpress.soc_config.vexpress_config.cpu import *
-from optee_vexpress.soc_config.vexpress_config.plat import VExpress_GEM5_Foundation_Platform
+from optee_vexpress.vexpress_config.cpu import *
+from optee_vexpress.vexpress_config.plat import VExpress_GEM5_Foundation_Platform
+from optee_vexpress.vexpress_config.workload import Vexpress_OpteeWorkload,Vexpress_SeWorkload
 class Vexpress_Base_Config(SoC_Config):
     class Vexpress_Cluter_Config(SoCCluster_Config):
         slow_cpu_type=HPI

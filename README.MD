@@ -9,41 +9,30 @@ Inside the application folder you can find 3 things :
 
 
 
-# Platform:
-
+# Platforms
 In ``plat`` you can find typical package that allow to build a software platform. They are used by the template/example.
-  If the template you are developing needs a consequent amount of codes to works, you should consider making a library that will be shared by all the examples that will be built upon your template.
+If the template you are developing needs a consequent amount of codes to works, you should consider making a library that will be shared by all the examples that will be built upon your template.
 ## Content
-* ``arm-toolchain``: automatically import and build the needed tool to build ARM binaries.
+* ``arm-toolchain``: automatically import and build the needed tool for ARM compilers.
+* ``arm-gnu-toolchain``: automatic imported for updated ARM compilers and binaries and typical debugging tools (e.g. Python)
 * ``optee_tf-a``: a ground up build of OP-TEE for the default implementation in gem5 (using Trusted Firmware A)
-* ``optee-rk``: a build of OP-TEE for the rk3399 more specifically the rock pi 4.
+* ``optee-rk``: a build of OP-TEE for the rk3399 more specifically the rock pi 4, it can build different optee version for comparison.
 * ``basic_kernel``: a basic kernel to run baremetal program on the raspberry pi and gem5.
+# Common
+
 # Configs
 The common configs are stored inside the ``common/configs``.
+# GDB script
+
+# Data processing scripts and tools
+
+
 
 # Systems
 The system folder ``common/system/``  contains *disk images*, *binaries files* and other things that have in common that they are needed to set up a *system* and that are downloaded.
 The sub-folder corresponding to the architecture(``common/system/arm``, ``common/system/riscv``, ...)you are using should be added to the M5_PATH. 
 This subfolder will be called the "*architecture specific system folder*", "*system folder corresponding to your architecture*" or alike.
-## Building bootloaders
->Boot loader can be built by using make inside the ``gem5/system/arm/bootloader/arm64``.
-You need ``aarch64-gnu-linux-gcc`` to build it.
-You should then copy the bootloader binaries (``boot_v2.arm64``, ``boot_emm.arm64``, ``boot.arm64``5) inside a ``common/system/arm`` sub-folder that must be called ``binaries`` (you may need to create such folder).
-## Disks
->Disk files should be inside a ``disk`` sub-folder inside the system folder corresponding to the architecture you are using.
-You can download disk images from this [page](https://www.gem5.org/documentation/general_docs/fullsystem/guest_binaries) on the gem5 website. 
 
-## Linux kernel
->You can download directly from its original repository (``https://git.kernel.org/pub/scm/inux/kernel/git/torvalds/linux.git``) or from the gem5 repository (``https://gem5.googlesource.com/arm/linux``), you can them make the kernel using : 
-
-    make ARCH=arm64 CROSS_COMPILE=aarch64-none-elf- gem5_defconfig
-    make ARCH=arm64 CROSS_COMPILE=aarch64-none-elf- -j4
->or
-
-    make ARCH=arm64 CROSS_COMPILE=aarch64-none-elf- oldconfig
-    make ARCH=arm64 CROSS_COMPILE=aarch64-none-elf- -j4
-    
->This will build a ``vmlinux`` binary that should be copied to the ``system/arm/binaries``.
 
 ## System folder inside examples and templates
 >Any folder that is added to the ``M5_PATH`` should have the binaries, disk image and boot-script files stored inside the right folder, if you want to gem5 to automatically find them :
@@ -52,12 +41,6 @@ You can download disk images from this [page](https://www.gem5.org/documentation
 >* boot scripts go inside a ``boot`` sub-folder
 
 
-# Classical dependencies for ARM
-They are classical dependencies for building a ARM binary and a ARM system.
-## Compiler
->You can find ARM compiler on this [page](https://developer.arm.com/tools-and-software/open-source-software/developer-tools/gnu-toolchain/gnu-a/downloads) of ARM website
-## Images
->You can find disk images on this [page](https://www.gem5.org/documentation/general_docs/fullsystem/guest_binaries) of the gem5 website.
 
 
 # Ignored file types

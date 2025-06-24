@@ -147,7 +147,7 @@ Memory map:
                
         
 """
-from ...rk33xx.rk_platform import *
+from ...rk33xx.rk_platform import RkPlatform
 from ...rk33xx.rk_device import *
 from ...rk33xx.mmc.rk_emmc import RK_eMMC
 from ...rk33xx.mmc.rk_sdmmc import RK_sdMMC
@@ -156,6 +156,9 @@ from ...rk33xx.soc import *
 from .misc import *
 from ...rk33xx.devices.i2c.rk8xx import *
 from ...rk33xx.devices.i2c.fan53555 import *
+from arm_main.abstract.platform import Abstract_PlatformModel
+
+
 class RK3399_Platform(RkPlatform):
     _mem_regions = [
                     AddrRange(0x00000000, size=0xf8000000),
