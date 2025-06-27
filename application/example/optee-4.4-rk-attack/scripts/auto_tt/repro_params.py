@@ -12,22 +12,32 @@ class ReproParam:
             self._value=None
             self._i=i
             self._stalled=False
+            self._unpickable=False
             self._in_plateau=False
             self._curr_explore_dir=0
             self._last_explore_dirs=0,0
             self.explorer=explorer
+        def is_pickable(self,avoid_plateau=False):
+            if self._stalled or self._unpickable:
+                return False
+            elif avoid_plateau and self._in_plateau:
+                return False
+            return True
         def to_dict(self):
             return {
                 "value": self._value,
                 "i":self._i,
                 "stalled":self._stalled,
                 "in_plateau":self._in_plateau,
+                "unpickable":self._unpickable,
                 "dirs":[self._curr_explore_dir,]+list(self._last_explore_dirs)
             }
         def from_dict(self,d):
             self._value=d["value"]
             self._in_plateau=d["in_plateau"]
             self._stalled=d["stalled"]
+            if "unpickable" in d:
+             self._unpickable=d["unpickable"]
             self._curr_explore_dir=d["dirs"][0]
             self._last_explore_dirs=d["dirs"][1:]
         def __str__(self) -> str:
@@ -67,17 +77,22 @@ class ReproParam:
         def _inc_dec_minus(self,dir):
             #invert both direction
             self._inc_dec_int(-dir)
+        def value_type_qualifier(self):
+            if len(self.value_type)<3:
+                return "int"#no type qualifier -> int
+            return self.value_type[2]
         def _inc_dec_decode(self,dir):
-             if self.value_type[2]=="MHZ":
+             type_qualifier=self.value_type_qualifier()
+             if type_qualifier=="MHZ":
                 self._inc_dec_suffix(dir,"MHz")
-             elif self.value_type[2]=="ns":
+             elif type_qualifier=="ns":
                  self._inc_dec_suffix(dir,"ns")
-             elif self.value_type[2]=="2pow":
+             elif type_qualifier=="2pow":
                  self._inc_dec_2pow(dir)
-             elif self.value_type[2]=="minus":
-                 self._inc_dec_minus(dir)
+             elif type_qualifier=="minus":
+                 self._inc_dec_int(dir)
              else:
-                raise BaseException(f"unkown value code:{self.value_type[2]}")
+                raise BaseException(f"unkown value code:{type_qualifier}")
         def _suffix_inc(self):
             if len(self.value_type)>3:
                 return int(self.value_type[3])
@@ -89,16 +104,29 @@ class ReproParam:
             self._value=value_nosuff
             self.clamp_value(self.value_type[0],self.value_type[1])
             self._value=f"{self._value}{suff}"
+        def first_dir(self):
+            if self.value_type_qualifier()=="minus":
+                return -1
+            else:
+                return 1
         def go_best_dir(self):
             """go in the best direction and return it
             """
-            self.decrease()
+            dir=self.first_dir()
+            if dir>0:
+                self.increase()
+            else:
+                self.decrease()
             if  self._last_value!=self._value:
-                return -1
+                return dir
             #param did not change so we go in the other direction
             #we have nothing to revert
-            self.increase()
-            return +1
+            dir=-dir
+            if dir>0:
+                self.increase()
+            else:
+                self.decrease()
+            return dir
         def valid_dir(self):
             return self._last_value!=self._value and self._curr_explore_dir!=0
         def reverse_dir(self):
@@ -149,7 +177,7 @@ class ReproParam:
             if dir==0:#exploration successfull
                 return False #no change to revert
             _reverting_change=False
-            if new_met<=old_met:#progressing
+            if new_met<old_met:#progressing
                 dir+=dir/abs(dir)
                 #continue in the same direction
                 self.update_dir(dir)

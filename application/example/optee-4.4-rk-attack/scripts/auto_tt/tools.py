@@ -260,9 +260,10 @@ class ReprodutionExplorer:
             p._stalled=False
             p._in_plateau=False
     def _pick_param(self,avoid_plateau=True):
-        valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i]._stalled and not self.repro_params[i]._in_plateau]
+        valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i].is_pickable(avoid_plateau=True)]
         if not avoid_plateau and len(valid_ind_list)==0:
-            valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i]._stalled]
+            #adding plateau to the valid ind list
+            valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i].is_pickable(avoid_plateau=False)]
         if len(valid_ind_list)==0:
             return None
         i=random.randint(0,len(valid_ind_list)-1)
@@ -384,6 +385,13 @@ class ReprodutionExplorer:
             v=gemapi.get_gem5_info(p.read_path())
             p.set_value(v)
             self.log(f"{str(p)}\n")
+    def remove_invalid_params(self):
+        to_remove=[]
+        for p in self.repro_params:
+            if "has no attribute" in p._value:
+                to_remove.append(p)
+        for p in to_remove:
+            self.repro_params.remove(p)
     def export_simvalues_and_restart(self,gemapi:Gem5ScenarioAPI,from_cpt:str):
         restart_msg=""
         for p in self.repro_params:

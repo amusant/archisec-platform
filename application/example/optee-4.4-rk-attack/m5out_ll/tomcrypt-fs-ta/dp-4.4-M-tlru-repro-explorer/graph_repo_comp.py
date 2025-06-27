@@ -12,9 +12,9 @@ relevant_config={
             "l1d":{None:"dcache",
             "data_tag":{
                 None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10,"minus")],#increasing this param tend to decrease the norm
+                "latency":["","",(0,10,)],#increasing this param tend to decrease the norm
             },
-            "response_latency":(0,10,"minus"),
+            "response_latency":(0,10,),
             "mshrs":(1,4),
             #"tgts_per_mshr":(1,16),
             "write_buffers":(1,32),
@@ -22,9 +22,9 @@ relevant_config={
             "l1i":{None:"icache",
             "data_tag":{
                 None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10,"minus")],
+                "latency":["","",(0,10,)],
             },
-            "response_latency":(0,10,"minus"),
+            "response_latency":(0,10,),
             "mshrs":(1,4),
             #"tgts_per_mshr":(1,16,),
             },
@@ -48,6 +48,8 @@ relevant_config={
             "LQEntries":(1,64),
             "SQEntries":(1,64),
             "branchPred":{
+                "choicePredictorSize":(16,8192,"2pow"),
+                "choiceCtrBits":(1,8,),
                 "localPredictorSize":(256,8192,"2pow"),
                 "localCtrBits":(1,8,"2pow"),
                 "BTBEntries":(256,8192,"2pow"),
@@ -63,43 +65,43 @@ relevant_config={
             },
             "ALU":{
                 None:"fuPool.FUList[0].opList[0]",
-                "opLat":(1,3,"minus"),
+                "opLat":(1,3,),
             },
             "ComplexIntMul":{
                 None:"fuPool.FUList[1].opList[0]",
-                "opLat":(1,10,"minus"),
+                "opLat":(1,10,),
             },
             "ComplexIntDiv":{
                 None:"fuPool.FUList[1].opList[1]",
-                "opLat":(1,12,"minus"),
+                "opLat":(1,12,),
             },
             "Load":{
                 None:"fuPool.FUList[2].opList[0]",
-                "opLat":(1,10,"minus"),
+                "opLat":(1,10,),
             },
             "Store":{
                 None:"fuPool.FUList[3].opList[0]",
-                "opLat":(1,10,"minus"),
+                "opLat":(1,10,),
             },
             "miscReg":{
                 None:"fuPool.FUList[5].opList[0]",
-                "opLat":(1,10,"minus"),
+                "opLat":(1,10,),
             },
             "InstBarrier":{
                 None:"fuPool.FUList[6].opList[0]",
-                "opLat":(1,30,"minus"),
+                "opLat":(1,30,),
             },
             "MemBarrier":{
                 None:"fuPool.FUList[6].opList[1]",
-                "opLat":(1,30,"minus"),
+                "opLat":(1,30,),
             }
         },
         "l2":{
         "data_tag":{
                 None: ("tag_latency","data_latency"),
-                "latency":["","",(0,10,"minus")],
+                "latency":["","",(0,10,)],
             },
-        "response_latency":(0,20,"minus"),
+        "response_latency":(0,20,),
         "mshrs":(1,32),
         #"tgts_per_mshr":(1,16),
         "write_buffers":(1,32),
@@ -164,6 +166,7 @@ def explorer_main(scen_api,metric):
         importlib.reload(auto_tt)
         __explore_manager=auto_tt.ReprodutionExplorer(relevant_config)
         __explore_manager.extract_simvalues(scen_api)
+        __explore_manager.remove_invalid_params()
         ini_loaded=__explore_manager.load_json()
         print("ini loaded:",ini_loaded)
         if ini_loaded:
@@ -232,9 +235,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #loading new data REC
     new_data_rec=extract.do_from(FOLDER,"extract.res",gdbfile=None)
     new_data_rec._key_files={}
-    for f in KEY_FILES:
-        with open(f,"r") as fi:
-            new_data_rec._key_files[f]=fi.read()
 
     if data_rec is None:
         data_rec=new_data_rec
@@ -393,12 +393,19 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     with open("system.platform.uart2.terminal","r") as f:
         lcount=0
         for l in f.readlines():
-            print("UART2:",l,end='')
+            __explore_manager.log(f"UART2:{l}")
             if "PP_KERN_MODULE" in l:
                 lcount=0
             lcount+=1
         if lcount<6:
             metric=np.inf#ignore case for which execution has not advanced
-    
+            if __explore_manager._last_metric==np.inf:
+                #Trying to find a suitable start point
+                __explore_manager.extract_simvalues(scen_api)
+                for params in __explore_manager.repro_params:
+                    params.decrease()
+                __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
+                return
+                
     explorer_main(scen_api,metric)
 

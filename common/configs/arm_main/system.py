@@ -4,19 +4,13 @@ import _m5
 from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
-import shutil
-import argparse
 import sys
 m5.util.addToPath('../..')
-from rockchip.rk33xx.rk3399 import soc_conf
 
 from common import ObjectList
 from m5.util.fdthelper import *
 import m5.debug
-from rockchip.rockpi4.rk3399_workloads import RkPi4FsWorkload
 
-from common.Caches import *
-from common import ObjectList
 from arm_main.cluster import CpuCluster
 from .abstract.soc_configs import SoC_Config
 
@@ -31,7 +25,7 @@ class ClusterBasedSystem(ArmSystem):
         self._soc_config_name=args.soc_config
         return soc_families.soc_conf_resolver(args)(self,args)
     def getCCParams(self):
-        print("getCCParams:",self)
+        #print("getCCParams:",self)
         return super().getCCParams()
     def is_fullsystem(self):
         return self._fullsystem

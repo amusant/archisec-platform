@@ -331,6 +331,7 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
         RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)
 
 class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
+
     class RK3399_A72_L2(RK3399_A72_L2):
         tag_latency = 10#15
         data_latency = 10#15
@@ -487,8 +488,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
 
     fuPool = A72_FUP_EXP()
 
-    class RK3399_A72_mainBP_EXP(LocalBP):
-        #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
+    class RK3399_A72_mainBP2_EXP(BiModeBP):
         class RK3399_A72_indirectBP_EXP(SimpleIndirectPredictor):
             #indirectHashGHR = Param.Bool(True, "Hash branch predictor GHR")
             #indirectHashTargets = Param.Bool(True, "Hash path history targets")
@@ -508,6 +508,36 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             indirectPathLength=1
             indirectGHRBits=7
             instShiftAmt=2
+        globalPredictorSize = 4096
+        globalCtrBits = 2
+        choicePredictorSize = 1024
+        choiceCtrBits = 3
+        BTBEntries = 4096
+        BTBTagSize = 18
+        RASSize = 48
+        instShiftAmt = 2
+        indirectBranchPred=RK3399_A72_indirectBP_EXP()
+    class RK3399_A72_mainBP_EXP(LocalBP):
+        class RK3399_A72_indirectBP_EXP(SimpleIndirectPredictor):
+            #indirectHashGHR = Param.Bool(True, "Hash branch predictor GHR")
+            #indirectHashTargets = Param.Bool(True, "Hash path history targets")
+            #indirectSets = Param.Unsigned(256, "Cache sets for indirect predictor")
+            #indirectWays = Param.Unsigned(2, "Ways for indirect predictor")
+            #indirectTagSize = Param.Unsigned(16, "Indirect target cache tag bits")
+            #indirectPathLength = Param.Unsigned(
+            #    3, "Previous indirect targets to use for path history"
+            #)
+            #indirectGHRBits = Param.Unsigned(13, "Indirect GHR number of bits")
+            #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
+            indirectHashGHR=True
+            indirectHashTargets=True
+            indirectSets=256
+            indirectWays=8
+            indirectTagSize=8
+            indirectPathLength=1
+            indirectGHRBits=7
+            instShiftAmt=2
+        #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
         #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
         #BTBEntries = Param.Unsigned(4096, "Number of BTB entries")
         #BTBTagSize = Param.Unsigned(16, "Size of the BTB tags, in bits")
@@ -528,7 +558,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         instShiftAmt = 2
         indirectBranchPred=RK3399_A72_indirectBP_EXP()
 
-    branchPred = RK3399_A72_mainBP_EXP()
+    branchPred = RK3399_A72_mainBP2_EXP()
 
     def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):
         RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)

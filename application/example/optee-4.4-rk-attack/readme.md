@@ -71,17 +71,17 @@ You can forcefuly generate it using:
 # Launching the example
 
 The example is automatically launch from the **bootpoint**.
-The main part of the example is ``bash.rcS``: It is a bash scripts that is provided to the simulation through gem5.
+The main part of the example is ``m5.rcS``: It is a bash scripts that is provided to the simulation through gem5.
 It's the main thing that is run and it is what will then call all the other binaries (Host and Attack).
 
 
 You can automatically launch the example using :
 
-    make gem5
+    make gem5 GEM5_MODE=fast SOC_CONFIG=default M5OUT_DIR=m5out/test
 
 The following command will launch the example but will then wait for a connected GDB before starting:
 
-    make gem5_w8gdb
+    make gem5_w8gdb GEM5_MODE=fast SOC_CONFIG=default M5OUT_DIR=m5out/test
 
 If you change the architecture and or you face problem with the checkpoint. You should delete the m5out directory:
 

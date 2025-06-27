@@ -8,7 +8,6 @@ import shutil
 import argparse
 import sys
 m5.util.addToPath('../..')
-from rockchip.rk33xx.rk3399 import soc_conf
 
 from common import ObjectList
 from m5.util.fdthelper import *
