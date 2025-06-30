@@ -31,7 +31,7 @@ relevant_config={
             "mmu":{
                 "itb_size":["itb.size","itb.size",(8,256,"2pow")],
                 "dtb_size":["dtb.size","dtb.size",(8,256,"2pow")],
-                "tlbl2_size":["l2_shared.size","l2_shared.size",(8,256,"2pow")],
+                "tlbl2_size":["l2_shared.size","l2_shared.size",(8,8192,"2pow")],
                 "itb_throughput":["itb_walker.num_squash_per_cycle","itb_walker.num_squash_per_cycle",(1,10)],
                 "dtb_throughput":["dtb_walker.num_squash_per_cycle","dtb_walker.num_squash_per_cycle",(1,10)]
             },
@@ -48,6 +48,8 @@ relevant_config={
             "LQEntries":(1,64),
             "SQEntries":(1,64),
             "branchPred":{
+                "globalPredictorSize":(16,8192,"2pow"),
+                "globalCtrBits":(1,8,),
                 "choicePredictorSize":(16,8192,"2pow"),
                 "choiceCtrBits":(1,8,),
                 "localPredictorSize":(256,8192,"2pow"),
@@ -94,6 +96,10 @@ relevant_config={
             "MemBarrier":{
                 None:"fuPool.FUList[6].opList[1]",
                 "opLat":(1,30,),
+            },
+            "BranchOp":{
+                None:"fuPool.FUList[7].opList[0]",
+                "opLat":(1,30,),
             }
         },
         "l2":{
@@ -115,7 +121,7 @@ relevant_config={
         None:("platform.cci_m0","platform.cci_m1"),
         "req_size":(1,32),
         "resp_size":(1,32),
-        "delay":["delay","_hr_values['delay']",(0,100000,"ns",10)]#W,R,values
+        "delay":["delay","_hr_values['delay']",(0,100000,"ns",1)]#W,R,values
     },
     "main_inter":{
         None:"platform.main_inter",

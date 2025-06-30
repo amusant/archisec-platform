@@ -83,7 +83,7 @@ class RK3399_A53_FloatSimdMiscFU(MinorFU):
     opLat = 6
     
 class RK3399_A53_IntFU(MinorFU):
-    opClasses = minorMakeOpClassSet(['IntAlu'])
+    opClasses = minorMakeOpClassSet(['IntAlu',"Branch"])
     # IMPORTANT! Keep the order below, add new entries *at the head*
     timings = [
         CortexA53_SSAT_USAT_no_shift_A1(),

@@ -27,6 +27,11 @@ def A72_Simple_Int(lat,_count):
         opList = [OpDesc(opClass="IntAlu", opLat=lat,pipelined=True)]
         count = _count
     return _A72_Simple_Int
+def A72_Branch_Op(lat,_count):
+    class _A72_Branch_Op(FUDesc):
+        opList = [OpDesc(opClass="Branch", opLat=lat,pipelined=False)]
+        count = _count
+    return _A72_Branch_Op
 def A72_System_Reg(latMisc=4,lat2=2,_count=1):
     class _A72_System_Reg(FUDesc):
         opList = [
@@ -113,7 +118,8 @@ class A72_FUP(FUPool):
         A72_Store()(),
         A72_FP(),
         A72_System_Reg()(),
-        A72_Barrier()()
+        A72_Barrier()(),
+        A72_Branch_Op(1,1)()
     ]
 
 
@@ -483,6 +489,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             A72_FP(),#count2
             A72_System_Reg(8,1,1)(),
             A72_Barrier(21,18,1)(),
+            A72_Branch_Op(1,1)()
         ]
 
 

@@ -37,7 +37,7 @@ class ReproParam:
             self._in_plateau=d["in_plateau"]
             self._stalled=d["stalled"]
             if "unpickable" in d:
-             self._unpickable=d["unpickable"]
+                self._unpickable=d["unpickable"]
             self._curr_explore_dir=d["dirs"][0]
             self._last_explore_dirs=d["dirs"][1:]
         def __str__(self) -> str:
@@ -160,6 +160,20 @@ class ReproParam:
         def update_dir(self,dir):
             self._last_explore_dirs=self._curr_explore_dir,self._last_explore_dirs[0]
             self._curr_explore_dir=dir
+        def reverse_dir(self,dir):
+            """Reverse and update param dir
+            Args:
+                dir (int): 
+            """
+            if dir<0:
+                #changing dir
+                dir=+1
+            elif dir>0:
+                dir=-1
+            else:
+                dir=0
+            self.update_dir(dir)
+            return dir
         def stop_test(self):
             #stop test
             if (abs(self._curr_explore_dir)==abs(self._last_explore_dirs[0]) and
@@ -178,19 +192,26 @@ class ReproParam:
                 return False #no change to revert
             _reverting_change=False
             if new_met<old_met:#progressing
+                self._in_plateau=False#no longer in plateau
                 dir+=dir/abs(dir)
                 #continue in the same direction
+                self.update_dir(dir)
+            elif new_met==old_met:
+                #plateau
+                if self._in_plateau:#exploring the plateau
+                    dir+=dir/abs(dir)
+                else:
+                    self._in_plateau=True
+                    self.explorer.log(f"{self} is in plateau\n")
+                    _reverting_change=True
+                    self.revert()
+                    self.reverse_dir(dir)
                 self.update_dir(dir)
             else:#regression
                 #reverting last update
                 _reverting_change=True
                 self.revert()
-                if dir<0:
-                    #changing dir
-                    dir=+1
-                elif dir>0:
-                    dir=-1
-                self.update_dir(dir)
+                self.reverse_dir(dir)
                 #should we stop
                 self.stop_test()
                 #dir set to 0 if needed

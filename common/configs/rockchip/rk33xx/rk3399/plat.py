@@ -488,7 +488,11 @@ class RK3399_Platform(RkPlatform):
         for cluster in cpu_clusters:
                 print("connecting cluster to interconnect:",cluster)
                 cluster.connectMemSide(self._cci_inter)
-                cluster.connectTLB(self._cci_inter)
+                bus=self._cci_inter
+                l2_bus=cluster.get_toL2bus()
+                if l2_bus is not None:
+                    bus=l2_bus
+                cluster.connectTLB(bus)
         for d in self._in_cci_devices():
             self._attach_device(d,self._cci_inter,self._cci_inter)
         for d in self._in_cci_memory():

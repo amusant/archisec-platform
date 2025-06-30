@@ -21,8 +21,10 @@ def run(args):
     import gdbmon
     from arm_main.firstcycle import FirstCycleEvent
     global root
+    exit_code=0
     print("M5OUT:",m5.options.outdir)
-    FirstCycleEvent(root,args)
+    #FirstCycleEvent(root,args)
+    root.system.auto_gdb()
     while True:   
             event = m5.simulate()
             exit_msg = event.getCause()
@@ -32,22 +34,28 @@ def run(args):
                     cpt_dir = os.path.join(BOOTPOINT_M5OUT, "bootpoint")
                     m5.checkpoint(os.path.join(cpt_dir))
                     print("Checkpoint done.")
-                    sys.exit(0)
+                    break
                 else:
                     print("Dropping checkpoint at tick %d" % m5.curTick())
                     cpt_dir = os.path.join(m5.options.outdir, "cpt.%d" % m5.curTick())
                     m5.checkpoint(os.path.join(cpt_dir))
                     print("Checkpoint done.")
+                    #continue simulation
             elif exit_msg == "m5_fail instruction encountered":
-                tools.handle_m5fail(event.getCode(),args)
+                exit_code=tools.handle_m5fail(event.getCode(),args)
+                break
             elif "GDB_MONITOR:" in exit_msg:
                 print("gdb:",exit_msg)
                 msg=exit_msg.split(":",1)[1]
                 if gdbmon.handle_GBD_MONITOR(msg,root,args):
-                    sys.exit(event.getCode())
+                    exit_code=event.getCode()
+                    break
             else:
                 print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
-                sys.exit(event.getCode())
+                exit_code=event.getCode()
+                break
+    root.system.clean_gdb()
+    return exit_code
 
 def build_gem5_root_and_system(args,full_system=True):
     #late import
@@ -134,8 +142,8 @@ def main(restart_msg):
         # No run, autogenerate DTB and exit
         root.system.generateDtb(os.path.join(m5.options.outdir, 'system.dtb'))
     else:
-        run(args)
-    
+        exit_code=run(args)
+        sys.exit(exit_code)
 
 
 if __name__ == "__m5_main__":

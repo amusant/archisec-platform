@@ -5,6 +5,7 @@ from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
 import sys
+import socket
 m5.util.addToPath('../..')
 
 from common import ObjectList
@@ -209,6 +210,14 @@ class ClusterBasedSystem(ArmSystem):
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
         
         super().__init__(**kwargs)
+
+    def auto_gdb(self):
+        """prepare and automatically start GDB in an adjacent screen
+        """
+        port=self.workload.getRemoteGdbPort()
+        print("Future GDD port:",port)
+    def clean_gdb(self):
+        pass
 
 
 

@@ -260,10 +260,10 @@ class ReprodutionExplorer:
             p._stalled=False
             p._in_plateau=False
     def _pick_param(self,avoid_plateau=True):
-        valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i].is_pickable(avoid_plateau=True)]
+        valid_ind_list=[i for i in range(0,len(self.repro_params)) if self.repro_params[i].is_pickable(avoid_plateau=True)]
         if not avoid_plateau and len(valid_ind_list)==0:
             #adding plateau to the valid ind list
-            valid_ind_list=[i for i in range(0,len(self.repro_params)) if not self.repro_params[i].is_pickable(avoid_plateau=False)]
+            valid_ind_list=[i for i in range(0,len(self.repro_params)) if self.repro_params[i].is_pickable(avoid_plateau=False)]
         if len(valid_ind_list)==0:
             return None
         i=random.randint(0,len(valid_ind_list)-1)
@@ -305,7 +305,7 @@ class ReprodutionExplorer:
                         self.save_json("explorer.bu.json",metric=self._last_metric)
                         #self.reset_pick_param()#other param might need to be rechecked
                     else:#no strict progression but no revert -> plateau
-                        self.set_in_plateau(i)
+                        pass
         else:
             if self._curr_explore_param is not None:
                 i=self._curr_explore_param
