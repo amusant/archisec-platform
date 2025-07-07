@@ -19,11 +19,12 @@ BOOTPOINT_M5OUT="m5out/boot"
 
 def run(args):
     import gdbmon
-    from arm_main.firstcycle import FirstCycleEvent
+    from arm_main import auto_events
     global root
     exit_code=0
     print("M5OUT:",m5.options.outdir)
     #FirstCycleEvent(root,args)
+    advertising=auto_events.RegularAdvertising(root,args)
     root.system.auto_gdb()
     while True:   
             event = m5.simulate()
@@ -54,6 +55,8 @@ def run(args):
                 print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
                 exit_code=event.getCode()
                 break
+    advertising.__del__()
+    del advertising
     root.system.clean_gdb()
     return exit_code
 

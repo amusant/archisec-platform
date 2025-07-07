@@ -1,6 +1,7 @@
 import os
 import m5
 import _m5
+import m5.options
 from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
@@ -209,14 +210,43 @@ class ClusterBasedSystem(ArmSystem):
         mem_mode = self._soc_conf.memory_mode
         # Only simulate caches when using a timing CPU (e.g., the HPI model)
         
+        #preparing param for auto gdb
+        self._auto_gdb=[
+            args.auto_gdb_binary,
+            args.auto_gdb_source,
+            args.auto_gdb_cmd, 
+            args.auto_gdb_name,
+        ]
+        
         super().__init__(**kwargs)
 
     def auto_gdb(self):
         """prepare and automatically start GDB in an adjacent screen
         """
         port=self.workload.getRemoteGdbPort()
+        self._gdb_screen_name=None
         print("Future GDD port:",port)
+        if self._auto_gdb[0] is None:
+            return
+        if self._auto_gdb[1] is None:
+            return
+        gdb_binary=self._auto_gdb[0]
+        gdb_source=self._auto_gdb[1]
+        screen_name=self._auto_gdb[3]
+        cmd=self._auto_gdb[2]
+        if cmd is None:
+            cmd=""
+        if screen_name is None:
+            screen_name=f"gdb-{m5.options.outdir}"
+        self._gdb_screen_name=screen_name
+        import subprocess
+        
+        subprocess.run(["screen" ,"-dm", "-S",screen_name,f"{gdb_binary} -ex 'source {gdb_source}' -ex '{cmd}'",])
     def clean_gdb(self):
+        if self._gdb_screen_name is None:
+            return
+        import subprocess
+        subprocess.run(["screen" ,"-XS","quit"])
         pass
 
 

@@ -197,4 +197,11 @@ def main_args():
     #Run configuration
     parser.add_argument("--fast_mode", action="store_true")
     parser.add_argument("--wait_for_gdb", action="store_true")
+    
+    #AUTO GDB args
+    parser.add_argument("--auto-gdb-binary", type=str, default=None)
+    parser.add_argument("--auto-gdb-source", type=str, default=None)
+    parser.add_argument("--auto-gdb-cmd", type=str, default=None)
+    parser.add_argument("--auto-gdb-name", type=str, default=None)
+    
     return parser.parse_args()

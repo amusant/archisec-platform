@@ -154,17 +154,17 @@ def metric_v(p_vec,i):
         else:
             return p_vec[i].t
 def compute_metric(data:extract.DataRecord,ref:extract.DataRecord):
-    data_p=data_rec.data_p()
+    data_p=data.data_p()
     max_i=len(data_p)
     p_d=[p for p in data_p if p.index<max_i]
-    p_ref=[p for p in ref_rec.data_p() if p.index<max_i]
+    p_ref=[p for p in ref.data_p() if p.index<max_i]
     metric_yvec=[abs(metric_v(p_d,i)-metric_v(p_ref,i)) for i in range(len(p_d))if p_d[i].index==i and p_ref[i].index==i]
     metric=sum(metric_yvec)
     return metric
-def add_datap_to_draw_dict(draw_dict:dict,in_list:list,name="old"):
+def add_rec_to_draw_dict(draw_dict:dict,in_list:list,name="old"):
     for i in range(len(in_list)):
         r=old_recs[i]
-        draw_dict[f"{name}[{i}]"]=r.data_p()
+        draw_dict[f"{name}[{i}]"]=r
 
 def explorer_main(scen_api,metric):
     global __main__call_counter,__explore_manager
@@ -268,18 +268,20 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     print("curr metric values:",metric)
 
     fig=pyplot.figure()
-    p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
-    add_datap_to_draw_dict(p_dict,old_recs,"old")
-    add_datap_to_draw_dict(p_dict,best_recs,"best")
+    p_dict={"d":data_rec,"ref":ref_rec}
+    add_rec_to_draw_dict(p_dict,old_recs,"old")
+    add_rec_to_draw_dict(p_dict,best_recs,"best")
 
-    max_t=max([p.t for p in p_dict["d"]])
+    max_t=max([p.t for p in p_dict["d"].data_p()])
     max_i=100000
     print(max_t)
     for p_k in p_dict:
         print(p_k)
         if p_dict[p_k] is None:
             continue
-        p_list=[p for p in p_dict[p_k] if p.t<max_t and p.index<max_i]
+        rec=p_dict[p_k]
+        data_p=rec.data_p()
+        p_list=[p for p in data_p if p.t<max_t and p.index<max_i]
         xvec=[p.index for p in p_list]
         yvec=[p.t for p in p_list]
         pyplot.plot(xvec,yvec,label=p_k)
@@ -293,20 +295,22 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
 
     fig=pyplot.figure()
     ref_p=ref_rec.data_p()
-    p_dict={"d":data_rec.data_p()}
-    add_datap_to_draw_dict(p_dict,old_recs,"old")
-    add_datap_to_draw_dict(p_dict,best_recs,"best")
+    p_dict={"d":data_rec}
+    add_rec_to_draw_dict(p_dict,old_recs,"old")
+    add_rec_to_draw_dict(p_dict,best_recs,"best")
     max_i=100000
     print(max_t)
-    for p_key in p_dict:
-        if p_dict[p_key] is None:
+    for p_k in p_dict:
+        if p_dict[p_k] is None:
             continue
-        p_d=[p for p in p_dict[p_key] if p.index<max_i]
+        rec=p_dict[p_k]
+        data_p=rec.data_p()
+        p_d=[p for p in data_p if p.index<max_i]
         p_ref=[p for p in ref_p if p.index<max_i]
         print(len(p_ref),len(p_d))
         xvec=[p.index for p in p_d]
         yvec=[p_d[i].t-p_ref[i].t for i in range(len(p_d))if p_d[i].index==i and p_ref[i].index==i]
-        pyplot.plot(xvec,yvec,label=p_key+".t-ref.t")
+        pyplot.plot(xvec,yvec,label=p_k+f":{rec._metric}")
     fig.set_size_inches(18.5, 10.5)
     pyplot.legend()
     fig.savefig("measure.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
@@ -316,15 +320,17 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
 
     fig,axes=pyplot.subplots(2,1)
     ref_p=ref_rec.data_p()
-    p_dict={"d":data_rec.data_p()}
-    add_datap_to_draw_dict(p_dict,old_recs,"old")
-    add_datap_to_draw_dict(p_dict,best_recs,"best")
+    p_dict={"d":data_rec}
+    add_rec_to_draw_dict(p_dict,old_recs,"old")
+    add_rec_to_draw_dict(p_dict,best_recs,"best")
     max_i=100000
     print(max_t)
-    for p_key in p_dict:
-        if p_dict[p_key] is None:
+    for p_k in p_dict:
+        if p_dict[p_k] is None:
             continue
-        p_d=[p for p in p_dict[p_key] if p.index<max_i]
+        rec=p_dict[p_k]
+        data_p=rec.data_p()
+        p_d=[p for p in data_p if p.index<max_i]
         p_ref=[p for p in ref_p if p.index<max_i]
         print(len(p_ref),len(p_d))
         xvec=[p.index for p in p_d]
@@ -335,8 +341,8 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
                 yvecs[0].append(abs(metric_v(p_d,i)-metric_v(p_ref,i)))
                 v+=yvecs[0][-1]
             yvecs[1].append(v)
-        axes[0].plot(xvec,yvecs[0],label=f"met_v{p_key}-met_ref")
-        axes[1].plot(xvec,yvecs[1],label=f"met_v{p_key}-met_ref")
+        axes[0].plot(xvec,yvecs[0],label=f"met_v{p_k}):{rec._metric}")
+        axes[1].plot(xvec,yvecs[1],label=f"met_v{p_k}):{rec._metric}")
     fig.set_size_inches(18.5, 10.5)
     pyplot.legend()
     fig.savefig("measure_v.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
@@ -345,22 +351,24 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
 
 
     import numpy as np
-    p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
-    max_t=max([p.t for p in p_dict["d"]])
+    p_dict={"d":data_rec,"ref":ref_rec}
+    max_t=max([p.t for p in p_dict["d"].data_p()])
     max_i=2000
     fig,axes=pyplot.subplots(len(p_dict),1)
     i=0
-    for p_key in p_dict:
+    for p_k in p_dict:
         ax=axes[i]
         i+=1
-        if p_dict[p_key] is None:
+        if p_dict[p_k] is None:
             continue
-        p_d=[p for p in p_dict[p_key] if p.index<max_i]
+        rec=p_dict[p_k]
+        data_p=rec.data_p()
+        p_d=[p for p in data_p if p.index<max_i]
         vec=sum([p.timings for p in p_d],[])
         bins=list(range(20,600,10))
         counts, bins = np.histogram(vec,bins)
         #ax.stairs(counts/len(vec), bins,label=p_key)
-        ax.hist(bins[:-1], bins, weights=np.log(counts+(counts==0)),label=p_key)
+        ax.hist(bins[:-1], bins, weights=np.log(counts+(counts==0)),label=p_k)
         ax.legend()
     fig.set_size_inches(28.5, 10.5)
     fig.savefig("timing.histo.png",dpi=200,bbox_inches='tight',pad_inches=0)
@@ -375,17 +383,17 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     print("max_i:",max_i)
     fig,axes=pyplot.subplots(len(p_dict),1)
     i=0
-    for p_key in p_dict:
+    for p_k in p_dict:
         ax=axes[i]
         i+=1
-        if p_dict[p_key] is None:
+        if p_dict[p_k] is None:
             continue
-        p_d=[p for p in p_dict[p_key] if p.index<max_i]
+        p_d=[p for p in p_dict[p_k] if p.index<max_i]
         vec=[p_d[i].t-(p_d[i-1].t+p_d[i-1].length) for i in range(1,len(p_d))]
         bins=list(range(10000,30000,100))
         counts, bins = np.histogram(vec,bins)
-        #ax.stairs(counts/len(vec), bins,label=p_key)
-        ax.hist(bins[:-1], bins, weights=np.log(counts+(counts==0)),label=p_key)
+        #ax.stairs(counts/len(vec), bins,label=p_k)
+        ax.hist(bins[:-1], bins, weights=np.log(counts+(counts==0)),label=p_k)
         ax.legend()
     fig.set_size_inches(28.5, 10.5)
     fig.savefig("delta.histo.png",dpi=200,bbox_inches='tight',pad_inches=0)

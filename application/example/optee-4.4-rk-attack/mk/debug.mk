@@ -44,7 +44,7 @@ export GDB_SYMBOL_ELFS:= $(GDB_SYMBOL_ELFS)
 export GDB_SYMBOL_DIRS:=$(GDB_SYMBOL_DIRS)
 export GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\
 	$(addprefix -d , $(PY_SOURCE_DIR)) 
-
+export GDB_CALL=$(GDB) $(GDB_FLAGS)
 #****************************************************************************************************
 #config
 #****************************************************************************************************
@@ -53,22 +53,25 @@ $(info $(LD_LIBRARY_PATH))
 #Application GDB
 #****************************************************************************************************
 gdb-boot:
-	$(GDB) $(GDB_FLAGS) -ex 'source debug_boot.py'
+	$(GDB_CALL) -ex 'source debug_boot.py'
 gdb-tee: 
-	$(GDB) $(GDB_FLAGS) $(RK_DIR)/optee_os/out/arm/core/tee.elf 
+	$(GDB_CALL) $(RK_DIR)/optee_os/out/arm/core/tee.elf 
 gdb-source: 
-	$(GDB) $(GDB_FLAGS) -ex 'source $(SOURCE)'
+	$(GDB_CALL) -ex 'source $(SOURCE)'
 gdb-ta:
-	$(GDB) $(GDB_FLAGS) -ex 'source debug_ta.py'
+	$(GDB_CALL) -ex 'source debug_ta.py'
 gdb-m5env:
-	$(GDB) $(GDB_FLAGS) -ex 'source m5env.py'
+	$(GDB_CALL) -ex 'source m5env.py'
 gdb-attack:
-	$(GDB) $(GDB_FLAGS) -ex 'source debug_attack.py'
+	$(GDB_CALL) -ex 'source debug_attack.py'
 gdb-vscan:
-	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/vscan.py'
+	$(GDB_CALL) -ex 'source gdb/tee_time/vscan.py'
 gdb-tee-time:
-	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/tee_time.py'
+	$(GDB_CALL) -ex 'source gdb/tee_time/tee_time.py'
 
 gdb-monitor:
-	$(GDB) $(GDB_FLAGS) -ex 'source gdb/tee_time/attack_monitor.py'
+	$(GDB_CALL) -ex 'source gdb/tee_time/attack_monitor.py'
+
+gdb-pip:
+	$(GDB_TOOLCHAIN_DIR)/bin/pip install $(INSTALL)
 	

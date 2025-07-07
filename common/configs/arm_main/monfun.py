@@ -12,6 +12,7 @@ import m5.debug
 from contextlib import redirect_stderr
 import g5_fork_handler
 import code
+import tools
 
 def update_stats(root,code,m,line):
     m5.stats.dump()
@@ -143,7 +144,7 @@ def gdbexit(root,code,m,c):
 def restore(root,code,m,c):
     name=m.group(1)
     cpt_dir = os.path.join(m5.options.outdir, name)
-    checkpoint_restore(root,cpt_dir)
+    tools.checkpoint_restore(root,cpt_dir)
 
 def add_elf_file(root,code,m,c):
     offset=int(m.group(1))

@@ -339,9 +339,9 @@ class RK3399_A72(RK3399_A72_O3Base,RK3399_CPUHelper):
 class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
 
     class RK3399_A72_L2(RK3399_A72_L2):
-        tag_latency = 10#15
-        data_latency = 10#15
-        response_latency =2#15
+        tag_latency = 8#15
+        data_latency = 8#15
+        response_latency =0#15
         mshrs = 2
         tgts_per_mshr = 2
         write_buffers = 1
@@ -352,15 +352,15 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         assoc = 3
         mshrs = 1
         tgts_per_mshr = 1
-        tag_latency = 4#2
-        data_latency =4#2
-        response_latency = 6#2
+        tag_latency = 2#2
+        data_latency =2#2
+        response_latency = 5#2
         is_read_only = True
     class RK3399_A72_L1D(RK3399_A72_L1D):
         size = '32kB'
-        tag_latency = 4#2
-        data_latency =4#2
-        response_latency =9#2
+        tag_latency = 7#2
+        data_latency =7#2
+        response_latency =8#2
         assoc = 2
         tgts_per_mshr = 1
         mshrs = 1
@@ -370,20 +370,20 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         pmccntr_correction_divider=1
     class RK3399_A72_MMU_EXP(RK3399_A72_MMU):
         class RK3399_A72EXP_TLBL2(ArmTLB):
-            size=1024
+            size=4096
         class RK3399_A72EXP_DTB(ArmTLB):
             #size is the number of entries
             size = 32
         class RK3399_A72EXP_ITB(ArmTLB):
             size = 48
         class RK3399_A72EXP_ITBWalker(ArmTableWalker):
-            num_squash_per_cycle=2
+            num_squash_per_cycle=1
         class RK3399_A72EXP_DTBWalker(ArmTableWalker):
-            num_squash_per_cycle=2
+            num_squash_per_cycle=1
         class RK3399_A72EXP_ITBWalkerS2(ArmStage2TableWalker):
-            num_squash_per_cycle=2
+            num_squash_per_cycle=1
         class RK3399_A72EXP_DTBWalkerS2(ArmStage2TableWalker):
-            num_squash_per_cycle=2
+            num_squash_per_cycle=1
         l2_shared = RK3399_A72EXP_TLBL2(entry_type="unified", partial_levels=["L2"])
         # L1 TLBs
         itb = RK3399_A72EXP_ITB(entry_type="instruction", next_level=Parent.l2_shared)
@@ -450,7 +450,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
 
     renameWidth = 3
 
-    dispatchWidth = 3
+    dispatchWidth = 6
     #    One micro-op using the Branch pipeline
     #Up to two micro-ops using the Integer pipelines
     #Up to two micro-ops using the Multi-cycle pipeline
@@ -458,8 +458,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     #One micro-op using the F1 pipeline
     #Up to two micro-ops using the Load or Store pipeline 
     ##8 issue queue
-    issueWidth = 5
-    wbWidth = 3
+    issueWidth = 4
+    wbWidth = 1
 
 
     commitWidth = 1#8?
@@ -471,12 +471,12 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     numPhysIntRegs = 64
     numPhysFloatRegs = 64
 
-    numIQEntries = 22#128 OP in flight
-    numROBEntries = 32#128 ROB which connect to 8 per schedule queue
+    numIQEntries = 16#128 OP in flight
+    numROBEntries = 17#128 ROB which connect to 8 per schedule queue
     
     #operator
-    LQEntries = 3
-    SQEntries = 2
+    LQEntries = 4
+    SQEntries = 4
     LSQDepCheckShift = 0
     LFSTSize = 2048
     SSITSize = 2048
@@ -484,12 +484,12 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         FUList = [
             A72_Simple_Int(1,2)(),
             A72_Complex_Int(2,12,2)(),
-            A72_Load(6,1)(),
-            A72_Store(2,1)(),
+            A72_Load(5,1)(),
+            A72_Store(1,1)(),
             A72_FP(),#count2
-            A72_System_Reg(8,1,1)(),
-            A72_Barrier(21,18,1)(),
-            A72_Branch_Op(1,1)()
+            A72_System_Reg(4,1,1)(),
+            A72_Barrier(26,19,1)(),
+            A72_Branch_Op(3,1)()
         ]
 
 
@@ -515,13 +515,13 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             indirectPathLength=1
             indirectGHRBits=7
             instShiftAmt=2
-        globalPredictorSize = 4096
+        globalPredictorSize = 1024
         globalCtrBits = 2
         choicePredictorSize = 1024
-        choiceCtrBits = 3
-        BTBEntries = 4096
-        BTBTagSize = 18
-        RASSize = 48
+        choiceCtrBits = 5
+        BTBEntries = 1024
+        BTBTagSize = 14
+        RASSize = 64
         instShiftAmt = 2
         indirectBranchPred=RK3399_A72_indirectBP_EXP()
     class RK3399_A72_mainBP_EXP(LocalBP):
@@ -538,11 +538,11 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
             indirectHashGHR=True
             indirectHashTargets=True
-            indirectSets=256
-            indirectWays=8
-            indirectTagSize=8
-            indirectPathLength=1
-            indirectGHRBits=7
+            indirectSets=64
+            indirectWays=4
+            indirectTagSize=15
+            indirectPathLength=2
+            indirectGHRBits=11
             instShiftAmt=2
         #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
         #numThreads = Param.Unsigned(Parent.numThreads, "Number of threads")
@@ -555,23 +555,24 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         #localPredictorSize = Param.Unsigned(2048, "Size of local predictor")
         #localCtrBits = Param.Unsigned(2, "Bits per counter")
 
-        localPredictorSize = 4096
-        localCtrBits = 4
+        localPredictorSize = 8192
+        localCtrBits = 8
         #choicePredictorSize = 1024
         #choiceCtrBits = 3
-        BTBEntries = 1024
-        BTBTagSize = 8
-        RASSize = 31
+        BTBEntries = 512
+        BTBTagSize = 14
+        RASSize = 62
         instShiftAmt = 2
         indirectBranchPred=RK3399_A72_indirectBP_EXP()
 
-    branchPred = RK3399_A72_mainBP2_EXP()
+    branchPred = RK3399_A72_mainBP_EXP()
 
     def addPrivateSplitL1Caches(self, ic, dc, iwc=None, dwc=None):
         RK3399_CPUHelper.addPrivateSplitL1Caches(self, ic, dc, iwc, dwc)
 
-
-       
+class RK3399_A72_EXP2(RK3399_A72_EXP):
+    branchPred = RK3399_A72_EXP.RK3399_A72_mainBP2_EXP()
+    
 class RK3399_A72_Atomic(RK3399_AXX_Atomic,RK3399_A72_Base):
     pass
     

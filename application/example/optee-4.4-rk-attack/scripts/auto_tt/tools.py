@@ -2,6 +2,7 @@ import re
 import numpy as np
 import random
 import os
+import jsonyx
 import json
 class Gem5ScenarioAPI():
     def run_next(self,msg:str):
@@ -259,15 +260,28 @@ class ReprodutionExplorer:
         for p in self.repro_params:
             p._stalled=False
             p._in_plateau=False
-    def _pick_param(self,avoid_plateau=True):
-        valid_ind_list=[i for i in range(0,len(self.repro_params)) if self.repro_params[i].is_pickable(avoid_plateau=True)]
-        if not avoid_plateau and len(valid_ind_list)==0:
-            #adding plateau to the valid ind list
-            valid_ind_list=[i for i in range(0,len(self.repro_params)) if self.repro_params[i].is_pickable(avoid_plateau=False)]
-        if len(valid_ind_list)==0:
-            return None
+    def _valid_indices_list(self,prio=0,avoid_plateau=False):
+        valid_ind_list=[i for i in range(0,len(self.repro_params)) 
+            if self.repro_params[i].is_pickable(avoid_plateau=avoid_plateau) and self.repro_params[i]._prio>=prio]
+        return valid_ind_list
+    def _pick_param_in_ind_list(self,valid_ind_list):
         i=random.randint(0,len(valid_ind_list)-1)
         return valid_ind_list[i]
+    def _pick_param(self,avoid_plateau=True):
+        max_prio=max([p._prio for p in self.repro_params])
+        prio=max_prio
+        while prio>0:
+            valid_ind_list=self._valid_indices_list(prio)
+            if len(valid_ind_list)>0:
+                return self._pick_param_in_ind_list(valid_ind_list)
+            prio-=1
+        valid_ind_list=self._valid_indices_list(0,avoid_plateau=True)
+        if not avoid_plateau and len(valid_ind_list)==0:
+            #adding plateau to the valid ind list
+            valid_ind_list=self._valid_indices_list(0,avoid_plateau=False)
+        if len(valid_ind_list)==0:
+            return None
+        return self._pick_param_in_ind_list(valid_ind_list)
     def pick_param(self):
         p=self._pick_param(avoid_plateau=True)
         if p is not None:
@@ -346,16 +360,7 @@ class ReprodutionExplorer:
             saved_dict["metric_value"]=metric
         saved_dict["reset_pick_token"]=self._reset_pick_token
         with open(file,"w+") as f:  
-            f.write(json.dumps(saved_dict,indent=2))
-    def _json_coresp_i(self,file_coresp_dict,in_list):
-        out=[]
-        for in_i in in_list:
-                in_i=int(in_i)
-                if not in_i in file_coresp_dict:
-                        continue
-                real_i=file_coresp_dict[in_i]
-                out.append(real_i)
-        return out
+            f.write(jsonyx.dumps(saved_dict,indent=2,indent_leaves=False))
     def load_json(self,file="explorer.json"):
         if not os.path.exists(file):
             return False

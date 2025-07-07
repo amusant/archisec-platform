@@ -17,6 +17,7 @@ class ReproParam:
             self._curr_explore_dir=0
             self._last_explore_dirs=0,0
             self.explorer=explorer
+            self._prio=0
         def is_pickable(self,avoid_plateau=False):
             if self._stalled or self._unpickable:
                 return False
@@ -30,12 +31,15 @@ class ReproParam:
                 "stalled":self._stalled,
                 "in_plateau":self._in_plateau,
                 "unpickable":self._unpickable,
+                "priority":self._prio,
                 "dirs":[self._curr_explore_dir,]+list(self._last_explore_dirs)
             }
         def from_dict(self,d):
             self._value=d["value"]
             self._in_plateau=d["in_plateau"]
             self._stalled=d["stalled"]
+            if "priority" in d:
+                self._prio=d["priority"]
             if "unpickable" in d:
                 self._unpickable=d["unpickable"]
             self._curr_explore_dir=d["dirs"][0]
@@ -160,11 +164,13 @@ class ReproParam:
         def update_dir(self,dir):
             self._last_explore_dirs=self._curr_explore_dir,self._last_explore_dirs[0]
             self._curr_explore_dir=dir
-        def reverse_dir(self,dir):
+        def reverse_dir(self,dir=None):
             """Reverse and update param dir
             Args:
                 dir (int): 
             """
+            if dir is None:
+                dir=self._curr_explore_dir
             if dir<0:
                 #changing dir
                 dir=+1

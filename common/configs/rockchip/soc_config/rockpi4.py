@@ -119,6 +119,24 @@ class Rockpi4_RK3399_Exp_SoC(Rockpi4_RK3399_SoC):
         autolock_enabled=True
     clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72Exp_Cluster]
 
+class Rockpi4_RK3399_Exp2_SoC(Rockpi4_RK3399_SoC):
+    class Rockpi4_RK339_A72Exp2_Cluster(Rockpi4_RK339_A72_Cluster):
+        slow_cpu_type=RK3399_A72_EXP2
+        fast_cpu_type=RK3399_AXX_Atomic
+        l1d_type=slow_cpu_type.RK3399_A72_L1D
+        l1i_type=slow_cpu_type.RK3399_A72_L1I
+        l2_type=slow_cpu_type.RK3399_A72_L2
+        tlbi_cache_type=None
+        tlbd_cache_type=None
+        mmu_type=slow_cpu_type.RK3399_A72_MMU_EXP
+        pmu_type=slow_cpu_type.A72_PMU_EXP
+        pmu_ints=[53]
+        cpu_count=2
+        cpu_clock="1.5GHz"
+        cpu_voltage="0.925V"
+        autolock_enabled=True
+    clusters=[Rockpi4_RK339_TimingA53_Cluster,Rockpi4_RK339_A72Exp2_Cluster]
+
 rockpi4_soc_conf = {
     #necessary config for rockpi4 familly
     "default":Rockpi4_RK3399_SoC,
@@ -132,4 +150,5 @@ rockpi4_soc_conf = {
     "a72_nol1":Rockpi4_RK3399_A72NoL1_SoC,
     "a53" :Rockpi4_RK3399_A53_SoC,
     "exp":Rockpi4_RK3399_Exp_SoC,
+    "exp2":Rockpi4_RK3399_Exp2_SoC,
 }

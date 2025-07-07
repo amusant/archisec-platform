@@ -11,10 +11,10 @@ def metric_v(p_vec,i):
         else:
             return p_vec[i].t
 def compute_metric(data:extract.DataRecord,ref:extract.DataRecord):
-    data_p=data_rec.data_p()
+    data_p=data.data_p()
     max_i=len(data_p)
     p_d=[p for p in data_p if p.index<max_i]
-    p_ref=[p for p in ref_rec.data_p() if p.index<max_i]
+    p_ref=[p for p in ref.data_p() if p.index<max_i]
     metric_yvec=[abs(metric_v(p_d,i)-metric_v(p_ref,i)) for i in range(len(p_d))if p_d[i].index==i and p_ref[i].index==i]
     metric=sum(metric_yvec)
     return metric
@@ -59,10 +59,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     extract.FullPoint.ABNORMAL_DELTA=300,400
     extract.FullPoint.ABNORMAL_AVERAGE=500
     new_data_rec=extract.do_from(FOLDER,"extract.res",gdbfile=None)
-    new_data_rec._key_files={}
-    for f in KEY_FILES:
-        with open(f,"r") as fi:
-            new_data_rec._key_files[f]=fi.read()
     if ref_rec is None:
         ref_rec=extract.do_from(".","output.res.3",gdbfile=None)
     if data_rec is None:

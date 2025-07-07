@@ -7,6 +7,7 @@ FILES_TO_BACKUP=[
     "gdb.ini",
     "label.csv",
 ]
+
 FILES_NEEDED= FILES_TO_BACKUP+["report.txt"]
 
 def backup_m5out_file(file,m5out,m5out_ll):
@@ -101,6 +102,7 @@ def backup_m5out(args,m5out=m5.options.outdir,update_m5out=True):
 
 def create_subrun(args):
     #create a new subrun directory
+    #We don"t change m5out to this subrun
     i=0
     new_name=m5.options.outdir+"/"+f"subrun-{i}"
     while os.path.exists(new_name):
@@ -110,8 +112,10 @@ def create_subrun(args):
     #    FILES_NEEDED
     for f in FILES_NEEDED:
         os.symlink("../"+f,new_name+"/"+f)
-    m5.core.setOutputDir(new_name)
-    m5.options.outdir=new_name
+
+
+    #m5.core.setOutputDir(new_name)
+    #m5.options.outdir=new_name
     
 def init_m5out(args):
     

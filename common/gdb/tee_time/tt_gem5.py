@@ -100,6 +100,12 @@ class TEETimeGem5Interface():
     def get_cache_assoc(self,cpu,cache="l2"):
         return int(gdb.execute(f"monitor exec:print(str({self.CACHE_SIMOBJECT(thread,cache)}.assoc))",to_string=True))
 class TTGem5_ScriptHandler():
+    """Integrate the Tee-time ini with gem5
+    allowing the selection of different SimObject for monitoring
+
+    Returns:
+        _type_: _description_
+    """
     #allow specific scenario settings
     _vs_scenario_name="victim_scan"
     _am_scenario_name="attack_monitor"

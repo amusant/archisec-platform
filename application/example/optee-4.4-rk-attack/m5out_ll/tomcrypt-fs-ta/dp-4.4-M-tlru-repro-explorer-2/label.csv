@@ -1,0 +1,73 @@
+#rsa: ../../lib/optee-rk/rk-build-optee-4.4.0/optee_os/lib/libmbedtls/mbedtls/library/rsa.c
+#rsa_tomcrypt ../../lib/optee-rk/rk-build-optee-4.4.0/optee_os/core/lib/libtomcrypt/src/pk/rsa/rsa_exptmod.c
+#bignum: ../../lib/optee-rk/optee_os/lib/libmbedtls/mbedtls/library/bignum.c
+type;name;pos;length;info;
+
+#D 
+n2;start;rsa_exptmod.c:105;0;();
+n2;end;rsa_exptmod.c:106;0;();
+
+#DP
+2;start;rsa_exptmod.c:108;0;();
+2;end;rsa_exptmod.c:111;0;();
+
+#DQ
+n2;start;rsa_exptmod.c:111;0;();
+n2;end;rsa_exptmod.c:113;0;();
+
+
+1;nblimbs;bignum.c:1938;0;();
+
+3;start loop;bignum.c:1926;0;();
+
+3;end loop;bignum.c:1992;0;();
+3;end exp_mod;bignum.c:2145;0;();
+3;start mbedtls_mpi_exp_mod;bignum.c:1757;0;();
+
+n22;DBG;mpi_select;0;();
+
+3;S;bignum.c:1957;0;();
+3;M;bignum.c:1972;0;();
+#Window bits
+3;W%exponent_bits_in_window:0%;bignum.c:1983;0;();
+
+#LOOP START
+20;FLUSH;bignum.c:1926;0;();16;
+n25;loop;bignum.c:1926;100000;();16;
+
+
+#IN loop 
+#itteration
+n14;I;bignum.c:1944;0;();16;
+
+#Square X
+19;S;bignum.c:1957;0;();16;S;
+n25;S;bignum.c:1957;100000;();flush;
+n8;S;bignum.c:1959;0;();16;S;
+n15;END;bignum.c:1959;0;();16;mul;
+n26;S;bignum.c:1959;0;();param;
+
+#In Window: start
+n20;FLUSH;bignum.c:1972;0;();16;;
+14;M;bignum.c:1972;0;();16;;
+n25;M;bignum.c:1972;100000;();flush;
+
+#In Window (Square X)
+n14;S;bignum.c:1975;0;();16;s;
+n8;S;bignum.c:1978+-2;0;();16;mul;
+
+#In Window Mul start
+n20;FLUSH;bignum.c:1983;0;();16;
+n15;END;bignum.c:1983;0;();16;m;
+
+#
+n14;Mul;bignum.c:1985;0;();16;
+#Window exit
+n18;UKN;bignum.c:1989;0;();16;
+n8;M;bignum.c:1989;0;();16;M;
+18;UKN;bignum.c:1989;0;();16;;
+n26;M;bignum.c:1989;0;();16;
+
+#LOOP END
+17;CANCEL;bignum.c:1992;0;();16;
+n26;loop;bignum.c:1992;0;();16;
