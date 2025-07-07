@@ -24,40 +24,37 @@ def run(args):
     exit_code=0
     print("M5OUT:",m5.options.outdir)
     #FirstCycleEvent(root,args)
-    advertising=auto_events.RegularAdvertising(root,args)
-    root.system.auto_gdb()
-    while True:   
-            event = m5.simulate()
-            exit_msg = event.getCause()
-            if exit_msg == "checkpoint":
-                if args.build_bootpoint:
-                    print("Dropping checkpoint at tick %d (bootmode)" % m5.curTick())
-                    cpt_dir = os.path.join(BOOTPOINT_M5OUT, "bootpoint")
-                    m5.checkpoint(os.path.join(cpt_dir))
-                    print("Checkpoint done.")
+
+    with auto_events.WhileRunningEvents(root,args) as wre:
+        while True:   
+                event = m5.simulate()
+                exit_msg = event.getCause()
+                if exit_msg == "checkpoint":
+                    if args.build_bootpoint:
+                        print("Dropping checkpoint at tick %d (bootmode)" % m5.curTick())
+                        cpt_dir = os.path.join(BOOTPOINT_M5OUT, "bootpoint")
+                        m5.checkpoint(os.path.join(cpt_dir))
+                        print("Checkpoint done.")
+                        break
+                    else:
+                        print("Dropping checkpoint at tick %d" % m5.curTick())
+                        cpt_dir = os.path.join(m5.options.outdir, "cpt.%d" % m5.curTick())
+                        m5.checkpoint(os.path.join(cpt_dir))
+                        print("Checkpoint done.")
+                        #continue simulation
+                elif exit_msg == "m5_fail instruction encountered":
+                    exit_code=tools.handle_m5fail(event.getCode(),args)
                     break
+                elif "GDB_MONITOR:" in exit_msg:
+                    print("gdb:",exit_msg)
+                    msg=exit_msg.split(":",1)[1]
+                    if gdbmon.handle_GBD_MONITOR(msg,root,args):
+                        exit_code=event.getCode()
+                        break
                 else:
-                    print("Dropping checkpoint at tick %d" % m5.curTick())
-                    cpt_dir = os.path.join(m5.options.outdir, "cpt.%d" % m5.curTick())
-                    m5.checkpoint(os.path.join(cpt_dir))
-                    print("Checkpoint done.")
-                    #continue simulation
-            elif exit_msg == "m5_fail instruction encountered":
-                exit_code=tools.handle_m5fail(event.getCode(),args)
-                break
-            elif "GDB_MONITOR:" in exit_msg:
-                print("gdb:",exit_msg)
-                msg=exit_msg.split(":",1)[1]
-                if gdbmon.handle_GBD_MONITOR(msg,root,args):
+                    print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
                     exit_code=event.getCode()
                     break
-            else:
-                print(exit_msg, "@", m5.curTick() ,"with",event.getCode())
-                exit_code=event.getCode()
-                break
-    advertising.__del__()
-    del advertising
-    root.system.clean_gdb()
     return exit_code
 
 def build_gem5_root_and_system(args,full_system=True):
