@@ -1,6 +1,7 @@
 
 
 import m5
+import m5.debug
 from m5.objects import *
 from m5.options import *
 import re
@@ -34,6 +35,14 @@ def parse_and_apply_restart_msg(cl_args,root:Root,msg:str):
                 root._cpt=cpt_dir
                 print(">registering restart cpt:",cpt_dir)
             continue
+        
+
+        #GDB
+        m=re.match(r"^gdb_port:(.+)",l)
+        if m:
+            m5.debug.setRemoteGDBPort(int(m.group(1)))
+            continue
         print(">unknown restart config arg:",l)
+
     #applying params
     root.apply_config(params)

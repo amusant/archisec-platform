@@ -49,7 +49,7 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS,tt_gem5_intf_type=TEETi
                 tee_time_conf=INI["general"]["TEE_TIME"]
         if (reset_count>0):
             print("cleaning last scenario handler")
-            next_scenario_name=vbase.get_next_scenario()
+            next_scenario_name=vbase.get_next_scenario(scenario_counter)
             try:
                 vbase.clean()
                 vbase.__del__()
@@ -87,7 +87,8 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS,tt_gem5_intf_type=TEETi
                 with TeeTimeIniFile("gdb.ini") as INI:
                     self.tt_scenario_list=INI["general"]["TEE_TIME"].split(",")
                 self._next_scenario=None
-                if scenario_counter+1<len(self.tt_scenario_list):
+                self._next_scenario_cnt=scenario_counter+1
+                if self._next_scenario_cnt<len(self.tt_scenario_list):
                     self._next_scenario=self.tt_scenario_list[scenario_counter+1]
                 super().__init__(scenario_name=name,tt_gem5_intf=tt_gem5_intf_type())
             def tee_time_next(self,msg=""):
@@ -118,8 +119,14 @@ def tt_main_f(tee_time_scenarios_dict=TEE_TIME_SCENARIOS,tt_gem5_intf_type=TEETi
                 #proceed to next step if it exists
                 #do no restart if they are no more scenario to run
                 return self._next_scenario!=None
-            def get_next_scenario(self):
-                return self._next_scenario
+            def get_next_scenario(self,cnt=None):
+                if cnt==None:
+                    return self._next_scenario
+                else:
+                    if cnt<self._next_scenario_cnt:
+                        return self._tmphandlername
+                    else:
+                        return self._next_scenario
 
         #lets go from here
         PRINT(f"Running[{scenario_counter}]: {next_scenario_name}, reset={reset_count}")

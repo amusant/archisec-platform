@@ -378,6 +378,12 @@ class ReprodutionExplorer:
             self.log("load values from json\n")
             self.log_state()
             return True#
+    def get_params_by_name(self,name):
+        for i in range(len(self.repro_params)):
+            p=self.repro_params[i]
+            if p.name==name: 
+                return p
+        return None
     def metric_valid(self):
         return self._last_metric!=np.inf
     def log_state(self):

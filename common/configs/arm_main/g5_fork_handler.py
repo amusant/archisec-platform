@@ -1,6 +1,7 @@
 import os
 import signal
 import m5
+import fcntl
 global parent_gem5_process,spawn_new_child
 spawn_new_child=False
 parent_gem5_process=None
@@ -19,15 +20,21 @@ def fork_gem5(main_func):
     fr,fw=None,None
     while spawn_new_child:
         parent_pipe= os.pipe()
+        fcntl.fcntl(parent_pipe[0], fcntl.F_SETFL, os.O_NONBLOCK)
         pid = os.fork()
         spawn_new_child=False
         if pid>0:
             #parent
             os.close(parent_pipe[1])
+            
             fr=os.fdopen(parent_pipe[0],'rb')
             out=os.waitpid(pid,0)
             print("GEM5 PARENT: pipe opened")
-            restart_msg=fr.read().decode()
+            restart_msg=""
+            print("peeking...")
+            print("pekking:",fr.peek(1))
+            if len(fr.peek(1))>0:
+                restart_msg=fr.read().decode()
             fr.close()
             print("GEM5 PARENT: got",restart_msg)
             print("CHILD EXIT with",out,restart_msg)

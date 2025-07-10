@@ -183,7 +183,7 @@ class ClusterBasedSystem(ArmSystem):
             self.workload = soc_conf.fs_workload(args, self)
         else:
             self.workload = soc_conf.se_workload(args, self)
-        
+        m5.debug.setRemoteGDBPort(7000)
         self.workload.wait_for_remote_gdb = args.wait_for_gdb
         #Configuring ISA cache proxies and system registers
         for cluster in self.cpu_cluster:

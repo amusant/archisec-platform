@@ -18,6 +18,8 @@ class ReproParam:
             self._last_explore_dirs=0,0
             self.explorer=explorer
             self._prio=0
+            if "unpickable" in self.value_type:
+                self._unpickable=True
         def is_pickable(self,avoid_plateau=False):
             if self._stalled or self._unpickable:
                 return False
@@ -59,7 +61,17 @@ class ReproParam:
             self._value=v
         def get_value(self):
             return self._value
+        def resolve_other_param_value(self,name):
+            prefix=self.name.rsplit(".",1)[0]
+            path=prefix+"."+name
+            param=self.explorer.get_params_by_name(path)
+            return param.get_value()
         def clamp_value(self,minv,maxv):
+            #resolve minv and maxv
+            if type(minv)==str:
+                minv=self.resolve_other_param_value(minv)
+            if type(maxv)==str:
+                maxv=self.resolve_other_param_value(maxv)
             if self._value>maxv:
                 self._value=maxv
             if self._value<minv:
@@ -87,7 +99,9 @@ class ReproParam:
             return self.value_type[2]
         def _inc_dec_decode(self,dir):
              type_qualifier=self.value_type_qualifier()
-             if type_qualifier=="MHZ":
+             if type_qualifier=="int":
+                 self._inc_dec_int(dir)
+             elif type_qualifier=="MHZ":
                 self._inc_dec_suffix(dir,"MHz")
              elif type_qualifier=="ns":
                  self._inc_dec_suffix(dir,"ns")

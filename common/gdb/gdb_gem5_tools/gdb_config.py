@@ -3,7 +3,7 @@ import gdb
 import sys
 import os
 import tools
-
+import traceback
 
 import time
 import auto_elf
@@ -69,7 +69,14 @@ def RESETING_GDB_RUN():
     global GEM5_RESET_COUNT,RESETABLE_GDB_GEM5_MAIN
     if RESETABLE_GDB_GEM5_MAIN is not None:
         GEM5_RESET_COUNT+=1
-        RESETABLE_GDB_GEM5_MAIN(GEM5_RESET_COUNT)
+        try:
+            RESETABLE_GDB_GEM5_MAIN(GEM5_RESET_COUNT)
+        except BaseException as e:
+                traceback.print_exc(file=sys.stdout)
+                raise e
+        except:
+            traceback.print_exc(file=sys.stdout)
+            raise BaseException("Unknown exception")
     else:
         print("RESETABLE_GDB_GEM5_MAIN not defined")
 

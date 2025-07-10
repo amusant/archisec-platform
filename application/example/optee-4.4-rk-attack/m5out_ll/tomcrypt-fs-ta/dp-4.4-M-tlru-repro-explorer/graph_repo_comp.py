@@ -38,15 +38,38 @@ relevant_config={
             "fetchBufferSize":(1,64,"2pow"),
             "fetchWidth":(1,16),
             "fetchQueueSize":(1,16),
-            "commitWidth":(1,16),
-            "squashWidth":(1,16),
-            "numIQEntries":(1,64),
-            "numROBEntries":(1,128),
+            "trapLatency":(0,50,"int","unpickable"),
+            "fetchTrapLatency":(0,50,"int","unpickable"),
+            "decodeWidth":(0,16,"int","unpickable"),
+            "renameWidth":(0,16,"int","unpickable"),
             "wbWidth":(1,16),
             "issueWidth":(1,16),
             "dispatchWidth":(1,16),
+            "commitWidth":(1,16),
+            "squashWidth":(1,16),
             "LQEntries":(1,64),
             "SQEntries":(1,64),
+            "numIQEntries":(1,64),
+            "numROBEntries":(1,128),
+            #Fetch
+            "fetchToDecodeDelay":(0,16,"int","unpickable"),
+            "decodeToFetchDelay":(1,"fetchToDecodeDelay","int","unpickable"),
+            "renameToFetchDelay":(1,"fetchToDecodeDelay","int","unpickable"),
+            "iewToFetchDelay":(1,"fetchToDecodeDelay","int","unpickable"),
+            "commitToFetchDelay":(1,1,"int","unpickable"),
+            #Decode
+            "decodeToRenameDelay":(0,16,"int","unpickable"),
+            "renameToDecodeDelay":(1,1,"int","unpickable"),
+            "iewToDecodeDelay":(1,"decodeToRenameDelay","int","unpickable"),
+            "commitToDecodeDelay":(1,"decodeToRenameDelay","int","unpickable"),
+            #Rename
+            "renameToIEWDelay":(0,16,"int","unpickable"),
+            "iewToRenameDelay":(1,"renameToIEWDelay","int","unpickable"),
+            "commitToRenameDelay":(1,"renameToIEWDelay","int","unpickable"),
+            #Issue/Execute
+            "issueToExecuteDelay":(0,1,"int","unpickable"),
+            "iewToCommitDelay":(0,16,"int","unpickable"),
+            "commitToIEWDelay":(0,"iewToCommitDelay","int","unpickable"),
             "branchPred":{
                 "globalPredictorSize":(16,8192,"2pow"),
                 "globalCtrBits":(1,8,),
@@ -291,8 +314,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
 
 
     # In[4]:
-
-
     fig=pyplot.figure()
     ref_p=ref_rec.data_p()
     p_dict={"d":data_rec}
@@ -316,8 +337,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     fig.savefig("measure.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
 
     # In[4]:
-
-
     fig,axes=pyplot.subplots(2,1)
     ref_p=ref_rec.data_p()
     p_dict={"d":data_rec}
@@ -348,8 +367,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     fig.savefig("measure_v.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
 
     # In[5]:
-
-
     import numpy as np
     p_dict={"d":data_rec,"ref":ref_rec}
     max_t=max([p.t for p in p_dict["d"].data_p()])
@@ -374,8 +391,6 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     fig.savefig("timing.histo.png",dpi=200,bbox_inches='tight',pad_inches=0)
 
     # In[6]:
-
-
     import numpy as np
     p_dict={"d":data_rec.data_p(),"ref":ref_rec.data_p()}
     max_t=max([p.t for p in p_dict["d"]])
@@ -397,6 +412,41 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
         ax.legend()
     fig.set_size_inches(28.5, 10.5)
     fig.savefig("delta.histo.png",dpi=200,bbox_inches='tight',pad_inches=0)
+
+    
+    p_dict={"d":data_rec,"ref":ref_rec}
+    max_t=max([p.t for p in p_dict["d"].data_p()])
+    max_i=max([p.index for p in p_dict["d"].data_p()])
+    fig,axes=pyplot.subplots(len(p_dict))
+    print(max_t)
+    ax_i=0
+    t_unit=1e7
+    for p_k in p_dict:
+        ax=axes[ax_i]
+        ax_i+=1
+        print(p_k)
+        if p_dict[p_k] is None:
+            continue
+        rec=p_dict[p_k]
+        data_p=rec.data_p()
+        p_list=[p for p in data_p if p.index<max_i]
+        xvec=[p.index for p in p_list]
+        yvec=[sum(p.timings) for p in p_list]
+        t_graduation=[]
+        for p in p_list:
+            last_grad=p_list[0]
+            if len(t_graduation)>0:
+                last_grad=t_graduation[-1]
+            if p.t-last_grad.t>t_unit:
+                t_graduation.append(p)
+        #draw
+        ax.vlines([p.index for p in t_graduation],min(yvec),max(yvec),lw=3,colors=["orange"])
+        ax.plot(xvec,yvec,'.',label=p_k,)
+        ax.legend()
+    fig.set_size_inches(18.5, 10.5)
+    pyplot.xlabel(f"t_graduation unit={t_unit}")
+    fig.savefig("raw.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
+
     pyplot.close('all')
 
     print("POST SCENARIO SCRIPT FINISHED")

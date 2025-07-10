@@ -61,7 +61,9 @@
         "variant": "cpp",
         "*.inc": "cpp",
         "bitset": "cpp",
-        "format": "cpp"
+        "format": "cpp",
+        "text_encoding": "cpp",
+        "typeindex": "cpp"
     },
     "python.autoComplete.extraPaths": [
         "../../../../gem5/src/python/"

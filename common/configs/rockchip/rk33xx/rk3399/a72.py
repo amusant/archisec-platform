@@ -352,15 +352,15 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         assoc = 3
         mshrs = 1
         tgts_per_mshr = 1
-        tag_latency = 2#2
-        data_latency =2#2
-        response_latency = 5#2
+        tag_latency = 1#2
+        data_latency =1#2
+        response_latency = 2#2
         is_read_only = True
     class RK3399_A72_L1D(RK3399_A72_L1D):
         size = '32kB'
-        tag_latency = 7#2
-        data_latency =7#2
-        response_latency =8#2
+        tag_latency = 1#2
+        data_latency =1#2
+        response_latency =2#2
         assoc = 2
         tgts_per_mshr = 1
         mshrs = 1
@@ -408,8 +408,8 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     iewToDecodeDelay = 3#3
     commitToDecodeDelay = 3#3
     
-    iewToRenameDelay =2#2
-    commitToRenameDelay = 1#2
+    iewToRenameDelay =1#reverse -> 1
+    commitToRenameDelay = 2#2
     
     #The Cortex-A72 pipeline has 15 stages.
     # [On-line sources disagree on the length; some sources claim 14 stages.] 
@@ -426,16 +426,17 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     
     #10 stage from fetch to dispatch
     #Dispatch : 2 stage (rename to IEW)
-    renameToIEWDelay = 2
-    issueToExecuteDelay = 1
+
     
     decodeToRenameDelay = 3
     renameToROBDelay = 1
     fetchToDecodeDelay = 5
     
-    iewToCommitDelay = 1
-    commitToIEWDelay = 1
+    iewToCommitDelay = 2
+    commitToIEWDelay = 2
     
+    renameToIEWDelay = 2
+    issueToExecuteDelay = 1
     
     #128 bit fetch width (not anymore)
     # The width of fetch in instructions. */
@@ -459,19 +460,19 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     #Up to two micro-ops using the Load or Store pipeline 
     ##8 issue queue
     issueWidth = 4
-    wbWidth = 1
+    wbWidth = 8
 
 
-    commitWidth = 1#8?
+    commitWidth = 8#8?
     squashWidth = 1
     trapLatency = 15
     fetchTrapLatency=15
-    backComSize = 32
-    forwardComSize = 32
+    backComSize = 8
+    forwardComSize = 8
     numPhysIntRegs = 64
     numPhysFloatRegs = 64
 
-    numIQEntries = 16#128 OP in flight
+    numIQEntries = 17#128 OP in flight
     numROBEntries = 17#128 ROB which connect to 8 per schedule queue
     
     #operator
@@ -484,12 +485,12 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         FUList = [
             A72_Simple_Int(1,2)(),
             A72_Complex_Int(2,12,2)(),
-            A72_Load(5,1)(),
+            A72_Load(7,1)(),
             A72_Store(1,1)(),
             A72_FP(),#count2
             A72_System_Reg(4,1,1)(),
             A72_Barrier(26,19,1)(),
-            A72_Branch_Op(3,1)()
+            A72_Branch_Op(2,1)()
         ]
 
 
@@ -509,11 +510,11 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             #instShiftAmt = Param.Unsigned(2, "Number of bits to shift instructions by")
             indirectHashGHR=True
             indirectHashTargets=True
-            indirectSets=256
-            indirectWays=8
-            indirectTagSize=8
+            indirectSets=64
+            indirectWays=4
+            indirectTagSize=15
             indirectPathLength=1
-            indirectGHRBits=7
+            indirectGHRBits=11
             instShiftAmt=2
         globalPredictorSize = 1024
         globalCtrBits = 2
@@ -541,7 +542,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
             indirectSets=64
             indirectWays=4
             indirectTagSize=15
-            indirectPathLength=2
+            indirectPathLength=1
             indirectGHRBits=11
             instShiftAmt=2
         #source: https://sandsoftwaresound.net/arm-cortex-a72-fetch-and-branch-processing/
@@ -561,7 +562,7 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
         #choiceCtrBits = 3
         BTBEntries = 512
         BTBTagSize = 14
-        RASSize = 62
+        RASSize = 63
         instShiftAmt = 2
         indirectBranchPred=RK3399_A72_indirectBP_EXP()
 
