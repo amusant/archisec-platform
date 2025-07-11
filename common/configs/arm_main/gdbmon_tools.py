@@ -5,6 +5,7 @@ import re
 from m5.util import addToPath
 from m5.objects import *
 from m5.options import *
+import _m5
 import _m5.drain
 import _m5.core
 from _m5.stats import updateEvents as updateStatEvents

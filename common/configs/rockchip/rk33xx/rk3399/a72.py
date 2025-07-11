@@ -464,9 +464,9 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
 
 
     commitWidth = 8#8?
-    squashWidth = 1
-    trapLatency = 15
-    fetchTrapLatency=15
+    squashWidth = 8
+    trapLatency = 0
+    fetchTrapLatency=0
     backComSize = 8
     forwardComSize = 8
     numPhysIntRegs = 64
@@ -484,13 +484,13 @@ class RK3399_A72_EXP(RK3399_A72_O3Base,RK3399_CPUHelper):
     class A72_FUP_EXP(FUPool):
         FUList = [
             A72_Simple_Int(1,2)(),
-            A72_Complex_Int(2,12,2)(),
-            A72_Load(7,1)(),
+            A72_Complex_Int(1,12,1)(),
+            A72_Load(1,1)(),
             A72_Store(1,1)(),
             A72_FP(),#count2
             A72_System_Reg(4,1,1)(),
-            A72_Barrier(26,19,1)(),
-            A72_Branch_Op(2,1)()
+            A72_Barrier(21,19,1)(),
+            A72_Branch_Op(1,1)()
         ]
 
 

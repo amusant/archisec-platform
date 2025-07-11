@@ -49,6 +49,8 @@ def CONNECT_GEM5(port,loop):
                 pass
     else:
         gdb.execute(f"target remote localhost:{port}")
+    os.environ["GDB_PORT"]=port
+
 def CONNECT_GHIDRA(mi2):
     print("MI2:",mi2)
     if mi2!="":
@@ -112,6 +114,7 @@ def GDB_GEM5_INTERRUPT():
     gdb.post_event(Executor("interrupt"))
 def INIT_GDB_GEM5(NO_SYMBOL=False):
     global M5OUT_DIR,GDB_PORT,CONNECT_TIME
+    SimpleCommand("restart_gem5_on_cpt",lambda args:RESTART_GEM5("",False,from_cpt=args))
     SimpleCommand("restart_gem5",lambda args:RESTART_GEM5(args))
     SimpleCommand("print_m5out",lambda args:print(GET_M5OUT_DIR()))
     

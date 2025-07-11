@@ -454,6 +454,11 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     #print(config)
     #rst_msg=gen_restart_msg_params(relevant_config,config,)
     #computing metric
+    with open("output.gdb","r") as f:
+        lcount=0
+        for l in f.readlines():
+            __explore_manager.log(f"GDB_TT:{l}")
+            lcount+=1
     with open("system.platform.uart2.terminal","r") as f:
         lcount=0
         for l in f.readlines():
@@ -470,6 +475,7 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
                     params.decrease()
                 __explore_manager.export_simvalues_and_restart(scen_api,"attack_start")
                 return
-                
+
+
     explorer_main(scen_api,metric)
 

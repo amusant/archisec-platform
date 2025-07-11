@@ -2,11 +2,12 @@
 This sub-folder contains template projects and working example for gem5. The example are focusing on ARM for the moment.
 This folder can be placed in any gem5 folder to use its simulator has base for any of the example of the archisec platform.
 
-# Application
-Inside the application folder you can find 3 things :
+# Scenario
+Inside the 'scenario' folder you can find 3 things :
 * ``example`` : These are examples that woks on gem5 to demonstrate somethings (attack functionality ...). They are supposed to have a readme to explain how they work.
 * ``template`` : These are template project you can use to build your own example. You should copy them directly inside the example folder to build your example, please don't modify them directly.
-
+* ``libs``: These are application, tools ,executable, etc. shared between multiple example and that are
+designed to run insigned the simulation as an element of a specific workload necesary for a scenario.
 
 
 # Platforms
@@ -18,12 +19,15 @@ If the template you are developing needs a consequent amount of codes to works, 
 * ``optee_tf-a``: a ground up build of OP-TEE for the default implementation in gem5 (using Trusted Firmware A)
 * ``optee-rk``: a build of OP-TEE for the rk3399 more specifically the rock pi 4, it can build different optee version for comparison.
 * ``basic_kernel``: a basic kernel to run baremetal program on the raspberry pi and gem5.
-# Common
 
+# Common
+Common contains mostly Python scripts which handles SoC configuration with gem5, GDB tools and
+Data processing.
 # Configs
 The common configs are stored inside the ``common/configs``.
-# GDB script
 
+# GDB script
+These are element to facilitae
 # Data processing scripts and tools
 
 

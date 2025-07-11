@@ -12,7 +12,7 @@ import m5.debug
 from contextlib import redirect_stderr
 import g5_fork_handler
 import code
-import tools
+from arm_main import gdbmon_tools as tools
 
 def update_stats(root,code,m,line):
     m5.stats.dump()
