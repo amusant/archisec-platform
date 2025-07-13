@@ -1,9 +1,9 @@
 #This file have to be imported inside gdb 
 import gdb
-from binary_inv import *
+from common.binary_inv import *
 import datetime
 from tee_time.vs_lib import *
-from raw_elf import RawElfInfo
+from common.raw_elf import RawElfInfo
 
 from .base.base import ScriptHandlerBase,SimpleCommand
 from .am_attack import AM_AttackHandlerBase

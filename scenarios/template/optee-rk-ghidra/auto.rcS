@@ -1,0 +1,160 @@
+#!/bin/sh
+trap 'echo SIGINT received, quiting script; exit' SIGINT
+#Script start
+#******************************************
+echo "auto.rcS script"
+default_attack_victims="0x3008c900 0x3008c740" #"0x3008c900 0x3008c800" #"0x300d0f40 0x300cd180" #"0x300d0d40 0x300ccf40" #"0x300d0e00 0x300cd180(0x38,0x346)"
+DEFAULT_ATTACK_ARGS_2="--victim-thread 5 --real-time \
+--assoc 16 --l1-alias 2 --attack-mod-en 2 --pp-shuffle rand  --cache-unstucking 50 \
+--reverse --res-size 130000  --full $default_attack_victims"
+
+DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
+--kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
+--res-size 7000000  --attack-slow-down 6000 --pp-shuffle rand \
+--attack-cache-unstucking 0 $default_attack_victims"
+
+DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
+--kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
+--res-size 7000000  --attack-slow-down 1000 --pp-shuffle rand \
+--attack-cache-unstucking 0  --prime  $default_attack_victims"
+
+DEFAULT_ATTACK_ARGS="--res-uncached --victim-thread 5 --thread 4 \
+--kernel --assoc 16 --l1-alias 2 --cache-unstucking 1 \
+--res-size 7000000  --attack-slow-down 13000 --pp-shuffle rand \
+--attack-cache-unstucking 0  --prime  $default_attack_victims"
+#CPUSET and PID for other processes
+#ps -o pid,ppid,comm
+
+#mkdir /sys/fs/cgroup/cpuset/all
+#echo 0-3 > /sys/fs/cgroup/cpuset/all/cpuset.cpus
+#echo 0 > /sys/fs/cgroup/cpuset/all/cpuset.mems
+#echo 1 > /sys/fs/cgroup/cpuset/all/cpuset.cpu_exclusive
+#for pid in $(ps -o pid=); do echo $pid > /sys/fs/cgroup/cpuset/all/tasks ; done
+#for pid in $(ps -o pid=); do taskset -pc 0-3 $pid 2>/dev/null; done
+#RCU modif
+echo "1000000" >/sys/module/rcupdate/parameters/rcu_cpu_stall_timeout
+
+victim_fs_name=/mnt/main
+victim_th=0x20
+attack_th=0x02 #attack run with a different thread
+#Allow core dump
+ulimit -c unlimited
+#going to mount point automatically
+cd /mnt/
+
+ls 
+#Loading kernel module
+insmod attack_mod.ko
+mknod /dev/uncached_ram c 511 0
+#Useless because irqaffinity is set by using bootargs
+#for irq in /proc/irq/*
+#do
+#    if test -f $irq/smp_affinity
+#    then
+#        echo 0f > $irq/smp_affinity
+#    else
+#        echo 0f > $irq
+#    fi
+#done
+#for i in $(seq 4 1 5); do
+#    echo "0" > "/sys/devices/system/cpu/cpu$i/online"
+#done
+for i in $(seq 0 1 2); do
+    echo "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable")
+    echo "1" > "/sys/devices/system/cpu/cpu0/cpuidle/state$i/disable"
+done
+
+
+#
+#for i in $(seq 4 1 5); do
+#    echo "1" > "/sys/devices/system/cpu/cpu$i/online"
+#done
+
+#ls /sys/kernel/attack/
+
+#testing section
+#taskset 0x10 /mnt/attack --auto-x --victim-thread 5 --assoc 16 --real-time --reverse
+#exit 0
+
+if [ "$running_on_m5" != true ] ; then
+    attack_victims=$default_attack_victims
+    attack_args=$DEFAULT_ATTACK_ARGS
+    victim_args="-crt -key /mnt/private.1024.pem message-test"
+    victim_cpu=5
+else
+    attack_th=$attack_th_affinity
+    victim_th=$victim_th_affinity
+fi
+for i in $(seq 0 1 2); do
+    echo "1" > "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable"
+    echo "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable": $(cat "/sys/devices/system/cpu/cpu$victim_cpu/cpuidle/state$i/disable")
+done
+
+
+#running attack
+if [ "$disable_attack" != true ] ; then
+    #disabling real-time throttleling
+    echo 1000000000 > /proc/sys/kernel/sched_rt_period_us
+    echo -1 > /proc/sys/kernel/sched_rt_runtime_us
+    echo f >/sys/devices/virtual/workqueue/cpumask
+    taskset $attack_th /mnt/attack $attack_on_m5_flag $attack_args &
+fi
+
+#installing TA
+echo 'installing TAs'
+ls /mnt/ta
+xtest --install-ta /mnt/ta
+if [ "$disable_attack" != true ] ; then
+    if [ "$running_on_m5" != true ] ; then
+        #not running on gem5
+        echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
+        sleep 0.6
+        
+        #echo "1" > /sys/kernel/attack/block_vopti
+    else
+        echo "10000"> /sys/module/rcutree/parameters/jiffies_till_next_fqs
+        #echo "1" > /sys/kernel/attack/block_vopti
+        sleep $sleep_before_vic
+    fi
+fi
+echo "Launching Victim"
+echo "1" > /sys/kernel/attack/block_vopti
+echo taskset $victim_th $victim_fs_name $victim_args $victim_on_m5_flag 
+#running victim
+#taskset $victim_th echo "1" >/sys/kernel/attack/vopti
+#chrt -f 99
+taskset $victim_th chrt -f 99 $victim_fs_name $victim_args $victim_on_m5_flag 
+#taskset $victim_th echo "0" >/sys/kernel/attack/vopti
+
+#exit 0
+
+#Auto wait
+while true
+do
+	sleep 10
+    if ! pidof attack > /dev/null; then
+        break
+    fi
+    echo "Waiting for attack to finish"
+done
+#Finishing script
+sync
+#Automatic function
+# if the script is started by a jumper:
+# reboot if the disk is not filled
+if [ "$AUTO_START_JUMPER" == true ] ; then
+   mnt_usage=$( df -k /mnt/ | awk '{ if($5 != "Use%") print $5}')
+   echo "current_disk usage:" $mnt_usage
+   if [ "$mnt_usage" != "100%" ] ; then
+        reboot
+   fi
+fi
+exit 0
+
+#Auto reset (unreachable)
+echo "Restarting in 10 sec: CTRL-C to continue bash session"
+sleep 10
+if [ $? = 0 ]
+then
+    devmem 0xff760500 32 0xfdb9
+fi

@@ -1,8 +1,8 @@
-from random_bp import StepBp,StepBpHandler
+from common.random_bp import StepBp,StepBpHandler
 from .kep_base_toolbox import KEPStepBpHandler
 import traceback
 import sys
-from elf_bp import BP_CONTINUE,BP_STOP
+from common.elf_bp import BP_CONTINUE,BP_STOP
 
 class ThreadFuncStep(StepBp):
     #we use the KEP step handler for simplicity

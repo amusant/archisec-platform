@@ -1,6 +1,6 @@
 import gdb
-from tools import *
-import my_commands
+from gdb_tools.tools import *
+import gdb_tools.my_commands as my_commands
 class AttackResExtracter():
     def __init__(self,file,detectable_st) -> None:
         self.detectable_st=detectable_st

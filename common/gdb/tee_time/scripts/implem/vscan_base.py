@@ -1,13 +1,13 @@
 #This file have to be imported inside gdb 
 import gdb
-import gdb_mem 
-from random_bp import StepBp
-from binary_inv import *
+import common.gdb_mem as gdb_mem
+from common.random_bp import StepBp
+from common.binary_inv import *
 import sys
 import random
 import datetime
 import time
-from raw_elf import RawElfInfo
+from common.raw_elf import RawElfInfo
 import os
 import shutil
 import re

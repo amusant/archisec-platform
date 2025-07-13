@@ -1,6 +1,6 @@
 import gdb
-import gdb_mem
-from gdb_mem import GdbAddr
+import common.gdb_mem as gdb_mem
+from common.gdb_mem import GdbAddr
 import re
 class DumpHelper:
     def entries_to_state(self,list_entry):

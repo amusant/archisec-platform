@@ -28,7 +28,7 @@ GDB_SYMBOL_ELFS=$(OPTEE_ELF)  \
   $(RK_DIR)/trusted-firmware-a/build/rk3399/debug/bl31/bl31.elf \
   $(LINUX_ELF) $(RK_DIR)/u-boot/u-boot
 
-PY_SOURCE_DIR= gdb gdb/gdb_tools gdb/tools gdb/label_lib gdb/vs_lib gdb/common
+PY_SOURCE_DIR= gdb 
 #****************************************************************************************************
 export GDB_PORT:=$(GDB_PORT)
 export TEE_ELF:=$(OPTEE_ELF)
@@ -42,9 +42,9 @@ export ATTACK_TA_ELF:=$(realpath bin/$(ATTACK_TA_UUID).elf)
 export U_BOOT_ELF:=$(RK_DIR)/u-boot/u-boot
 export GDB_SYMBOL_ELFS:= $(GDB_SYMBOL_ELFS)
 export GDB_SYMBOL_DIRS:=$(GDB_SYMBOL_DIRS)
-export GDB_FLAGS=-ex 'py import sys' $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\
+export GDB_FLAGS=-ex "py import sys" $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\
 	$(addprefix -d , $(PY_SOURCE_DIR)) 
-export GDB_CALL=$(GDB) $(GDB_FLAGS)
+export GDB_CALL=$(GDB) 
 #****************************************************************************************************
 #config
 #****************************************************************************************************
@@ -54,23 +54,14 @@ $(info $(LD_LIBRARY_PATH))
 #****************************************************************************************************
 gdb-boot:
 	$(GDB_CALL) -ex 'source debug_boot.py'
-gdb-tee: 
-	$(GDB_CALL) $(RK_DIR)/optee_os/out/arm/core/tee.elf 
+ 
 gdb-source: 
 	$(GDB_CALL) -ex 'source $(SOURCE)'
-gdb-ta:
-	$(GDB_CALL) -ex 'source debug_ta.py'
-gdb-m5env:
-	$(GDB_CALL) -ex 'source m5env.py'
-gdb-attack:
-	$(GDB_CALL) -ex 'source debug_attack.py'
-gdb-vscan:
-	$(GDB_CALL) -ex 'source gdb/tee_time/vscan.py'
 gdb-tee-time:
 	$(GDB_CALL) -ex 'source gdb/tee_time/tee_time.py'
 
-gdb-monitor:
-	$(GDB_CALL) -ex 'source gdb/tee_time/attack_monitor.py'
+gdb-args:
+	$(GDB_CALL) $(ARGS)
 
 gdb-pip:
 	$(GDB_TOOLCHAIN_DIR)/bin/pip install $(INSTALL)

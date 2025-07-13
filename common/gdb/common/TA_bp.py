@@ -1,10 +1,10 @@
-import ta_bootstrap
+import common.ta_bootstrap as ta_bootstrap
 import gdb
 import re
 import os
 import traceback,sys
-from elf_info import ElfInfo,GREEN_FG,BLUE_FG,RED_FG,DEFAULT_FG
-from elf_bp import ElfBp
+from .elf_info import ElfInfo,GREEN_FG,BLUE_FG,RED_FG,DEFAULT_FG
+from .elf_bp import ElfBp
 sys.setrecursionlimit(500)
 
 

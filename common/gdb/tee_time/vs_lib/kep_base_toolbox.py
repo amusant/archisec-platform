@@ -4,12 +4,12 @@ import os
 import shutil
 import re
 from .kep import KEP,gen_label_list,get_GlobalStart
-from binary_inv import BP_CONTINUE,BP_STOP
-from elf_bp import ElfBp
-from elf_info import ElfInfo
-from random_bp import StepBp,StepBpHandler
-from TA_bp import TABreakpoint,TAElfInfo
-from linux_bp import LinuxBreakpoint,LinuxElfInfo
+from common.binary_inv import BP_CONTINUE,BP_STOP
+from common.elf_bp import ElfBp
+from common.elf_info import ElfInfo
+from common.random_bp import StepBp,StepBpHandler
+from common.TA_bp import TABreakpoint,TAElfInfo
+from common.linux_bp import LinuxBreakpoint,LinuxElfInfo
 
 import traceback
 import sys

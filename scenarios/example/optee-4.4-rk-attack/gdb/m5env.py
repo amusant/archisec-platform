@@ -1,17 +1,16 @@
 #This file have to be imported inside gdb 
 import gdb
-import my_commands
-from tools import*
-import gdb_mem 
-from random_bp import StepBp
-from binary_inv import *
+import gdb_tools.my_commands as my_commands
+from gdb_tools import*
+from common.random_bp import StepBp
+from common.binary_inv import *
 import sys
 import random
 import datetime
-from auto_elf import *
-from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME
+from gdb_tools.auto_elf import *
+from gdb_tools.gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME
 from tee_time.vs_lib import *
-from raw_elf import RawElfInfo,RawElfBp
+from common.raw_elf import RawElfInfo,RawElfBp
 import os
 import shutil
 import re

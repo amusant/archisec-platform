@@ -1,5 +1,5 @@
 import gdb
-import gdb_mem
+import common.gdb_mem as gdb_mem
 BP_CONTINUE=False
 BP_STOP=True
 

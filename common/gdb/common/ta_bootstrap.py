@@ -1,5 +1,5 @@
 import gdb
-from binary_inv import BinIndpBP,BP_STOP,BP_CONTINUE
+from common.binary_inv import BinIndpBP,BP_STOP,BP_CONTINUE
 import re
 import traceback
 import sys

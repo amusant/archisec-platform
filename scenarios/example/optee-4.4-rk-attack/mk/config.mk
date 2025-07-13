@@ -1,10 +1,13 @@
 
--include mk/common.mk
+-include mk/debug.mk #contains common.mk
 #*******************************************************
 #Configuration
 #*******************************************************
 SOC_CONFIG?=default#O3,atomic,hpi,...
 GEM5_MODE?=opt #debug (if you want to debug gem5)
+AUTO_GDB_SOURCE?=
+AUTO_GDB_CMD?=
+AUTO_GDB_NAME?=
 #*******************************************************
 M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
 
@@ -23,11 +26,14 @@ CONFIG_ROWHAMMER_OPTIONS= --rowhammer-enable --rowhammer-threshold 50000\
 CONFIG_SEMIHOSTING_OPTIONS=--semi-enable --semi-path system/semihosting/
 CONFIG_DISK_OPTIONS=--disk-image $(TARGET_IMG) --disk-mode=virtual
 
+CONFIG_AUTO_GDB_OPTIONS=--auto-gdb-binary=$(GDB_CALL) \
+--auto-gdb-source=$(AUTO_GDB_SOURCE) --auto-gdb-cmd=$(AUTO_GDB_CMD) \
+--auto-gdb-name=$(AUTO_GDB_NAME)
 #--dram-layout :DRAM row placement file for adjacency computatio (not needed)
 
 CONFIG_ALL_SYSTEM_OPTIONS=$(CONFIG_TRUSTED_MEM_OPTIONS) $(CONFIG_ROWHAMMER_OPTIONS) \
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS) $(CONFIG_DISK_OPTIONS)\
-				$(CONFIG_SEMIHOSTING_OPTIONS)
+				$(CONFIG_SEMIHOSTING_OPTIONS) $(CONFIG_AUTO_GDB_OPTIONS)
 
 CONFIG_OPTIONS= --fast_mode --readfile=m5.rcS  \
 				$(CONFIG_ALL_SYSTEM_OPTIONS)

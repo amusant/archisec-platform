@@ -1,7 +1,7 @@
 
 from typing import Any
 import gdb
-from elf_info import ElfInfo
+from .elf_info import ElfInfo
 import traceback
 import sys
 

@@ -226,6 +226,7 @@ class ClusterBasedSystem(ArmSystem):
         port=self.workload.getRemoteGdbPort()
         self._gdb_screen_name=None
         print("Future GDD port:",port)
+        print("Auto GDB conf:",self._auto_gdb)
         if self._auto_gdb[0] is None:
             return
         if self._auto_gdb[1] is None:
@@ -233,20 +234,29 @@ class ClusterBasedSystem(ArmSystem):
         gdb_binary=self._auto_gdb[0]
         gdb_source=self._auto_gdb[1]
         screen_name=self._auto_gdb[3]
+        print("Auto GDB conf:",gdb_binary,gdb_source,screen_name)
         cmd=self._auto_gdb[2]
         if cmd is None:
             cmd=""
-        if screen_name is None:
+        if screen_name is None or screen_name=="":
             screen_name=f"gdb-{m5.options.outdir}"
         self._gdb_screen_name=screen_name
+        self._gdb_screen_name=self._gdb_screen_name.replace("/","__")
+        print("Screen Name:",self._gdb_screen_name,"PATH:",os.environ["PATH"])
+        env=os.environ.copy()
+        env["PYTHONPATH"]="gdb/"
+        env["GDB_PORT"]=str(port)
         import subprocess
+        #subprocess.run([gdb_binary,"-ex",f"source {gdb_source}"],
+        #               env=env)
+        subprocess.run(["screen" ,"-dmS",self._gdb_screen_name, gdb_binary,"-ex",f"source {gdb_source}"],
+                       env=env)
         
-        subprocess.run(["screen" ,"-dm", "-S",screen_name,f"{gdb_binary} -ex 'source {gdb_source}' -ex '{cmd}'",])
     def clean_gdb(self):
         if self._gdb_screen_name is None:
             return
         import subprocess
-        subprocess.run(["screen" ,"-XS","quit"])
+        subprocess.run(["screen","-XS",self._gdb_screen_name,"quit"])
         pass
 
 

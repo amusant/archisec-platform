@@ -5,9 +5,9 @@ import elftools
 import elftools.elf.elffile
 import elftools.dwarf.abbrevtable
 import elftools.dwarf.callframe
-import gdb_mem
+import common.gdb_mem as gdb_mem
 import traceback
-from elf_handler import GlobalElfHandler
+from common.elf_handler import GlobalElfHandler
 GREEN_FG="\033[92m"
 BLUE_FG="\033[94m"
 RED_FG="\033[91m"

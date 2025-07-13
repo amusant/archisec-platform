@@ -3,11 +3,11 @@ import sys,traceback
 import random
 import datetime
 import os
-from workload_sym import*
-from telnet_gdb import *
-import random_bp
+from gdb_tools.workload_sym import*
+from common.telnet_gdb import *
+import common.random_bp as random_bp
 import signal
-from tools import *
+from gdb_tools.tools import *
 from IPython import embed
 
 

@@ -1,9 +1,9 @@
 import gdb
 from tee_time.tt_ini import TeeTimeIniFile
-from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5, GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT
-from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
+from gdb_tools.gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5,RESTART_GEM5, GDB_GEM5_CONTINUE,GDB_GEM5_INTERRUPT
+from gdb_tools.tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
 from attack_helper.res_extract import AttackResExtracter
-from tee_time.implem.base.base import ScriptHandlerBase
+from tee_time.scripts.implem.base.base import ScriptHandlerBase
 import re
 class TEETimeGem5Interface():
     def set_ini(self,tt_ini:TeeTimeIniFile):

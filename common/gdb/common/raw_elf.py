@@ -1,5 +1,5 @@
-from elf_info import ElfInfo
-from elf_bp import ElfBp,BP_STOP,BP_CONTINUE
+from .elf_info import ElfInfo
+from .elf_bp import ElfBp,BP_STOP,BP_CONTINUE
 import gdb
 import os
 GREEN_FG="\033[92m"

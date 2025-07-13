@@ -1,5 +1,5 @@
 import gdb
-import auto_elf
+import gdb_tools.auto_elf as auto_elf
 class LoadSymbolCmd(gdb.Command):
     def __init__ (self,cmd,bin):
         self._bin=bin

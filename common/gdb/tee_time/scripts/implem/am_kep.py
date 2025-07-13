@@ -1,7 +1,7 @@
 
 import gdb
-from random_bp import StepBp
-from binary_inv import *
+from common.random_bp import StepBp
+from common.binary_inv import *
 from tee_time.vs_lib import *
 from .base.kep import KEP_ScriptBp
 from .base.base import ScriptHandlerBase

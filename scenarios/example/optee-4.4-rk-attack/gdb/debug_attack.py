@@ -3,16 +3,16 @@ import os
 import sys
 import gdb
 import re
-from my_commands import *
+from gdb_tools.my_commands import *
 import random
 import datetime
-from auto_elf import *
-from binary_inv import *
-from TA_bp import TABreakpoint,TAElfInfo
-from linux_bp import LinuxElfInfo,LinuxBreakpoint
-from elf_handler import RawElfInfo
-from tools import *
-from gdb_config import INIT_GDB_GEM5
+from gdb_tools.auto_elf import *
+from common.binary_inv import *
+from common.TA_bp import TABreakpoint,TAElfInfo
+from common.linux_bp import LinuxElfInfo,LinuxBreakpoint
+from common.elf_handler import RawElfInfo
+from gdb_tools.tools import *
+from gdb_tools.gdb_config import INIT_GDB_GEM5
 import shutil
 
 

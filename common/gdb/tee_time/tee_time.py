@@ -1,11 +1,11 @@
-from tee_time.attack_monitor import AttackMonitorBase
-from tee_time.vscan import VictimScanBase,TeeTimeIniFile
-from tee_time.m5env import M5envScriptHandler
+from tee_time.scripts.attack_monitor import AttackMonitorBase
+from tee_time.scripts.vscan import VictimScanBase,TeeTimeIniFile
+from tee_time.scripts.m5env import M5envScriptHandler
 from tee_time.vs_lib.kep_base_toolbox import PRINT
 import importlib
 import sys
 import traceback
-from gdb_config import RESETABLE_GDB_GEM5,SimpleCommand
+from gdb_tools.gdb_config import RESETABLE_GDB_GEM5,SimpleCommand
 import gdb
 from tee_time.tt_gem5 import TEETimeGem5Interface,TTGem5_ScriptHandler
 

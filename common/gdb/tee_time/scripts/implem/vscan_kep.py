@@ -1,8 +1,8 @@
 #This file have to be imported inside gdb 
 import gdb
-import gdb_mem 
-from random_bp import StepBp
-from binary_inv import *
+import common.gdb_mem as gdb_mem
+from common.random_bp import StepBp
+from common.binary_inv import *
 from tee_time.vs_lib import *
 
 from .base.kep import KEP_ScriptBp

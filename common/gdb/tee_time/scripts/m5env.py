@@ -1,8 +1,8 @@
 #This file have to be imported inside gdb 
 import gdb
-from gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
-from tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
-from tee_time.implem.am_base import AM_HandlerBase,ScriptHandlerBase
+from gdb_tools.gdb_config import INIT_GDB_GEM5,GET_M5OUT_DIR,GET_CONNECT_TIME,RESETABLE_GDB_GEM5
+from gdb_tools.tools import is_systemcall,is_fullsystem,m5setenv,goFast,goSlow
+from .implem.am_base import AM_HandlerBase,ScriptHandlerBase
 import os
 from tee_time.tt_ini import TeeTimeIniFile
 
@@ -13,7 +13,7 @@ from tee_time.vs_lib.ini_param import IniFile
 from tee_time.tt_gem5 import TEETimeGem5Interface
 from attack_helper.res_extract import AttackResExtracter
 
-from raw_elf import RawElfInfo,RawElfBp,BP_CONTINUE
+from common.raw_elf import RawElfInfo,RawElfBp,BP_CONTINUE
 
 
 class M5envScriptHandler(TEETimeGem5Interface,ScriptHandlerBase):

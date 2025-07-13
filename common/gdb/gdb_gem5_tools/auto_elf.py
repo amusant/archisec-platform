@@ -1,8 +1,9 @@
 import os
 import sys
 import gdb
-import raw_elf
-import gdb_mem
+from common import *
+import common.raw_elf as raw_elf
+import common.gdb_mem as gdb_mem
 
 #importing ELF path from environement
 

@@ -1,12 +1,12 @@
-from binary_inv import BP_STOP, BP_CONTINUE,BinIndpBP
+from common.binary_inv import BP_STOP, BP_CONTINUE,BinIndpBP
 import gdb
-from tools import *
+from gdb_tools.tools import *
 import re
 import traceback
 import sys
 import os
-from elf_bp import ElfBp,ElfInfo
-from elf_handler import GlobalElfHandler
+from common.elf_bp import ElfBp,ElfInfo
+from common.elf_handler import GlobalElfHandler
 def thread():
     return gdb.selected_thread().num-1
 class LinuxOSBP(ElfBp):

@@ -2,11 +2,11 @@
 import gdb
 import sys
 import os
-import tools
+import gdb_tools.tools as tools
 import traceback
 
 import time
-import auto_elf
+import gdb_tools.auto_elf as auto_elf
 
 class SimpleCommand(gdb.Command):
     def __init__ (self,command:str,func,no_args=False):

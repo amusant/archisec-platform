@@ -9,7 +9,7 @@ import datetime
 from auto_elf import *
 from binary_inv import *
 from TA_bp import TABreakpoint
-from tools import *
+from gdb_tools.tools import *
 from gdb_config import INIT_GDB_GEM5
 import shutil
 

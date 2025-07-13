@@ -1,9 +1,9 @@
-from binary_inv import *
+from common.binary_inv import *
 import sys
 import traceback
-from auto_elf import *
-from raw_elf import RawElfInfo,RawElfBp
-from elf_handler import GlobalElfHandler
+from gdb_tools.auto_elf import *
+from common.raw_elf import RawElfInfo,RawElfBp
+from common.elf_handler import GlobalElfHandler
 from tee_time.vs_lib import *
 from .base import ScriptHandlerBase
 class KEPScript_SetupBreakpoint (RawElfBp):  
