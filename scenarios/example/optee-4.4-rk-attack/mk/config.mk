@@ -9,12 +9,12 @@ AUTO_GDB_SOURCE?=
 AUTO_GDB_CMD?=
 AUTO_GDB_NAME?=
 #*******************************************************
-M5OUT_DIR?=m5out/$(CPU_TYPE)-$(TIMESTAMP)/
+M5OUT_DIR?=m5out/$(SOC_CONFIG)-default/
 
 #*******************************************************
 #Automatic Variable
 #*******************************************************
-CONFIG_FILE=config/common/arm_main/main.py
+CONFIG_FILE=config/common/arm/main/main.py
 
 
 CONFIG_CPUS_OPTIONS= --soc-family rockpi4 --soc-config $(SOC_CONFIG) \

@@ -1,6 +1,7 @@
 from points import *
 import json
 import tools
+import copy
 _POINT_TYPE_DICT={t.__name__:t for t in Point.all_subclasses()}
 
 
@@ -37,6 +38,8 @@ class DataRecord:
         self.sources_files=[]
         self.about=[]
         self.unique_label={}
+    def copy(self):
+        return copy.deepcopy(self)
     def addAbout(self,txt):
         self.about.append(txt)
     def addAboutFile(self,file):

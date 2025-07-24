@@ -42,8 +42,7 @@ export ATTACK_TA_ELF:=$(realpath bin/$(ATTACK_TA_UUID).elf)
 export U_BOOT_ELF:=$(RK_DIR)/u-boot/u-boot
 export GDB_SYMBOL_ELFS:= $(GDB_SYMBOL_ELFS)
 export GDB_SYMBOL_DIRS:=$(GDB_SYMBOL_DIRS)
-export GDB_FLAGS=-ex "py import sys" $(foreach dir,$(PY_SOURCE_DIR),-ex 'py sys.path.append("$(dir)")')\
-	$(addprefix -d , $(PY_SOURCE_DIR)) 
+export GDB_FLAGS=
 export GDB_CALL=$(GDB) 
 #****************************************************************************************************
 #config
@@ -53,15 +52,15 @@ $(info $(LD_LIBRARY_PATH))
 #Application GDB
 #****************************************************************************************************
 gdb-boot:
-	$(GDB_CALL) -ex 'source debug_boot.py'
+	PYTHONPATH=gdb/ $(GDB_CALL) $(GDB_FLAGS) -ex 'source gdb/debug_boot.py' 
  
 gdb-source: 
-	$(GDB_CALL) -ex 'source $(SOURCE)'
+	PYTHONPATH=gdb/ $(GDB_CALL) -ex 'source $(SOURCE)'
 gdb-tee-time:
-	$(GDB_CALL) -ex 'source gdb/tee_time/tee_time.py'
+	PYTHONPATH=gdb/ $(GDB_CALL) -ex 'source gdb/tee_time/tee_time.py'
 
 gdb-args:
-	$(GDB_CALL) $(ARGS)
+	PYTHONPATH=gdb/ $(GDB_CALL) $(ARGS)
 
 gdb-pip:
 	$(GDB_TOOLCHAIN_DIR)/bin/pip install $(INSTALL)
