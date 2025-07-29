@@ -122,6 +122,10 @@ def main(restart_msg):
     parse_and_apply_restart_msg(args,root,restart_msg)
 
     if hasattr(root,"_cpt"):#instantiate with a checkpoint
+        if not os.path.exists(root._cpt):
+            alternative=m5.options.outdir+"/"+root._cpt
+            if os.path.exists(alternative):
+                root._cpt=alternative
         if os.path.exists(root._cpt):
             print(f"Instantiating from checkpoint:{root._cpt}")
             m5.instantiate(root._cpt)

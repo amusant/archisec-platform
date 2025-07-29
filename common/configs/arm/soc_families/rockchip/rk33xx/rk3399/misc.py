@@ -166,7 +166,7 @@ class RK3399_LP_Bridge(Bridge):
     req_size = 1#Param.Unsigned(16, "The number of requests to buffer")
     resp_size = 1# Param.Unsigned(16, "The number of responses to buffer")
     #32bit,100MB/S
-    delay ="10ns" # Param.Latency("0ns", "The latency of this bridge")
+    delay ="0ns" # Param.Latency("0ns", "The latency of this bridge")
 
     
 class RK3399_HP_Bridge(Bridge):
@@ -187,7 +187,7 @@ class RK3399_HP_Bridge(Bridge):
     req_size = 1#Param.Unsigned(16, "The number of requests to buffer")
     resp_size = 1# Param.Unsigned(16, "The number of responses to buffer")
     #32bit,100MB/S
-    delay ="10ns" # Param.Latency("0ns", "The latency of this bridge")
+    delay ="0ns" # Param.Latency("0ns", "The latency of this bridge")
     
 
 class RK3399_CCI_Bridge_M0(Bridge):

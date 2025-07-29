@@ -44,6 +44,7 @@ export GDB_SYMBOL_ELFS:= $(GDB_SYMBOL_ELFS)
 export GDB_SYMBOL_DIRS:=$(GDB_SYMBOL_DIRS)
 export GDB_FLAGS=
 export GDB_CALL=$(GDB) 
+GDB_PYTHONPATH:=gdb/:./
 #****************************************************************************************************
 #config
 #****************************************************************************************************
@@ -52,15 +53,15 @@ $(info $(LD_LIBRARY_PATH))
 #Application GDB
 #****************************************************************************************************
 gdb-boot:
-	PYTHONPATH=gdb/ $(GDB_CALL) $(GDB_FLAGS) -ex 'source gdb/debug_boot.py' 
+	PYTHONPATH=$(GDB_PYTHONPATH) $(GDB_CALL) $(GDB_FLAGS) -ex 'source gdb/debug_boot.py' 
  
 gdb-source: 
-	PYTHONPATH=gdb/ $(GDB_CALL) -ex 'source $(SOURCE)'
+	PYTHONPATH=$(GDB_PYTHONPATH) $(GDB_CALL) -ex 'source $(SOURCE)'
 gdb-tee-time:
-	PYTHONPATH=gdb/ $(GDB_CALL) -ex 'source gdb/tee_time/tee_time.py'
+	PYTHONPATH=$(GDB_PYTHONPATH) $(GDB_CALL) -ex 'source gdb/tee_time/tee_time.py'
 
 gdb-args:
-	PYTHONPATH=gdb/ $(GDB_CALL) $(ARGS)
+	PYTHONPATH=$(GDB_PYTHONPATH) $(GDB_CALL) $(ARGS)
 
 gdb-pip:
 	$(GDB_TOOLCHAIN_DIR)/bin/pip install $(INSTALL)

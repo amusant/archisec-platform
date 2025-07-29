@@ -176,6 +176,35 @@ def metric_v(p_vec,i):
             return (p_vec[i].t-p_vec[i-1].t)
         else:
             return p_vec[i].t
+def density_metric_2vec(p_list,window=10000000):
+    xvec=[]
+    yvec=[]
+    i_low=0
+    for i in range(len(p_list)):
+        p=p_list[i]
+        l=[]
+        j=i_low
+        while p_list[j].t<(p.t+window):
+            if p_list[j].t<(p.t-window):
+                i_low+=1
+            else:
+                l.append(p_list[j])
+            j+=1
+            if len(p_list)<=j:
+                break
+        xvec.append(p.index)
+        wnd=(l[-1].t-l[0].t)
+        yvec.append(len(l)/wnd)
+    return xvec,yvec
+def density_comp(data:extract.DataRecord,ref:extract.DataRecord,window=10000000):
+    data_p=data.data_p()
+    max_i=len(data_p)
+    p_d=[p for p in data_p if p.index<max_i]
+    p_ref=[p for p in ref.data_p() if p.index<max_i]
+    d_metx,d_mety=density_metric_2vec(p_d,window)
+    ref_metx,ref_mety=density_metric_2vec(p_ref,window)
+    metric_yvec=[abs(d_mety[i]-ref_mety[i]) for i in range(len(d_metx))if d_metx[i]==ref_metx[i]]
+    return ref_metx,metric_yvec
 def compute_metric(data:extract.DataRecord,ref:extract.DataRecord):
     data_p=data.data_p()
     max_i=len(data_p)
@@ -183,6 +212,11 @@ def compute_metric(data:extract.DataRecord,ref:extract.DataRecord):
     p_ref=[p for p in ref.data_p() if p.index<max_i]
     metric_yvec=[abs(metric_v(p_d,i)-metric_v(p_ref,i)) for i in range(len(p_d))if p_d[i].index==i and p_ref[i].index==i]
     metric=sum(metric_yvec)
+    return metric
+
+def compute_metric(data:extract.DataRecord,ref:extract.DataRecord):
+    ref_metx,metric_yvec=density_comp(data,ref)
+    metric=sum(metric_yvec[-2000:])
     return metric
 def add_rec_to_draw_dict(draw_dict:dict,in_list:list,name="old"):
     for i in range(len(in_list)):
@@ -446,6 +480,48 @@ def __main__(scen_api:auto_tt.Gem5ScenarioAPI):
     fig.set_size_inches(18.5, 10.5)
     pyplot.xlabel(f"t_graduation unit={t_unit}")
     fig.savefig("raw.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
+
+    #Density compute
+    fig=pyplot.figure()
+    p_dict={"d":data_rec,"ref":ref_rec}
+    add_rec_to_draw_dict(p_dict,old_recs,"old")
+    add_rec_to_draw_dict(p_dict,best_recs,"best")
+    max_t=max([p.t for p in p_dict["d"].data_p()])
+    max_i=100000
+    window=10000000
+    print(max_t)
+    for p_k in p_dict:
+        print(p_k)
+        if p_dict[p_k] is None:
+            continue
+        rec=p_dict[p_k]
+        data_p=rec.data_p()
+        p_list=[p for p in data_p if p.t<max_t and p.index<max_i]
+        xvec,yvec=density_metric_2vec(p_list,window)
+        pyplot.plot(xvec,yvec,label=p_k)
+    fig.set_size_inches(18.5, 10.5)
+    pyplot.legend()
+    fig.savefig("density.track.png",dpi=200,bbox_inches='tight',pad_inches=0)
+
+    #density compare
+    fig=pyplot.figure()
+    p_dict={"d":data_rec}
+    max_t=max([p.t for p in p_dict["d"].data_p()])
+    add_rec_to_draw_dict(p_dict,old_recs,"old")
+    add_rec_to_draw_dict(p_dict,best_recs,"best")
+    max_i=100000
+    window=10000000
+    print(max_t)
+    for p_k in p_dict:
+        print(p_k)
+        if p_dict[p_k] is None:
+            continue
+        rec=p_dict[p_k]
+        xvec,yvec=density_comp(rec,ref_rec,window=window)
+        pyplot.plot(xvec,yvec,label=p_k)
+    fig.set_size_inches(18.5, 10.5)
+    pyplot.legend()
+    fig.savefig("density.comp.png",dpi=200,bbox_inches='tight',pad_inches=0)
 
     pyplot.close('all')
 

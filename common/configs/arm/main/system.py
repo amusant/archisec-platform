@@ -244,7 +244,7 @@ class ClusterBasedSystem(ArmSystem):
         self._gdb_screen_name=self._gdb_screen_name.replace("/","__")
         print("Screen Name:",self._gdb_screen_name,"PATH:",os.environ["PATH"])
         env=os.environ.copy()
-        env["PYTHONPATH"]="gdb/"
+        env["PYTHONPATH"]="gdb/:./"
         env["GDB_PORT"]=str(port)
         import subprocess
         #subprocess.run([gdb_binary,"-ex",f"source {gdb_source}"],

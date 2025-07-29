@@ -31,16 +31,25 @@ CONFIG_AUTO_GDB_OPTIONS=--auto-gdb-binary=$(GDB_CALL) \
 --auto-gdb-name=$(AUTO_GDB_NAME)
 #--dram-layout :DRAM row placement file for adjacency computatio (not needed)
 
+RESTORE_CPT?=
+ifeq ($(RESTORE_CPT),)
+RESTORE_CPT_OPTION=--from-bootpoint
+else
+RESTORE_CPT_OPTION=--from-cpt=$(RESTORE_CPT)
+endif
+
 CONFIG_ALL_SYSTEM_OPTIONS=$(CONFIG_TRUSTED_MEM_OPTIONS) $(CONFIG_ROWHAMMER_OPTIONS) \
 				$(CONFIG_CPUS_OPTIONS) $(CONFIG_MEM_OPTIONS) $(CONFIG_DISK_OPTIONS)\
 				$(CONFIG_SEMIHOSTING_OPTIONS) $(CONFIG_AUTO_GDB_OPTIONS)
 
 CONFIG_OPTIONS= --fast_mode --readfile=m5.rcS  \
-				$(CONFIG_ALL_SYSTEM_OPTIONS)
+				$(CONFIG_ALL_SYSTEM_OPTIONS) $(RESTORE_CPT_OPTION)
 				
 BOOTPOINT=m5out/boot/bootpoint/m5.cpt
 BOOTROM_SRC=$(BOOTLOADER)
 BOOTROM=system/binaries/rk3399_bootrom.bin
+
+
 #******************************************************
 #Export for gem5.mk
 #******************************************************
@@ -65,17 +74,18 @@ backup_m5out: |$(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --backup-all-m5out" M5OUT_DIR="m5out/boot"
 create_m5out: |$(DEPS) $(BOOTROM)
 	make -f mk/gem5.mk fast CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --backup-all-m5out" 
-	
 #*******************************************************
-#RULE (w8gdb=Wait GDB)
+#RULE TEST BOOT (w8gdb=Wait GDB)
+#*******************************************************
+gem5_boot: $(DEPS) $(BOOTROM)
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --build-bootpoint"
+gem5_boot_w8gdb: $(BOOTROM)
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_ALL_SYSTEM_OPTIONS) --run-fs --wait_for_gdb --build-bootpoint"	
+#*******************************************************
+#RULE MAIN (w8gdb=Wait GDB)
 #*******************************************************
 gem5: $(BOOTPOINT) 
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --from-bootpoint"
-gem5_boot: $(DEPS) $(BOOTROM)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --build-bootpoint"
-gem5_boot_test: $(DEPS) $(BOOTROM)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --wait_for_gdb"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs "
+
 gem5_w8gdb: $(BOOTPOINT)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --from-bootpoint --wait_for_gdb"
-gem5_boot_w8gdb: $(BOOTROM)
-	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs --wait_for_gdb --build-bootpoint"
+	make -f mk/gem5.mk $(GEM5_MODE) CONFIG_ARGS="$(CONFIG_OPTIONS) --run-fs  --wait_for_gdb"
